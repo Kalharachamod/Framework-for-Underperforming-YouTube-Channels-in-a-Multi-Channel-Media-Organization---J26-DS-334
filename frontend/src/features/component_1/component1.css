@@ -1,0 +1,25 @@
+/* Component 1 scoped styles. Reuses the team's tokens, cards, tables and badges; accent matches the C1 shell. */
+.c1-page { --c1-accent: #3b82f6; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.c1-page h3 { margin: 0 0 4px; font-size: 0.96rem; }
+.c1-page p { line-height: 1.6; }
+.c1-asof { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.c1-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c1-nowrap { white-space: nowrap; }
+.c1-change--up { color: var(--ok); }
+.c1-change--down { color: var(--bad); }
+.c1-change__since { display: block; font-size: 0.72rem; color: var(--muted); }
+.c1-trend { display: block; color: var(--c1-accent); }
+.c1-trend-empty { font-size: 0.75rem; white-space: nowrap; }
+.c1-results-banner { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--c1-accent); border-radius: var(--radius); }
+.c1-results-banner p { margin: 0; }
+.c1-results-banner .badge { align-self: flex-start; }
+.c1-steps { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 14px; }
+.c1-steps p { margin: 0; color: var(--muted); }
+.c1-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.c1-timeline li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.c1-timeline li:first-child { border-top: 0; }
+.c1-timeline__when { font-weight: 650; color: var(--c1-accent); }
+.c1-timeline__status { font-size: 0.75rem; }
+@media (max-width: 640px) {
+  .c1-timeline li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}

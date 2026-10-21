@@ -132,6 +132,19 @@ Optional overrides: `C1_IT_COHORT`, `C1_IT_VERSION`, `C1_IT_MANIFEST_HASH`,
 `C1_IT_RETENTION` (defaults: the v0.3.0 cohort, its deployed hash, and
 `synthetic-integration-retention`). Without `C1_IT_DB_URL` every test skips.
 
+## Dashboard reader check (006)
+
+Validated 2026-10-21 in the same kind of container (no Deno needed): after
+`tls_setup.sh`, the Supabase-like `postgres` role and 000–004 as above, run as
+`postgres` over TLS: `approve_enable.sql`, `/sql/006_dashboard_reader.sql`,
+`ALTER ROLE c1_dashboard_reader PASSWORD '<SCRAM verifier>'` (computed as in
+`docs/component_1_dashboard.md` from a throwaway password), then
+`dashboard_reader_seed.sql`. Then, logged in as `c1_dashboard_reader` over TLS:
+`/sql/006_verify_dashboard_reader.sql` and `dashboard_reader_checks.sql`. The
+checks raise on failure: SELECT is denied on every base table and both model
+views, and the three views show only owned channels (the non-owned seed rows are
+invisible, also in the run counts). Remove the container afterwards.
+
 ## Not covered
 
 Supabase pooler routing and its certificate chain, the Edge runtime and

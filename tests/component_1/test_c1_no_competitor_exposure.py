@@ -1,0 +1,56 @@
+"""The Component 1 dashboard UI and API never name non-owned channels or organizations.
+
+Text checks only. Names and channel ids of every non-owned cohort member are read
+from the 004 bootstrap and searched for in the dashboard source and its tests.
+"""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCES = [
+    *sorted((ROOT / 'frontend/src/features/component_1').rglob('*.ts*')),
+    *sorted((ROOT / 'frontend/src/features/component_1').rglob('*.css')),
+    *sorted((ROOT / 'backend/api/component_1').glob('*.py')),
+    *sorted((ROOT / 'backend/services/component_1').glob('*.py')),
+    ROOT / 'frontend/tests/component1.test.tsx',
+    ROOT / 'tests/component_1/test_c1_dashboard_api.py',
+]
+
+
+class C1NoCompetitorExposureTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        boot = (ROOT / 'research/component_1/sql/004_bootstrap_v0_3_0.sql').read_text(encoding='utf-8')
+        roles = dict(re.findall(r"\('component_1_derana_vs_cm', '0\.3\.0', '(UC[\w-]{22})', '(\w+)'\)", boot))
+        seeds = re.findall(r"\('(UC[\w-]{22})', '(\w+)', '((?:[^']|'')+)'\)", boot)
+        cls.ids = {cid for cid, role in roles.items() if role != 'owned'}
+        cls.names = {name.replace("''", "'").strip() for cid, _, name in seeds if cid in cls.ids}
+        cls.texts = {p.relative_to(ROOT).as_posix(): p.read_text(encoding='utf-8') for p in SOURCES}
+
+    def test_inputs_were_found(self):
+        self.assertEqual((len(self.ids), len(self.names)), (23, 23))
+        self.assertGreaterEqual(len(self.texts), 10)
+
+    def test_no_non_owned_channel_name_or_id(self):
+        for path, text in self.texts.items():
+            lower = text.lower()
+            for name in self.names:
+                self.assertNotIn(name.lower(), lower, f'{path} names a non-owned channel')
+            for cid in self.ids:
+                self.assertNotIn(cid, text, f'{path} contains a non-owned channel id')
+
+    def test_no_other_organization_competitor_wording_or_cohort_size(self):
+        for path, text in self.texts.items():
+            self.assertNotRegex(text, r'(?i)maharaja|competitor|holdout organi[sz]ation', path)
+            self.assertNotRegex(text, r'\b41\b', path)
+
+    def test_no_hard_coded_local_api_address(self):
+        for path, text in self.texts.items():
+            if path.startswith('frontend/src/'):
+                self.assertNotIn('127.0.0.1', text, path)
+                self.assertNotIn('localhost:8000', text, path)
+
+
+if __name__ == '__main__':
+    unittest.main()

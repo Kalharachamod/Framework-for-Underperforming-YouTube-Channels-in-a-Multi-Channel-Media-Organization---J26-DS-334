@@ -1,58 +1,52 @@
-"""API routes for Component 1: Channel Growth Prediction."""
+"""Component 1 API routes (read-only). Mounted under /api/v1/component-1.
+
+Both endpoints read the owned-channel c1.dashboard_* views through
+Component1Service. Without C1_DASHBOARD_DB_URL they answer 200 with
+`configured: false`; a database failure is a 503 with a generic message.
+No model results are served: none exist yet.
+"""
 
 from __future__ import annotations
-from fastapi import APIRouter, Request
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+
+from backend import errors
 from backend.api.component_1 import schemas as sc
+from backend.services.component_1.service import Component1Service, DashboardUnavailable
 
 router = APIRouter(prefix="/api/v1/component-1", tags=["Component 1: Channel Growth Prediction"])
 
-
-@router.get("/growth-matrix", response_model=sc.GrowthMatrixResponse, summary="Live channel growth matrix")
-def get_growth_matrix(request: Request):
-    """Calculate and return channel views/sub and growth potential from live PostgreSQL data."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_growth_matrix()
+ERRORS = {503: {"model": sc.ErrorResponse,
+                "description": "Component 1 data could not be read (`storage_unavailable`)."}}
+UNAVAILABLE = "Component 1 data is temporarily unavailable. Try again later."
 
 
-@router.get("/benchmarks", response_model=list[sc.BenchmarkModelRow], summary="Tree model benchmark evaluation")
-def get_benchmarks(request: Request):
-    """Return model comparison between Random Forest, XGBoost, and LightGBM."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_benchmarks()
+def service(request: Request) -> Component1Service:
+    return request.app.state.component1
 
 
-@router.get("/niche-clusters", response_model=list[sc.NicheClusterRow], summary="Portfolio niche cluster breakdown")
-def get_niche_clusters(request: Request):
-    """Return portfolio channels grouped into functional niche clusters."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_niche_clusters()
+Service = Annotated[Component1Service, Depends(service)]
 
 
-@router.get("/shap-attribution", summary="SHAP feature attribution breakdown")
-def get_shap_attribution(request: Request, channel_name: str = "eTunes"):
-    """Compute feature contribution weights for a channel."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_shap_attribution(channel_name=channel_name)
+@router.get("/collection", response_model=sc.CollectionResponse, responses=ERRORS,
+            summary="Nightly collection status for owned channels")
+def get_collection(svc: Service):
+    """Last run (times and status), the planned next run, owned channel and video totals, and
+    owned-channel snapshot counts per collection day (last 60 days)."""
+    try:
+        return svc.collection()
+    except DashboardUnavailable:
+        return errors.error(503, "storage_unavailable", UNAVAILABLE)
 
 
-@router.get("/similarity-matrix", summary="Niche similarity kernel matrix")
-def get_similarity_matrix(request: Request):
-    """Return 6x6 similarity matrix W_ij and transfer diagnostics."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_similarity_kernel_matrix()
-
+@router.get("/channels", response_model=sc.ChannelsResponse, responses=ERRORS,
+            summary="Owned channel portfolio with daily change and 60-day trend")
+def get_channels(svc: Service):
+    """Latest snapshot per owned channel, the change since its previous snapshot, and one point
+    per Asia/Colombo day for the last 60 days."""
+    try:
+        return svc.channels()
+    except DashboardUnavailable:
+        return errors.error(503, "storage_unavailable", UNAVAILABLE)

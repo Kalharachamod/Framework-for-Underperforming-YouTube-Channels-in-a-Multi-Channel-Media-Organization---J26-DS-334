@@ -1,9 +1,12 @@
 # C1 database definitions — review only
 
-No SQL in this directory has been executed against Supabase. The 2026-10-20
-schema (entity-keyed channels/videos/history, organizations, cohort membership,
-holdout views) has only been checked as text; `LOCAL_VALIDATION_2026-10-18.md`
-records a disposable-database run of the previous schema and does not cover it.
+Steps 000–004 were applied in Supabase on 20 Oct 2026. Cohort
+`component_1_derana_vs_cm` 0.3.0 is approved and enabled, and the first nightly
+run was on 21 Oct 2026. `005` has not been run, so `postgres` still has SET
+membership in `c1_owner`. `006` (dashboard reader) has not been applied in
+Supabase yet; it was validated on a disposable local PostgreSQL 17.11
+(`docs/component_1_dashboard.md`). `LOCAL_VALIDATION_2026-10-18.md` records a
+disposable-database run of the previous schema only.
 Existing research/annotation objects, roles, ACLs and migration tracking are
 outside scope; no script reads or writes them.
 
@@ -21,6 +24,8 @@ outside scope; no script reads or writes them.
 | — | (outside SQL files) | Set passwords for `c1_collector` and `c1_model_reader` through the platform; later approve/enable the cohort as `c1_owner`. |
 | 7 | `003_verify_readonly.sql` | Read-only catalog audit, designed to run as `c1_collector`. The SQL Editor shows only the last result and runs as `postgres`, so run it from a session logged in as `c1_collector` for meaningful results. |
 | 8 | `005_revoke_owner_membership.sql` (optional) | Removes `postgres`'s ability to act as `c1_owner` once approval/enable is done. Re-grant with step 3 before any later C1 migration, bootstrap or approval change. |
+| 9 | `006_dashboard_reader.sql` | Three transactions: creates `c1_dashboard_reader` (LOGIN, no special rights, connection limit 5); as `c1_owner` creates the owner-rights barrier views `dashboard_channel_latest`, `dashboard_channel_daily`, `dashboard_collection_runs` (owned, non-holdout channels only) and grants SELECT on those views only; then CONNECT. Needs `c1_owner` membership (step 3). Password via a SCRAM verifier: see `docs/component_1_dashboard.md`. |
+| 10 | `006_verify_dashboard_reader.sql` | Read-only check run with psql as `c1_dashboard_reader`: schema/database privileges, exactly the three views selectable, nothing writable, row counts. |
 
 ## Data model
 
@@ -42,6 +47,10 @@ outside scope; no script reads or writes them.
   entity at most once (`UNIQUE (entity, run_id)`).
 - `c1.collection_coordination.admission_published_after` is set once by the first
   run (scheduled time minus `cohorts.admission_lookback_days`, 30) and then locked.
+- Dashboard views (006) `c1.dashboard_channel_latest`, `c1.dashboard_channel_daily`
+  and `c1.dashboard_collection_runs` share one `owned` filter: role `owned` in an
+  approved cohort, no other role in any cohort, organization not holdout. Only
+  `c1_dashboard_reader` may read them.
 - Views `c1.training_observations` (`WHERE o.is_holdout = false`) and
   `c1.evaluation_observations` (`WHERE o.is_holdout = true`) have identical
   bodies otherwise. Both are `security_barrier = true, security_invoker = false`
@@ -75,6 +84,7 @@ hashed. Any manifest edit changes the hash; regenerate `004` and rerun
 ```powershell
 .venv/Scripts/python.exe -I -B tests/component_1/test_c1_sql_static.py
 .venv/Scripts/python.exe -I -B tests/component_1/test_c1_cohort_v030.py
+.venv/Scripts/python.exe -I -B tests/component_1/test_c1_dashboard_sql_static.py
 ```
 
 These text assertions detect selected regressions only. They do not parse or

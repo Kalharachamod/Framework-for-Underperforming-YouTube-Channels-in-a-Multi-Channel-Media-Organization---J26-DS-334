@@ -15,6 +15,15 @@ Owner: Samarasinghe S I (IT23333802)
 `preprocessing/` · `model/` · `evaluation/` · `notebooks/` · `results/` (git-ignored)
 
 
+## Dashboard
+
+The shared UI shows Component 1 under `/c1/*`: Data Collection, Channel
+Portfolio and Model & Methodology. They show only real collected data for the
+owned Derana channels, read through the `c1_dashboard_reader` login and three
+owned-only views (`sql/006_dashboard_reader.sql`). There are no model results
+yet. Setup, endpoints and validation: `docs/component_1_dashboard.md`.
+
+
 ## Demo
 
 `sql/demo_readonly.sql` prints four read-only views of the collected data as

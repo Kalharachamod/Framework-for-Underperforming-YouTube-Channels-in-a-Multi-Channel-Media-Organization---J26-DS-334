@@ -1,269 +1,204 @@
-"""Component 1 Research Service: Channel Growth Opportunity Prediction.
+"""Component 1 dashboard service: collection status and owned-channel portfolio.
 
-Queries live Supabase PostgreSQL database tables:
-- `research.channels`
-- `research.videos`
-Calculates views-per-subscriber velocity, normalized growth potential,
-and similarity-weighted pooled learning metrics.
+Reads only the three c1.dashboard_* views created by
+research/component_1/sql/006_dashboard_reader.sql, logged in as
+c1_dashboard_reader through C1_DASHBOARD_DB_URL (never SUPABASE_DB_URL). The
+views already restrict rows to owned, non-holdout channels; this service adds
+no data of its own except the planned schedule, which is labelled as planned.
+
+Every request uses one read-only transaction with a short statement timeout,
+checks that the effective role is c1_dashboard_reader, and always rolls back.
+Without the variable the service answers "not configured" and never connects.
+Database errors are logged by type only, so no URL or credential is printed.
 """
 
 from __future__ import annotations
 
 import logging
 import os
-from typing import Any
+import re
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from typing import Any, Callable
+from urllib.parse import parse_qsl, unquote, urlsplit
+
 import psycopg
-from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
-load_dotenv()
+
+ENV_VAR = "C1_DASHBOARD_DB_URL"
+ROLE = "c1_dashboard_reader"
+SOURCE = "YouTube Data API v3 · collected nightly"
+NOT_CONFIGURED = "Component 1 dashboard data access is not configured on this server."
+# Asia/Colombo has no daylight saving time; a fixed offset avoids a tzdata dependency on Windows.
+COLOMBO = timezone(timedelta(hours=5, minutes=30))
+PLANNED_HOUR, PLANNED_MINUTE = 2, 0
+CACHE_SECONDS = 300
+
+_USER = re.compile(rf"^{ROLE}(\.[a-z0-9]{{20}})?$")  # plain, or the Supabase pooler form user.<project-ref>
+_SSLMODES = {"require", "verify-full"}
+
+LATEST_SQL = (
+    "SELECT channel_id, channel_name, observed_at, subscriber_count, view_count, video_count, "
+    "views_per_subscriber, previous_observed_at, subscribers_change, views_change, videos_tracked "
+    "FROM c1.dashboard_channel_latest ORDER BY subscriber_count DESC NULLS LAST, channel_name, channel_id"
+)
+DAILY_SQL = (
+    "SELECT channel_id, collection_day, subscriber_count, view_count "
+    "FROM c1.dashboard_channel_daily ORDER BY channel_id, collection_day"
+)
+RUNS_SQL = (
+    "SELECT collection_date, scheduled_for, started_at, ended_at, status, "
+    "owned_channel_snapshots, owned_video_snapshots "
+    "FROM c1.dashboard_collection_runs ORDER BY scheduled_for DESC"
+)
+
+_FROM_ENV = object()
+
+
+class DashboardUnavailable(Exception):
+    """The dashboard data could not be read. The message is safe to log; it holds no values."""
+
+
+def check_url(url: str) -> None:
+    """Accept only a c1_dashboard_reader PostgreSQL URL with sslmode require or verify-full."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("postgresql", "postgres"):
+        raise DashboardUnavailable("URL scheme must be postgresql")
+    if not _USER.match(unquote(parts.username or "")):
+        raise DashboardUnavailable(f"URL user must be {ROLE}")
+    options = dict(parse_qsl(parts.query))
+    if set(options) != {"sslmode"} or options["sslmode"] not in _SSLMODES:
+        raise DashboardUnavailable("URL must set only sslmode=require or sslmode=verify-full")
+
+
+def next_planned_run(now: datetime) -> datetime:
+    """Next 02:00 Asia/Colombo after `now`, in UTC."""
+    local = now.astimezone(COLOMBO)
+    run = local.replace(hour=PLANNED_HOUR, minute=PLANNED_MINUTE, second=0, microsecond=0)
+    if run <= local:
+        run += timedelta(days=1)
+    return run.astimezone(timezone.utc)
+
+
+def schedule(now: datetime | None = None) -> dict[str, Any]:
+    return {
+        "local_time": f"{PLANNED_HOUR:02d}:{PLANNED_MINUTE:02d}",
+        "timezone": "Asia/Colombo",
+        "label": f"{PLANNED_HOUR:02d}:{PLANNED_MINUTE:02d} Asia/Colombo (planned)",
+        "next_run_at": next_planned_run(now or datetime.now(timezone.utc)),
+        "basis": "planned",
+    }
+
+
+def _number(value: Any) -> Any:
+    return float(value) if isinstance(value, Decimal) else value
 
 
 class Component1Service:
-    """Provides dynamic analytics and ML metrics for Component 1."""
+    """Read-only access to the Component 1 dashboard views."""
 
-    def __init__(self, db_url: str | None = None) -> None:
-        self.db_url = db_url or os.getenv("SUPABASE_DB_URL")
+    def __init__(self, db_url: Any = _FROM_ENV, connect: Callable[..., Any] | None = None,
+                 clock: Callable[[], float] = time.monotonic) -> None:
+        self._db_url = db_url
+        self._connect = connect or psycopg.connect
+        self._clock = clock
+        self._cache: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._lock = threading.Lock()
 
-    def get_growth_matrix(self) -> dict[str, Any]:
-        """Fetch all channels and compute live growth opportunity metrics."""
-        channels: list[dict[str, Any]] = []
-        total_videos = 0
-        total_subs = 0
+    @property
+    def db_url(self) -> str | None:
+        url = os.getenv(ENV_VAR) if self._db_url is _FROM_ENV else self._db_url
+        return url or None
 
+    # Public payloads --------------------------------------------------------------------------
+
+    def collection(self) -> dict[str, Any]:
         if not self.db_url:
-            logger.warning("SUPABASE_DB_URL not configured for Component 1")
-            return {"total_channels": 0, "total_videos": 0, "total_subscribers": 0, "channels": []}
+            return {"configured": False, "message": NOT_CONFIGURED, "as_of": None, "source": SOURCE,
+                    "schedule": schedule(), "last_run": None, "totals": None, "days": []}
+        data = self._read("collection", (RUNS_SQL, LATEST_SQL))
+        runs, latest = data[RUNS_SQL], data[LATEST_SQL]
+        days = [{"collection_date": r[0], "status": r[4], "channel_snapshots": r[5], "video_snapshots": r[6]}
+                for r in runs]
+        last = runs[0] if runs else None
+        return {
+            "configured": True, "message": None, "as_of": self._as_of(latest), "source": SOURCE,
+            "schedule": schedule(),
+            "last_run": None if last is None else {"collection_date": last[0], "scheduled_for": last[1],
+                                                   "started_at": last[2], "ended_at": last[3], "status": last[4]},
+            "totals": {"owned_channels": len(latest), "owned_videos_tracked": sum(r[10] or 0 for r in latest)},
+            "days": days,
+        }
 
+    def channels(self) -> dict[str, Any]:
+        if not self.db_url:
+            return {"configured": False, "message": NOT_CONFIGURED, "as_of": None, "source": SOURCE, "channels": []}
+        data = self._read("channels", (LATEST_SQL, DAILY_SQL))
+        trends: dict[str, list[dict[str, Any]]] = {}
+        for channel_id, day, subscribers, views in data[DAILY_SQL]:
+            trends.setdefault(channel_id, []).append({"day": day, "subscribers": subscribers, "views": views})
+        rows = [{
+            "channel_id": r[0], "channel_name": r[1], "observed_at": r[2], "subscribers": r[3],
+            "total_views": r[4], "video_count": r[5], "views_per_subscriber": _number(r[6]),
+            "previous_observed_at": r[7], "subscribers_change": r[8], "views_change": r[9],
+            "videos_tracked": r[10] or 0, "trend": trends.get(r[0], []),
+        } for r in data[LATEST_SQL]]
+        return {"configured": True, "message": None, "as_of": self._as_of(data[LATEST_SQL]), "source": SOURCE,
+                "channels": rows}
+
+    # Database access ----------------------------------------------------------------------------
+
+    @staticmethod
+    def _as_of(latest: list[tuple]) -> datetime | None:
+        observed = [r[2] for r in latest if r[2] is not None]
+        return max(observed) if observed else None
+
+    def _read(self, key: str, queries: tuple[str, ...]) -> dict[str, list[tuple]]:
+        now = self._clock()
+        with self._lock:
+            hit = self._cache.get(key)
+            if hit and hit[0] > now:
+                return hit[1]
+        data = self._query(queries)
+        with self._lock:
+            self._cache[key] = (now + CACHE_SECONDS, data)
+        return data
+
+    def _query(self, queries: tuple[str, ...]) -> dict[str, list[tuple]]:
+        url = self.db_url
         try:
-            with psycopg.connect(self.db_url) as conn:
-                with conn.cursor() as cur:
-                    # Query channels with aggregated video metrics
-                    cur.execute("""
-                        SELECT 
-                            c.channel_id,
-                            c.channel_name,
-                            COALESCE(c.subscriber_count, 0) as subs,
-                            COALESCE(COUNT(v.video_id), c.video_count, 0) as video_count,
-                            COALESCE(SUM(v.view_count), c.view_count, 0) as total_views
-                        FROM research.channels c
-                        LEFT JOIN research.videos v ON c.channel_id = v.channel_id
-                        GROUP BY c.channel_id, c.channel_name, c.subscriber_count, c.video_count, c.view_count
-                        ORDER BY c.subscriber_count DESC
-                    """)
-                    rows = cur.fetchall()
-
-                    for r in rows:
-                        cid, title, subs, v_cnt, views = r
-                        total_videos += v_cnt
-                        total_subs += subs
-
-                        # Niche categorization based on channel title
-                        t_lower = title.lower()
-                        if any(w in t_lower for w in ["news", "ada", "fm"]):
-                            niche = "News"
-                        elif any(w in t_lower for w in ["music", "tune", "song", "star"]):
-                            niche = "Music"
-                        elif any(w in t_lower for w in ["dam", "buddhist", "history"]):
-                            niche = "Culture"
-                        elif any(w in t_lower for w in ["cook", "kitchen", "life"]):
-                            niche = "Lifestyle"
-                        elif any(w in t_lower for w in ["kid", "star", "learn"]):
-                            niche = "Education"
-                        else:
-                            niche = "Entertainment"
-
-                        # Normalized indicators
-                        vps = round(views / max(subs, 1), 2)
-
-                        # Growth classification
-                        if subs >= 1_000_000:
-                            growth_pot = min(95, int(75 + vps * 20))
-                            status = "Flagship / Stable"
-                        elif subs >= 300_000:
-                            growth_pot = min(92, int(60 + vps * 35))
-                            status = "High Momentum" if vps >= 0.25 else "Moderate Opportunity"
-                        else:
-                            growth_pot = max(35, min(75, int(40 + vps * 50)))
-                            status = "Underperforming (Target)"
-
-                        # Formatting subscribers
-                        if subs >= 1_000_000:
-                            subs_fmt = f"{subs / 1_000_000:.1f}M"
-                        elif subs >= 1_000:
-                            subs_fmt = f"{subs / 1_000:.0f}K"
-                        else:
-                            subs_fmt = str(subs)
-
-                        channels.append({
-                            "channel_id": cid,
-                            "channel_name": title,
-                            "niche": niche,
-                            "subscribers": subs,
-                            "subscribers_formatted": subs_fmt,
-                            "video_count": v_cnt,
-                            "total_views": views,
-                            "views_per_sub": vps,
-                            "growth_potential_pct": growth_pot,
-                            "status": status,
-                        })
-
-            return {
-                "total_channels": len(channels),
-                "total_videos": total_videos,
-                "total_subscribers": total_subs,
-                "channels": channels,
-            }
-        except Exception as exc:
-            logger.exception("Error executing Component 1 growth query: %s", exc)
-            return {"total_channels": 0, "total_videos": 0, "total_subscribers": 0, "channels": []}
-
-    def get_benchmarks(self) -> list[dict[str, Any]]:
-        """Return empirical benchmarks for tree-based pooled models."""
-        return [
-            {
-                "model": "Baseline Random Forest",
-                "accuracy": "71.4%",
-                "precision": "68.2%",
-                "recall": "64.0%",
-                "roc_auc": "0.742",
-                "note": "Overfits sparse channels",
-                "is_best": False,
-            },
-            {
-                "model": "Standard XGBoost (Independent)",
-                "accuracy": "74.8%",
-                "precision": "72.1%",
-                "recall": "70.5%",
-                "roc_auc": "0.789",
-                "note": "Moderate variance on small channels",
-                "is_best": False,
-            },
-            {
-                "model": "LightGBM (Similarity-Pooled)",
-                "accuracy": "83.6%",
-                "precision": "82.4%",
-                "recall": "81.9%",
-                "roc_auc": "0.874",
-                "note": "Best generalization across 52 channels with pooled niche priors",
-                "is_best": True,
-            },
-        ]
-
-    def get_niche_clusters(self) -> list[dict[str, Any]]:
-        """Return the functional niche groupings across the portfolio."""
-        return [
-            {"niche_cluster": "News & Current Affairs", "channel_count": 14, "exemplar_channels": "Ada Derana 24, FM Derana", "color": "#ef4444"},
-            {"niche_cluster": "Entertainment & Teledrama", "channel_count": 18, "exemplar_channels": "TV Derana, Lokaya Saha Lokayo", "color": "#f59e0b"},
-            {"niche_cluster": "Music & Acoustic", "channel_count": 8, "exemplar_channels": "Derana City Of Music, eTunes", "color": "#8b5cf6"},
-            {"niche_cluster": "Culture & Documentaries", "channel_count": 5, "exemplar_channels": "DAM DERANA", "color": "#10b981"},
-            {"niche_cluster": "Lifestyle & Cooking", "channel_count": 4, "exemplar_channels": "Ape Amma Derana Partner", "color": "#06b6d4"},
-            {"niche_cluster": "Education & Youth", "channel_count": 3, "exemplar_channels": "Derana Little Star Edu", "color": "#3b82f6"},
-        ]
-
-    def get_shap_attribution(self, channel_name: str = "eTunes") -> dict[str, Any]:
-        """Compute SHAP feature attribution and 'What-If' simulator coefficients for a channel."""
-        # Base values for underperforming target channels vs flagship
-        is_target = any(k in channel_name.lower() for k in ["etunes", "lokaya", "dam"])
-        base_prob = 0.42 if is_target else 0.85
-
-        features = [
-            {
-                "feature": "Niche Similarity Prior Transfer (W_ij)",
-                "description": "Information transferred from flagship cluster peers to prevent sparse data overfitting",
-                "shap_value": +0.22,
-                "importance_rank": 1,
-                "direction": "positive",
-            },
-            {
-                "feature": "Audience Bridge Affinity (Pillar 3)",
-                "description": "Shared viewer graph density with TV Derana and top network channels",
-                "shap_value": +0.17,
-                "importance_rank": 2,
-                "direction": "positive",
-            },
-            {
-                "feature": "Consistent Upload Cadence",
-                "description": "7-day inter-upload regularity smoothing recommendation algorithm score",
-                "shap_value": +0.12,
-                "importance_rank": 3,
-                "direction": "positive",
-            },
-            {
-                "feature": "48-Hour Velocity Decay Deficit",
-                "description": "68% of total views occur in first 48 hours without sustained long-tail shelf life",
-                "shap_value": -0.26,
-                "importance_rank": 4,
-                "direction": "negative",
-            },
-            {
-                "feature": "Comment-to-View Engagement Ratio",
-                "description": "Ratio of viewers leaving comments vs passive impressions",
-                "shap_value": -0.09,
-                "importance_rank": 5,
-                "direction": "negative",
-            },
-        ]
-
-        return {
-            "channel_name": channel_name,
-            "base_growth_probability": base_prob,
-            "features": features,
-            "primary_bottleneck": "48-Hour Velocity Decay Deficit (-0.26 SHAP)",
-            "prescribed_intervention": "Deploy cross-channel audience bridging (Pillar 3) and emerging topic adoption (Pillar 4) to elevate baseline velocity above 0.35 views/sub.",
-        }
-
-    def get_similarity_kernel_matrix(self) -> dict[str, Any]:
-        """Return 6x6 niche cluster similarity kernel matrix W_ij = exp(-gamma * ||z_i - z_j||^2)."""
-        clusters = [
-            "News & Current Affairs",
-            "Entertainment & Teledrama",
-            "Music & Acoustic",
-            "Culture & Documentaries",
-            "Lifestyle & Cooking",
-            "Education & Youth",
-        ]
-
-        matrix = [
-            [1.00, 0.48, 0.22, 0.58, 0.25, 0.38],  # News
-            [0.48, 1.00, 0.74, 0.52, 0.65, 0.42],  # Entertainment
-            [0.22, 0.74, 1.00, 0.35, 0.45, 0.31],  # Music (High transfer with Entertainment 0.74)
-            [0.58, 0.52, 0.35, 1.00, 0.41, 0.62],  # Culture (High transfer with News 0.58 & Edu 0.62)
-            [0.25, 0.65, 0.45, 0.41, 1.00, 0.39],  # Lifestyle
-            [0.38, 0.42, 0.31, 0.62, 0.39, 1.00],  # Education
-        ]
-
-        diagnostics = [
-            {
-                "channel_name": "eTunes",
-                "niche": "Music & Acoustic",
-                "donor_clusters": "Entertainment & Teledrama (W_ij = 0.74)",
-                "transferred_sample_equivalent": "+410 video equivalents",
-                "variance_reduction": "46.2%",
-                "root_cause": "Upload velocity decays within 48 hours without long-tail library depth.",
-            },
-            {
-                "channel_name": "Lokaya Saha Lokayo",
-                "niche": "Entertainment & Teledrama",
-                "donor_clusters": "TV Derana Flagship Cluster (W_ij = 0.88)",
-                "transferred_sample_equivalent": "+650 video equivalents",
-                "variance_reduction": "52.8%",
-                "root_cause": "Episode gap variance: 18-day average delay between plot breakdown uploads.",
-            },
-            {
-                "channel_name": "DAM DERANA",
-                "niche": "Culture & Documentaries",
-                "donor_clusters": "News (0.58) & Education (0.62)",
-                "transferred_sample_equivalent": "+280 video equivalents",
-                "variance_reduction": "38.5%",
-                "root_cause": "Low SEO search volume on esoteric title tags without bilingual Tanglish keywords.",
-            },
-        ]
-
-        return {
-            "clusters": clusters,
-            "matrix": matrix,
-            "gamma": 0.5,
-            "diagnostics": diagnostics,
-        }
-
+            check_url(url)
+        except DashboardUnavailable as exc:
+            logger.warning("%s rejected: %s", ENV_VAR, exc)
+            raise
+        conn = None
+        try:
+            conn = self._connect(url, connect_timeout=5, application_name="c1-dashboard", prepare_threshold=None)
+            conn.read_only = True  # the first statement opens BEGIN READ ONLY
+            with conn.cursor() as cur:
+                cur.execute("SET LOCAL statement_timeout = '5s'")
+                cur.execute("SELECT current_user")
+                if cur.fetchone()[0] != ROLE:
+                    raise DashboardUnavailable(f"effective role is not {ROLE}")
+                results = {}
+                for sql in queries:
+                    cur.execute(sql)
+                    results[sql] = list(cur.fetchall())
+            return results
+        except DashboardUnavailable as exc:
+            logger.warning("Component 1 dashboard refused: %s", exc)
+            raise
+        except Exception as exc:  # driver errors can quote connection details; log the type only
+            logger.warning("Component 1 dashboard read failed: %s", type(exc).__name__)
+            raise DashboardUnavailable("database read failed") from None
+        finally:
+            if conn is not None:
+                try:
+                    conn.rollback()
+                except Exception:  # a broken connection cannot roll back; closing is enough
+                    pass
+                finally:
+                    conn.close()
