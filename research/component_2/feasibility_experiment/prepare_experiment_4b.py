@@ -151,6 +151,22 @@ def sinhala_variants(stems: tuple[str, ...], counts: Counter[str], limit: int = 
     return sorted(found, key=lambda item: (-item[1], item[0]))[:limit]
 
 
+def _example_window(text: str, pattern: "re.Pattern[str]", width: int = 70) -> str:
+    """Show the part of a comment around the matched spelling, with the match in 【 】.
+
+    The first 120 characters hid the name in long comments, so annotators could not see it.
+    """
+
+    text = re.sub(r"\s+", " ", text)
+    match = pattern.search(text)
+    if match is None:
+        return text[:2 * width]
+    start, end = match.span()
+    lead = "..." if start > width else ""
+    tail = "..." if end + width < len(text) else ""
+    return f"{lead}{text[max(0, start - width):start]}\u3010{text[start:end]}\u3011{text[end:end + width]}{tail}"
+
+
 def spelling_candidates(contestants: pd.DataFrame, comments: pd.DataFrame) -> pd.DataFrame:
     """Candidate spellings of each main contestant's first name, with comment counts and one example."""
 
@@ -163,13 +179,13 @@ def spelling_candidates(contestants: pd.DataFrame, comments: pd.DataFrame) -> pd
         found += [("Sinhala", t, n) for t, n in sinhala_variants(SINHALA_STEMS.get(name, ()), sinhala)]
         for script, token, n in found:
             pattern = re.compile(rf"(?<![a-z]){re.escape(token)}(?![a-z])" if script != "Sinhala" else re.escape(token), re.IGNORECASE)
-            example = next((t for t in texts if pattern.search(t)), "")
+            example = _example_window(next((t for t in texts if pattern.search(t)), ""), pattern)
             starts_with_name = token.startswith(name.lower()) if script != "Sinhala" else True
             rows.append({
                 "contestant": name, "script": script, "spelling": token, "comments_with_spelling": n,
                 "suggestion": "CHECK" if token in AMBIGUOUS or not starts_with_name else "LIKELY",
                 "flag": AMBIGUOUS.get(token, ""),
-                "example_comment": re.sub(r"\s+", " ", example)[:120],
+                "example_comment": example,
                 "correct": "", "note": "",
             })
     return pd.DataFrame(rows)

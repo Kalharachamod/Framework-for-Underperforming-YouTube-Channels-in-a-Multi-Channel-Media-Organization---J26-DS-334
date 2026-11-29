@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from collections import Counter
@@ -11,6 +12,7 @@ from research.component_2.feasibility_experiment.prepare_experiment_4b import (
     ANNOTATION_COLUMNS,
     CONTEXT_COLUMNS,
     MAX_PER_VIDEO,
+    _example_window,
     contestant_table,
     draw_samples,
     guide_lines,
@@ -65,6 +67,19 @@ class SpellingTests(unittest.TestCase):
     def test_mention_mask_matches_whole_latin_tokens_and_sinhala_prefixes(self):
         texts = pd.Series(["Go Pahanmi!", "pahanmita denna", "පහන්මිගෙ සින්දු", "pahana", "nothing here"])
         self.assertEqual(mention_mask(texts, ["pahanmi", "පහන්මි"]).tolist(), [True, False, True, False, False])
+
+
+class ExampleWindowTests(unittest.TestCase):
+    def test_window_shows_a_spelling_that_is_far_from_the_start(self):
+        text = "x " * 200 + "pahanmi deserved better " + "y " * 200
+        shown = _example_window(text, re.compile("pahanmi"))
+        self.assertIn("\u3010pahanmi\u3011", shown)
+        self.assertTrue(shown.startswith("...") and shown.endswith("..."))
+        self.assertLess(len(shown), 200)
+
+    def test_short_comment_is_unchanged_apart_from_the_marked_match(self):
+        shown = _example_window("Go Pahanmi!", re.compile("pahanmi", re.IGNORECASE))
+        self.assertEqual(shown, "Go \u3010Pahanmi\u3011!")
 
 
 def _meaningful(n_videos: int = 30, per_video: int = 10) -> pd.DataFrame:
