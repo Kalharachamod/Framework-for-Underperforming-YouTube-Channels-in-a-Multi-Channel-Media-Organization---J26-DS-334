@@ -1,0 +1,66 @@
+COMPONENT 2 RESEARCH CHECKPOINT — 5 December 2026
+
+SCOPE AND PROVENANCE
+This checkpoint preserves source implementations and aggregate findings from
+comment-understanding evaluation through the bounded Colab corrective experiment.
+Commits created for this checkpoint may use explicitly backfilled historical dates
+for organizing accumulated work. Those dates are not proof of contemporaneous
+committing or the actual day each source line was written. Read the commit bodies.
+Original baseline rules, source datasets and researcher-reviewed labels remain
+unchanged. Private output/ and data/ artifacts are not part of the Git checkpoint.
+
+IMPLEMENTATION MAP
+- collect_channel.py: resumable single-channel collection utility; no live requests
+  are made during testing or this checkpoint. Collection is capped, newest-first
+  within selected videos and includes only embedded replies, not a complete census.
+- prepare_experiment_4b.py: displays context around matched contestant spellings.
+- extract_experiment_4b.py: historical V1 development extractor, not the current
+  authoritative scorer; its default remote model identifier has not been verified.
+- evaluate_experiment_4b.py: frozen labels, exact source checks, category-multiset
+  target/stance evaluation, intent scores and video bootstrap diagnostics.
+- run_experiment_4b_development.py: explicitly bounded optional remote development
+  runner. --run makes API requests; no invocation is part of this checkpoint.
+- compare_experiment_4b_development.py: same-scope name baseline comparison and
+  transparent partial-result handling when a remote run does not finish.
+- experiment_4c_local_intents.py: training-only grouped model selection; TF-IDF/LR
+  and frozen multilingual-E5/LR evaluated on existing inspected references.
+- experiment_4d_language_domain.py: local language/script/domain audit and blank
+  development review preparation. Script groups are not verified languages.
+- experiment_4e_ai_training.py: separately tracked 500 entertainment plus 1,000 news
+  AI-only augmentation examples. They are not human labels or prevalence evidence.
+- experiment_4f_reviewed_comparison.py: compares reviewed-60 augmentation and a
+  separately named AI-adjudicated condition; never overwrites original human fields.
+- colab/: source-only original, learning-diagnostic and corrective XLM-R workflows.
+
+RECORDED RESULTS (DESCRIPTIVE, NOT FRESH FINAL VALIDATION)
+The reviewed-60 AI-label QC agreed on 43/60 primary intents: 24/30 entertainment,
+19/30 news. These labels were researcher-reviewed with AI suggestions. The sample
+was purposively balanced over six AI classes. Do not call this independent
+inter-annotator reliability or population label accuracy.
+
+On the existing 200-comment Dream Star reference, with the same 351 reviewed
+training comments in the original/corrective Colab experiments:
+  TF-IDF + LR:       accuracy 0.370; fixed-eight macro-F1 0.199236
+  Frozen E5 + LR:    accuracy 0.175; fixed-eight macro-F1 0.116120
+  Majority:         accuracy 0.305; fixed-eight macro-F1 0.058429
+  Original XLM-R:   accuracy 0.280; fixed-eight macro-F1 0.079071
+  Corrective XLM-R: accuracy 0.185; fixed-eight macro-F1 0.139762
+The original XLM-R run updated the last two encoder layers plus classifier head,
+with uniform LR 2e-5 and three-epoch development budget; epoch 2 was selected.
+The 29-comment training-only diagnostic fitted all examples with head LR 1e-3,
+versus 22/29 at uniform LR 2e-5. This did not establish unseen-comment performance.
+The corrective run used head LR 1e-3, encoder LR 2e-5 and at most six epochs.
+It selected epoch 6. Mean development fixed-eight macro-F1 was 0.292228 for TF-IDF,
+0.258488 for frozen E5 and 0.201320 for XLM-R. TF-IDF remained preferred by that
+criterion. Fine-tuning did not produce a reliable eight-intent classifier.
+
+LIMITATIONS AND NEXT DECISION
+Do not claim a production-ready intent model, broad news transfer, or that attention
+alone establishes unmet content demand. Existing historical topic/JSD experiments
+remain exploratory and have topic/supply alignment and seasonality limitations.
+No confirmed fatal optimizer bug was found. Optimizer updates and frozen-weight
+checks passed. Original epoch loss was not persisted; later diagnostics corrected
+that observability gap. No new independent final test has been established.
+Next: review existing binary-demand and demand-supply evidence before choosing an
+automated or explicitly human-assisted prototype. No automatic relabelling, another
+bulk annotation campaign, taxonomy change or further model search is implied.

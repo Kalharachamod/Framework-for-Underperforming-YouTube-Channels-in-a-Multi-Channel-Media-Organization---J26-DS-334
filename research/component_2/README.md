@@ -158,3 +158,20 @@ Local startup:
 6. Video supply topic modelling.
 7. Demand-supply topic distribution comparison.
 8. Jensen-Shannon Divergence and underserved-topic ranking.
+
+## Later feasibility experiments
+
+The Phase 1 and Phase 2A descriptions above document those historical stages.
+Later source implementations cover frozen-label evaluation, local intent
+classifiers, language/domain diagnostics, explicitly AI-only augmentation,
+reviewed-label comparison and bounded Colab fine-tuning.
+
+See [the 5 December source checkpoint](feasibility_experiment/checkpoint_20261205.txt)
+and [the Colab source workflows](feasibility_experiment/colab/README.txt). These
+record unsuccessful results and interpretation limits as well as working code.
+Private comments, annotations, bundles and model artifacts remain under ignored
+output/data folders; they are not part of the source checkpoint.
+
+Neither passing software tests nor a training-subset memorization score establishes
+accurate intent extraction, valid demand gaps or improved channel growth. The
+existing inspected references are diagnostic, not a newly independent final test.
