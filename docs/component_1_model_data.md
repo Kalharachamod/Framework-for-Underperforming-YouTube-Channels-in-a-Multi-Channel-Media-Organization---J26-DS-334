@@ -87,6 +87,52 @@ reach model code only through `c1.evaluation_observations`, at evaluation time.
    C1_MODEL_DB_URL=postgresql://c1_model_reader.kbukuimdsnlcmtkozzuh:<password>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require
    ```
 
+## Freezing the training data
+
+`research/component_1/preprocessing/freeze.py` exports `c1.training_observations`
+to Parquet under `research/component_1/results/` (git-ignored) with a
+`manifest.json`. It accepts only a `c1_model_reader` URL with
+`sslmode=require` or `verify-full`, checks `current_user`, reads in one
+REPEATABLE READ, READ ONLY transaction (always rolled back), and refuses to
+write unless: exported rows equal the view's count in the same snapshot, the
+only organization is `derana`, `(video_id, observed_at)` is unique, and every
+observation is before the cutoff. Rows are sorted by `video_id` (byte order) and
+`observed_at`.
+
+| Mode | Cutoff (exclusive) | Folder | Overwrite |
+|---|---|---|---|
+| real (default) | 2026-12-14 00:00 Asia/Colombo = 2026-12-13 18:30 UTC; refused before then | `results/freeze_2026-12-13/` (or `--out` under `results/`) | never |
+| `--practice` | now, to the second | `results/practice/` only | replaced each run |
+
+The manifest records the cutoff, export time, git commit, rows, channels,
+videos, runs, first/last observation, per-channel counts, columns and types,
+the Parquet file's SHA-256 and a content SHA-256 (canonical JSON per row,
+independent of the Parquet encoding), and library versions. A practice
+manifest has `"practice": true` and `"note": "practice data: not for
+reporting"`. Model code reads only through `load_frozen()`, which verifies both
+hashes and refuses practice data unless called with `allow_practice=True`.
+
+Run it from the repository root. The URL is copied from `.env` into this shell
+session only and never printed:
+
+```powershell
+$env:C1_MODEL_DB_URL = (Select-String -Path .env -Pattern '^C1_MODEL_DB_URL=').Line -replace '^C1_MODEL_DB_URL=', ''
+try {
+  .venv\Scripts\python.exe -I -B research/component_1/preprocessing/freeze.py --practice   # this week
+  # .venv\Scripts\python.exe -I -B research/component_1/preprocessing/freeze.py            # on or after 14 Dec
+} finally {
+  Remove-Item Env:C1_MODEL_DB_URL
+}
+.venv\Scripts\python.exe -I -B research/component_1/preprocessing/freeze.py --verify research/component_1/results/freeze_2026-12-13
+```
+
+After the real freeze, record its totals and both hashes here (no per-channel
+data):
+
+| Freeze | Rows | Channels | Videos | Runs | Parquet SHA-256 | Content SHA-256 |
+|---|---|---|---|---|---|---|
+| freeze_2026-12-13 | — | — | — | — | — | — |
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
