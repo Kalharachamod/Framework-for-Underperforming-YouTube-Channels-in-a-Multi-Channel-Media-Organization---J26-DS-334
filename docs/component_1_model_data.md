@@ -133,6 +133,35 @@ data):
 |---|---|---|---|---|---|---|
 | freeze_2026-12-13 | — | — | — | — | — | — |
 
+## Label and feature rules
+
+From the Data Analysis Report, Section 3:
+
+> "The channel baseline B(c, a) is the median of log v over channel c's videos
+> whose age-a window closed before the prediction date, so no future data is
+> used. Videos with no snapshot inside the window are excluded, not imputed."
+
+### Labels (`research/component_1/preprocessing/labels.py`)
+
+| Setting | Value |
+|---|---|
+| Ages a | 7, 14 and 30 days |
+| Views at age a | snapshot nearest `published_at + a days`, at most 1 day away, both ends included; a tie takes the earlier snapshot; snapshots without a view count are not used |
+| log v | `log10(1 + views)` (the report log10-transforms all counts) |
+| Prediction date | `published_at` |
+| Window closes | `published_at + a days + 1 day`; "before the prediction date" is strict (`<`) |
+| Censored | a window that has not closed before the freeze cutoff is excluded at that age |
+| B(c, a) | median of log v over channel c's own videos with an included age-a value whose window closed before the prediction date |
+| q75(c, a) | 75th percentile of the same values (numpy linear interpolation) |
+| MIN_PRIOR | 5: with fewer earlier videos there is no baseline and no label |
+| above_baseline | log v > B(c, a) |
+| top_quartile | log v > q75(c, a) |
+
+`label_table()` keeps every video and age with a status (`ok`,
+`no_published_at`, `censored`, `no_snapshot`, `insufficient_history`);
+`make_labels()` returns the `ok` rows only; `exclusion_report()` counts rows per
+age and status for the report.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
