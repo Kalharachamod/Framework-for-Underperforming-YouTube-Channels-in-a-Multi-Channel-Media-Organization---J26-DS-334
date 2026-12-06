@@ -162,6 +162,34 @@ From the Data Analysis Report, Section 3:
 `make_labels()` returns the `ok` rows only; `exclusion_report()` counts rows per
 age and status for the report.
 
+### Features (`research/component_1/preprocessing/features.py`)
+
+Known at publish time only; one row per video. No view, like or comment count
+of the video itself is used.
+
+| Feature | Rule |
+|---|---|
+| `duration_seconds`, `category_id` | current values in `c1.videos` (a category edited after upload is a known limitation) |
+| `duration_bucket` | `short` if ≤ 60 s (the report's short-form rule), `long` above, `unknown` if missing |
+| `publish_hour`, `publish_weekday` | in Asia/Colombo (UTC+05:30, no daylight saving); weekday 0 = Monday |
+| `days_since_previous_upload` | gap to the channel's previous upload in the data, in days |
+| `is_first_in_data` | the channel's first video in the data (gap NaN; uploads before the admission cutoff are not collected) |
+| `size_band` | latest subscriber snapshot at or before `published_at`: small < 50,000; medium 50,000–500,000; large > 500,000 |
+| `size_band_backfilled` | documented exception: a video published before the channel's first snapshot (before 21 Oct 2026) takes the earliest snapshot; the bands are wide |
+| `baseline_a`, `n_prior_a` (a = 7, 14, 30) | B(c, a) and its count at `published_at`, computed by `labels.prior_baselines()`, the same function the labels use |
+
+### No-leakage tests (synthetic data only)
+
+- `test_c1_labels.py`: for every video, baselines recomputed from only the
+  observations made before its publication are identical; scaling every later
+  view count by 1,000 and adding later uploads changes no earlier baseline; a
+  window closing exactly at the prediction date is not counted.
+- `test_c1_features.py`: for every video, features recomputed after replacing
+  everything observed after its publication and removing later uploads are
+  identical. Only `size_band` is exempt, and only where
+  `size_band_backfilled` is true; the test asserts the flag is set exactly for
+  videos published before their channel's first snapshot.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run

@@ -25,6 +25,10 @@ def frame(rows):
     df = pd.DataFrame(rows, columns=list(COLUMNS))
     for column in ("observed_at", "published_at", "channel_observed_at"):
         df[column] = pd.to_datetime(df[column], utc=True)
+    for column in ("view_count", "like_count", "comment_count", "duration_seconds",
+                   "subscriber_count", "channel_view_count", "channel_video_count"):
+        if df[column].dtype == object:  # all-missing or partly missing: numeric with NaN, as from Parquet
+            df[column] = df[column].astype("float64")
     return df
 
 
