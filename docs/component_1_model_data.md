@@ -1,0 +1,148 @@
+# Component 1 model data
+
+Model code reads collected data only through `c1.training_observations` (Derana,
+the non-holdout organization: 18 owned channels), logged in as `c1_model_reader`
+through `C1_MODEL_DB_URL`. The 23 Capital Maharaja channels are the holdout and
+reach model code only through `c1.evaluation_observations`, at evaluation time.
+
+## Access model
+
+- `002b_access.sql` granted `c1_model_reader` SELECT on both model views.
+  `008_model_reader_training_only.sql` revokes the holdout view, so during
+  modelling the database itself refuses holdout reads.
+- `009_model_reader_grant_evaluation.sql` restores it. Run it only at evaluation
+  time, after the final model, the freeze manifest it was trained on and their
+  hashes are recorded.
+- Both views are owner-rights barrier views; the reader has no base-table
+  privilege and cannot bypass the holdout filter.
+
+## Run order (you run each step yourself)
+
+1. **Apply 008.** In the Supabase SQL Editor (as `postgres`, which can still
+   `SET ROLE c1_owner` because 005 has not been run) run
+   `research/component_1/sql/008_model_reader_training_only.sql`. It raises an
+   exception and rolls back unless the reader ends up with training access only.
+2. **Create a password in a private file outside the repository** (PowerShell):
+
+   ```powershell
+   $bytes = New-Object byte[] 32
+   [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+   -join ($bytes | ForEach-Object { $_.ToString('x2') }) | Set-Content -NoNewline -Encoding ascii C:\Users\acer\c1_model_pw.txt
+   ```
+
+   This is 64 lowercase hex characters, so it needs no URL encoding.
+3. **Compute a SCRAM-SHA-256 verifier locally** with the Python standard library
+   (from the repository root). Only the verifier is printed; the password never
+   leaves the file:
+
+   ```powershell
+   $env:C1_PW_FILE = 'C:\Users\acer\c1_model_pw.txt'
+   @'
+   import base64, hashlib, hmac, os, pathlib
+   password = pathlib.Path(os.environ["C1_PW_FILE"]).read_text(encoding="ascii").strip().encode()
+   salt, iterations = os.urandom(16), 4096
+   salted = hashlib.pbkdf2_hmac("sha256", password, salt, iterations)
+   client_key = hmac.new(salted, b"Client Key", "sha256").digest()
+   server_key = hmac.new(salted, b"Server Key", "sha256").digest()
+   b64 = lambda b: base64.b64encode(b).decode()
+   print(f"SCRAM-SHA-256${iterations}:{b64(salt)}${b64(hashlib.sha256(client_key).digest())}:{b64(server_key)}")
+   '@ | .venv\Scripts\python.exe -I -
+   Remove-Item Env:C1_PW_FILE
+   ```
+
+4. **Set the verifier** in the Supabase SQL Editor (paste the whole printed line):
+
+   ```sql
+   ALTER ROLE c1_model_reader PASSWORD 'SCRAM-SHA-256$4096:…';
+   ```
+
+   The server stores the verifier as given; the plain password is never sent.
+   Optional: `ALTER ROLE c1_model_reader CONNECTION LIMIT 2;` (the role has no
+   limit today; the freeze needs one connection).
+5. **Run the read-only check as the reader** through the session pooler with
+   Docker psql:
+
+   ```powershell
+   $env:PGPASSWORD = (Get-Content -Raw C:\Users\acer\c1_model_pw.txt).Trim()
+   $check = (Resolve-Path research/component_1/sql/007_model_reader_check.sql).Path
+   try {
+     docker run --rm -e PGPASSWORD --mount "type=bind,source=$check,target=/check/007_model_reader_check.sql,readonly" postgres:17 `
+       psql "host=aws-0-ap-southeast-1.pooler.supabase.com port=5432 dbname=postgres user=c1_model_reader.kbukuimdsnlcmtkozzuh sslmode=require" `
+       -v ON_ERROR_STOP=1 -f /check/007_model_reader_check.sql
+   } finally {
+     Remove-Item Env:PGPASSWORD
+   }
+   ```
+
+   Expect `login_role = c1_model_reader`, `training_select_expected_true = t`,
+   `evaluation_select_expected_false = f`,
+   `c1_selectable_expected_training_only = training_observations`,
+   `c1_writable_expected_0 = 0`, 15 columns, 18 channel rows all `derana`,
+   `channels_expected_18 = 18`, `organizations_expected_derana = derana` and
+   `duplicate_observations_expected_0 = 0`. Review `db_temp_review` and
+   `other_schemas_readable_review` as for the dashboard reader.
+6. **Add this line to your local root `.env` yourself:**
+
+   ```text
+   C1_MODEL_DB_URL=postgresql://c1_model_reader.kbukuimdsnlcmtkozzuh:<password>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require
+   ```
+
+## Collection run health
+
+`research/component_1/sql/run_health.sql` prints, per collection night: run
+status, attempts used against the budget, refresh batches and videos due, work
+items by phase, status and failure code, budget deferrals, and nights with no
+run row. Run it as `c1_collector` exactly like `demo_readonly.sql` (see
+`research/component_1/README.md`), mounting `run_health.sql` instead.
+`c1_collector` can read every table it uses: 002b grants it SELECT on
+`c1.cohorts`, `c1.collection_runs` and `c1.collection_work`, with `USING (true)`
+read policies. If it runs before 02:00 Asia/Colombo, today's night is listed as
+having no run.
+
+### What the attempt budget does (cohort 0.3.0: 200 total, 70 discovery, 20 reserve)
+
+- **Before a run starts** (`store.mjs` `claim`): if refresh batches (50 videos
+  each) + channel batches (1) + the 20-attempt candidate reserve exceed 200, it
+  throws `INITIAL_BUDGET` before the run row is inserted. The claim runs inside
+  `sql.begin` (`driver.mjs`), which rolls back on a thrown error, so no
+  `collection_runs` or `collection_work` row is written and the set-once
+  admission cutoff update is undone. The handler answers HTTP 503 with code
+  `INITIAL_BUDGET`; the only trace is the Edge function response and log. The
+  unit test `collection.test.mjs` asserts the refusal and that no INSERT is sent.
+  The limit is 179 refresh batches, i.e. 8,950 videos due.
+- **During a run** (`core.mjs` `reservation`): first attempts of refresh batches
+  and the candidate reserve are protected. Work that would cut into them is
+  marked `deferred` with `TOTAL_BUDGET`; discovery pages beyond 70 get
+  `DISCOVERY_BUDGET`; a fourth attempt gets `RETRY_LIMIT`. Discovery gets
+  `min(70, 179 − refresh batches)` pages. Every channel's newest page is queued
+  before any channel's next page, so new uploads are found for all 41 channels
+  only while discovery gets at least 41 pages (refresh batches ≤ 138, about
+  6,900 videos due).
+- **Status:** deferred or failed work leaves its phase incomplete, so the run
+  ends `partial` with `failure_code` NULL (only `WINDOW_EXPIRED` or a fatal error
+  sets it); `failed` means a fatal error. Discovery pages back to the fixed
+  admission cutoff with at most 10 pages per channel, so `discovery_complete`
+  stays false once a channel has more than 500 uploads since the cutoff:
+  `partial` alone does not mean data was lost. Check sections 2 and 3.
+
+### Refresh load estimate
+
+Rules: daily refresh to age 30 days, then on ages divisible by 7 to day 365.
+Assuming uniform uploads since the admission cutoff (21 Sep 2026):
+
+| Night | Due at 210/day | Batches | Discovery pages | Due at 156/day | Batches | Discovery pages |
+|---|---|---|---|---|---|---|
+| 2026-10-21 | 6,300 | 126 | 53 | 4,680 | 94 | 70 |
+| 2026-12-06 | 7,770 | 156 | 23 | 5,772 | 116 | 63 |
+| 2026-12-13 | 7,980 | 160 | 19 | 5,928 | 119 | 60 |
+| 2027-01-12 | 9,030 | 181 | 0 | 6,708 | 135 | 44 |
+| 2027-04-27 | 12,180 | 244 | 0 | 9,048 | 181 | 0 |
+| steady (≥ 1 year) | 16,590 | 332 | 0 | 12,324 | 247 | 0 |
+
+- At 210 new uploads/day, fewer than 41 discovery pages from **3 Nov 2026**,
+  and due passes 8,950 on **12 Jan 2027**: from then every night is refused
+  with `INITIAL_BUDGET` and no run is recorded.
+- 156/day is the average implied by 11,865 videos over 76 days; then the
+  dates are 26 Jan 2027 and 27 Apr 2027.
+- Neither date affects the 13 Dec freeze. The "Refresh videos due" column of
+  `run_health.sql` gives the real nightly figure to replace this estimate.

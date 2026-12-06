@@ -26,6 +26,10 @@ outside scope; no script reads or writes them.
 | 8 | `005_revoke_owner_membership.sql` (optional) | Removes `postgres`'s ability to act as `c1_owner` once approval/enable is done. Re-grant with step 3 before any later C1 migration, bootstrap or approval change. |
 | 9 | `006_dashboard_reader.sql` | Three transactions: creates `c1_dashboard_reader` (LOGIN, no special rights, connection limit 5); as `c1_owner` creates the owner-rights barrier views `dashboard_channel_latest`, `dashboard_channel_daily`, `dashboard_collection_runs` (owned, non-holdout channels only) and grants SELECT on those views only; then CONNECT. Needs `c1_owner` membership (step 3). Password via a SCRAM verifier: see `docs/component_1_dashboard.md`. |
 | 10 | `006_verify_dashboard_reader.sql` | Read-only check run with psql as `c1_dashboard_reader`: schema/database privileges, exactly the three views selectable, nothing writable, row counts. |
+| 11 | `008_model_reader_training_only.sql` | One transaction as `c1_owner`: revokes `c1_model_reader`'s SELECT on `evaluation_observations`; rolls back unless the reader keeps training access only. Run before the reader's password is set (`docs/component_1_model_data.md`). |
+| 12 | `007_model_reader_check.sql` | Read-only check run with psql as `c1_model_reader`: privileges, the 15 view columns, per-channel and total counts, first/last observation, rows before the 2026-12-14 00:00 Asia/Colombo freeze cutoff. |
+| 13 | `009_model_reader_grant_evaluation.sql` | Evaluation time only: restores the reader's SELECT on `evaluation_observations` and checks both views are readable. |
+| — | `run_health.sql` | Read-only, as `c1_collector`: per-night run status, attempts used, work items by status and failure code, nights with no run row. |
 
 ## Data model
 
