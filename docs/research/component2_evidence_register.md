@@ -1,6 +1,6 @@
 # Component 2 dashboard evidence register
 
-Evidence audit: **18 October 2026**, for the viva on **22 October 2026**.
+Current aggregate update: **6 December 2026**. Sections E1–E6 preserve the historical October audit; E7 records the later checkpoint and supersedes obsolete status statements.
 This register deliberately contains aggregates and row references, not private datasets,
 participant names, comment IDs, video IDs, credentials or annotation exports.
 The dashboard is a static research snapshot at `/component-2`.
@@ -191,10 +191,77 @@ pytest is not installed; unittest is the existing suite's supported runner.
 
 Independent reliability, ethics clarification, legacy mappings, held-out
 exposure, programme metadata and positive-labelled examples remain unresolved.
-No trained XLM-R, demand/supply BERTopic clusters, aligned distributions, research
-JSD values or validated content opportunities are reported.
+At that October audit, no trained XLM-R or research JSD values were reported.
+Later exploratory implementations and model comparisons are recorded in E7 below;
+validated content opportunities are still not established.
 
 The planned JSD formula and the distinction between divergence and square-root
 distance are supported by the [official SciPy definition](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.jensenshannon.html).
 Directional demand-minus-supply topic shares are a planned interpretation;
 global JSD is symmetric and does not identify the direction of a gap.
+
+
+## E7 — Later experiments and current decision
+
+Source: `research/component_2/feasibility_experiment/checkpoint_20261205.txt`,
+`evaluate_experiment_4b.py`, `experiment_4c_local_intents.py`,
+`experiment_4d_language_domain.py`, `experiment_4e_ai_training.py`,
+`experiment_4f_reviewed_comparison.py`, and the source-only `colab/` workflows.
+Private annotations and result archives remain excluded from Git and frontend assets.
+
+### Priority findings
+
+- Binary request detection and eight-intent classification are separate tasks.
+  The historical binary F1 0.54 is not intent accuracy or a final-test result.
+- Independent pre-adjudication intent agreement in the 50-row second-reviewer
+  study was 18/50 (36%), kappa 0.194. Shared-target stance agreement (50/55)
+  is conditional, not end-to-end extraction performance.
+- The later 60-row AI-assisted researcher QC agreed with original AI intent on
+  43/60 rows: entertainment 24/30, news 19/30. It deliberately sampled six AI
+  classes. It is neither independent inter-annotator reliability nor population
+  accuracy, and excludes evidence for AI SPAM/UNCLEAR strata.
+- The 1,500 AI-only augmentation examples (500 entertainment, 1,000 news) are
+  not human gold. Separate AI-adjudicated working labels never replace original
+  researcher fields. Colab uses the original reviewed 60, not AI adjudications.
+- The original 544, later 200-row reference and 60-row QC have different roles;
+  they must not be added as though they were independent, disjoint training labels.
+
+### Same-scope Colab comparison
+
+351 reviewed training comments (291 + 60), fixed eight classes, existing inspected
+200-comment Dream Star reference. These are exploratory diagnostics, not a new
+independent test. The original 4C run used 291 training rows and has different scores.
+
+| Model | Accuracy | Fixed-eight macro-F1 |
+| --- | ---: | ---: |
+| TF-IDF + logistic regression | 0.370 | 0.199236 |
+| Frozen E5 + logistic regression | 0.175 | 0.116120 |
+| Majority baseline | 0.305 | 0.058429 |
+| Original partial XLM-R | 0.280 | 0.079071 |
+| Corrective partial XLM-R | 0.185 | 0.139762 |
+
+Development macro-F1: TF-IDF 0.292228; frozen E5 0.258488; corrective XLM-R
+0.201320. TF-IDF remained preferred by that criterion, not accepted as a reliable
+final extractor. Only the last two XLM-R encoder layers and classification head
+were trainable. No fatal optimizer bug was established. The 29-row training-only
+diagnostic memorized all examples with the faster head learning rate; this is
+not generalization. The corrective run raised reference macro-F1 but reduced
+accuracy, and diagnostic-driven configuration changes limit development independence.
+
+### Gap analysis and evaluation boundary
+
+Exploratory Dream Star Season 2025 attention–supply JSD is about 0.155;
+request-weighted JSD is about 0.140. Raw embeddings placed 890/967 videos into
+one topic. Script/domain centering changes assignments but does not validate
+them. Supply-topic alignment, season carryover and weak request separation
+prevent interpreting attention gaps as proven content opportunities.
+
+The 86 comments overlapping the older exploratory pool remain an exposure
+question, not proof that they were read. The 311-row pilot frame does not
+constitute completed independent final testing. The 4B development/reference
+sets also share some videos; comment disjointness alone is insufficient.
+Script groups must not be reported as verified English/Singlish language labels.
+
+Next: review binary-demand readiness and supply assignments, agree the prototype
+scope and establish independent evaluation. No automatic further annotation,
+taxonomy change, model search or verified growth benefit is implied.
