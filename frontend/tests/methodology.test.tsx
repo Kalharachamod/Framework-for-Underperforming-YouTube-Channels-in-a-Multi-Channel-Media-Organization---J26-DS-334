@@ -33,7 +33,7 @@ describe("Component 2 Methodology Explorer", () => {
   it("compares demand models with their measured results", async () => {
     await openMethodology();
     await userEvent.click(screen.getByRole("tab", { name: /XLM-RoBERTa classification/ }));
-    expect(screen.getByRole("tabpanel")).toHaveTextContent(/Next comparison once more labelled positives/);
+    expect(screen.getByRole("tabpanel")).toHaveTextContent(/Partial fine-tuning completed on 351 reviewed training comments/);
     await userEvent.click(screen.getByRole("tab", { name: /Multilingual sentence embeddings/ }));
     expect(screen.getByRole("tabpanel")).toHaveTextContent("F1 0.54");
     await userEvent.click(screen.getByRole("tab", { name: /Rule-based screening/ }));

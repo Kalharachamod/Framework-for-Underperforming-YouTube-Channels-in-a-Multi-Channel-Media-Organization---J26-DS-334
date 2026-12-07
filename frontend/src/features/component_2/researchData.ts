@@ -1,6 +1,6 @@
-/** Curated public-safe evidence, verified on 19 October 2026. Never import research CSVs here. */
+/** Curated public-safe evidence, reviewed on 6 December 2026. Never import research CSVs here. */
 export const COMPONENT_TITLE = "Quantified Audience Demand Mining and Content-Gap Divergence";
-export const EVIDENCE_DATE = "19 October 2026";
+export const EVIDENCE_DATE = "6 December 2026";
 export const REPO_URL = "https://github.com/Kalharachamod/Framework-for-Underperforming-YouTube-Channels-in-a-Multi-Channel-Media-Organization---J26-DS-334";
 export const evidenceUrl = `${REPO_URL}/blob/component-2/docs/research/component2_evidence_register.md`;
 
@@ -13,7 +13,7 @@ export const supplyTopics = { videos: 10104, topics: 151, bertopic: 0.687, lda: 
 export const partitions = [
   { role: "Calibration only", comments: 396, videos: 37, className: "calibration", description: "All comments from the videos used in the 40-comment calibration; kept out of training and evaluation." },
   { role: "Development", comments: 1293, videos: 175, className: "development", description: "Training and video-grouped validation." },
-  { role: "Held-out evaluation", comments: 311, videos: 43, className: "held-out", description: "Frozen final-evaluation set, labelled blind for the final classifier test." },
+  { role: "Held-out evaluation", comments: 311, videos: 43, className: "held-out", description: "Frozen evaluation frame; final independent testing is not complete. Prior exposure of 86 overlapping exploratory comments remains unresolved." },
 ];
 export const reviewQueue = { rule: 41, supplementary: 6, controls: 47, total: 94 };
 export const partitionFingerprint = "fbc2bdaca6ff73987e257a3408d23ea405e062168a4a535218f5ac4117a46f9f";
@@ -139,22 +139,106 @@ export const stages: ResearchStage[] = [
     date: "19 Oct 2026", source: "prepare_experiment_3c.py; experiment_3d_classifiers.py",
     intent: "Label a mixed sample and train the first demand classifiers.",
     rationale: "A random sample measures how common demand is; retrieval samples supply enough positive examples to train on.",
-    data: "504 comments: 154 queue, 200 random, 150 retrieval candidates (rules, TF-IDF, e5). Researcher-reviewed labels with AI-assisted pre-labelling: 79 YES.",
+    data: "504 comments: 154 queue, 200 random, 150 retrieval candidates (rules, TF-IDF, e5). Researcher-reviewed labels: 79 YES.",
     implementation: "Video-grouped stratified 5-fold cross-validation over 5 seeds: TF-IDF + logistic regression, TF-IDF + linear SVM and e5 embeddings + logistic regression, against the frozen rule baseline.",
     evidence: "Demand in the random sample: 6.0% (12/200). Similarity retrieval found demand at 36% vs 20% for rules. F1: e5 + LR 0.54, TF-IDF + LR 0.50, linear SVM 0.47, rules 0.35.",
     problem: "TF-IDF models are precise but miss requests; e5 finds most requests with more false alarms, so a two-stage filter is used.",
     next: "Separate meaningful comments from reactions, build demand topics and compute JSD per channel.",
   },
   {
-    id: "next", title: "Next stage · Demand topics and divergence", status: "In progress",
-    date: "From 20 Oct 2026", source: "experiment_3_protocol.md",
+    id: "gap-experiment", title: "Experiment 4A · Exploratory topics and divergence", status: "Diagnostic",
+    date: "From 20 Oct 2026", source: "experiment_4a_protocol.md; experiment_4a_demand_supply.py",
     intent: "Quantify where audience demand and channel supply diverge.",
     rationale: "JSD measures overall mismatch; per-topic contributions and unique-requester counts show where the gaps are.",
     data: "Meaningful comments and detected requests from the 70,184-comment training pool; supply topics for the same channels.",
     implementation: "Channel-specific shared topic space, demand and supply distributions, JSD with per-topic contributions, and season-to-season validation on Dream Star and Derana 60 Plus.",
-    evidence: "Inputs are ready: expanded corpus, supply topics and trained classifiers.",
-    problem: "Comments are attached to existing videos, so demand is read as mismatch in emphasis and supported by explicit request counts.",
-    next: "Final classifier evaluation on the blind held-out set and the gap report per channel.",
+    evidence: "Dream Star Season 2025 attention-versus-supply JSD 0.155; request-weighted JSD about 0.140. Raw embeddings placed 890 of 967 videos in one topic.",
+    problem: "Attention is not actionable demand. Topic assignment, sparse requests and season carryover limit interpretation; divergence does not prove an unmet opportunity.",
+    next: "Verify request extraction and supply alignment before treating an exploratory gap as a recommendation.",
+  },
+  {
+    id: "review-reliability",
+    title: "Experiment 4B · Independent review and structured understanding",
+    status: "Diagnostic",
+    source: "evaluate_experiment_4b.py; experiment_4b_protocol.md",
+    intent: "Measure whether intent, target and stance decisions are consistent.",
+    rationale: "Human reference quality must be assessed before judging a classifier.",
+    data: "200-comment Dream Star reference; a 50-comment second-reviewer subset; 40 separate development comments.",
+    implementation: "Preserve independent decisions, compare agreement and adjudicate disagreements. Score repeated target categories without silently overwriting them.",
+    evidence: "Before adjudication, intent agreement was 18/50 (36%), with Cohen’s kappa 0.194. Shared-target stance agreement was 50/55; that is conditional agreement, not end-to-end extraction accuracy.",
+    problem: "Eight-way intent boundaries were difficult. Researcher adjudication does not retroactively improve independent agreement; the development and reference sets also share some videos.",
+    next: "Retain original decisions and document policy uncertainty; do not present this inspected reference as a fresh final test.",
+    date: "",
+  },
+  {
+    id: "intent-models",
+    title: "Experiment 4C · Eight-intent classification",
+    status: "Diagnostic",
+    source: "experiment_4c_local_intents.py",
+    intent: "Test whether models distinguish eight audience signals, rather than only YES versus NO requests.",
+    rationale: "Binary request F1 cannot establish reliable eight-class understanding.",
+    data: "291 eligible reviewed training comments; an existing 200-comment Dream Star reference.",
+    implementation: "Compare word/character TF-IDF + logistic regression with frozen multilingual E5 + logistic regression; select settings using grouped training validation.",
+    evidence: "On the existing reference: TF-IDF accuracy 36.0%, fixed-eight macro-F1 0.192; E5 accuracy 16.5%, macro-F1 0.101.",
+    problem: "Imbalance, limited examples and ambiguous intent boundaries remain. These results are not the earlier binary F1 of 0.54.",
+    next: "Inspect domain and label quality before increasing model complexity.",
+    date: "",
+  },
+  {
+    id: "domain-audit",
+    title: "Experiment 4D · Language, context and domain audit",
+    status: "Completed",
+    source: "experiment_4d_language_domain.py",
+    intent: "Check what can be claimed about transfer from entertainment to news.",
+    rationale: "A political opinion, a programme preference and a channel-directed request need different contextual interpretation.",
+    data: "Local news corpus and legacy news/sports references; a separate 100-comment news review template.",
+    implementation: "Audit script groups and domain coverage; prepare blank context-aware review templates without inventing parent comments.",
+    evidence: "Script grouping supports diagnostics, but Latin script does not distinguish English from Singlish. The 100-comment template is preparation, not 100 completed human labels.",
+    problem: "Legacy news labels follow a different policy and contain few verified requests; broad news transfer is not established.",
+    next: "Use domain-specific evidence and preserve missing-context flags; avoid claiming language-level validation from script detection.",
+    date: "",
+  },
+  {
+    id: "augmentation-review",
+    title: "Experiments 4E–4F · AI augmentation and reviewed-label comparison",
+    status: "Diagnostic",
+    source: "experiment_4e_ai_training.py; experiment_4f_reviewed_comparison.py",
+    intent: "Test whether extra labels help, while separating AI-only labels from researcher-reviewed evidence.",
+    rationale: "More labels do not necessarily mean more reliable training data.",
+    data: "1,500 AI-only examples (500 entertainment, 1,000 news); 60 researcher-reviewed QC examples (30 per domain).",
+    implementation: "Keep original labels unchanged. Compare original AI, reviewed and separately AI-adjudicated augmentation conditions.",
+    evidence: "Primary-intent QC agreement: 43/60 (71.7%); entertainment 24/30 (80.0%), news 19/30 (63.3%). The review sampled six initial predicted classes; it was not an independent annotator study.",
+    problem: "This purposive QC is not independent annotator reliability or population accuracy. AI-only examples are not verified positive training labels; augmentation did not establish a reliable final model.",
+    next: "Preserve provenance and use the original reviewed 60, rather than AI-adjudicated labels, in the bounded Colab comparison.",
+    date: "",
+  },
+  {
+    id: "xlmr",
+    title: "Experiment 4G · XLM-R training audit and corrective comparison",
+    status: "Diagnostic",
+    source: "colab/colab_experiment.py; colab/component2_learning_diagnostic_v3.py; colab/component2_corrective_experiment.py; checkpoint_20261205.txt",
+    intent: "Determine whether weak results reflect a broken training path or insufficient generalization.",
+    rationale: "A larger multilingual model must justify its complexity through measured improvement.",
+    data: "351 reviewed training comments (291 + 60); a 29-comment training-only diagnostic; the existing 200-comment reference.",
+    implementation: "Partially fine-tune the final two encoder layers and classification head. Audit gradients, weight changes and frozen layers; compare a faster head learning rate in one corrective run.",
+    evidence: "The faster-head diagnostic memorized 29/29 training comments. Corrective reference accuracy was 18.5%, macro-F1 0.140; TF-IDF achieved 37.0% and 0.199. TF-IDF also led the development comparison.",
+    problem: "Memorization is not generalization. No fatal optimizer bug was established; the corrective run did not deliver a reliable intent classifier. Diagnostic-driven changes also limit independence of development scores.",
+    next: "Stop repeating this configuration; assess the existing binary detector and gap evidence before choosing the prototype scope.",
+    date: "",
+  },
+  {
+    id: "next",
+    title: "Next stage · Evidence-led prototype",
+    status: "In progress",
+    source: "checkpoint_20261205.txt",
+    intent: "Choose a defensible end-to-end demonstration using existing evidence.",
+    rationale: "Prioritize reliable, interpretable decision support over an unsupported claim of fully automatic understanding.",
+    data: "Existing binary-demand results, reviewed labels, topic/JSD diagnostics and supply metadata.",
+    implementation: "Next activity: review binary-demand errors and supply alignment; define what needs human confirmation and what the group integration will receive.",
+    evidence: "Model comparisons and training diagnostics are complete. No reliable final eight-intent classifier or new independent final test has been established.",
+    problem: "Potential exposure of 86 held-out comments, weak intent agreement and uncertain supply assignment remain unresolved.",
+    next: "Agree the prototype boundary, verify a focused programme case, and establish an independent evaluation before making content-opportunity claims.",
+    date: "",
   },
 ];
 
@@ -188,18 +272,18 @@ export const comparisons = [
   { title: "Annotation taxonomy", before: "DEMAND / NON_DEMAND / UNCLEAR compresses the audience signal into one decision.", after: "Eight primary signals plus independent actionability, action, topic, format and target explain the decision.", why: "A question can remain INFORMATION_NEED without becoming actionable demand, and every error becomes explainable by category." },
   { title: "Sampling unit", before: "Sample 500 comments, then reserve all 197 videos they touch: 1,825 comments are consumed by evaluation groups.", after: "Exclude calibration videos, sample eligible videos within channel/time strata, and keep all comments from a video in one role.", why: "The corrected boundary preserves 1,293 development comments and 311 held-out comments without crossing video roles." },
   { title: "Rules and human decisions", before: "84 automatic pilot candidates could be mistaken for 84 verified requests.", after: "Rules, TF-IDF and e5 retrieval nominate candidates; researcher decisions establish actionability.", why: "The calibration's 13 false positives show why a candidate flag cannot become ground truth or a prevalence count." },
-  { title: "Rules versus trained classifiers", before: "Keyword rules: F1 0.35 on the 490 binary batch-1 labels.", after: "Trained classifiers with video-grouped cross-validation: F1 0.47–0.54; e5 embeddings recover 79% of requests.", why: "Learning from labelled examples captures meaning across Sinhala, Singlish and English that fixed keywords miss." },
+  { title: "Rules versus trained classifiers", before: "Keyword rules: F1 0.35 on the 490 binary batch-1 labels.", after: "Trained classifiers with video-grouped cross-validation: F1 0.47–0.54; e5 embeddings recover 79% of requests.", why: "Binary screening improved within this experiment; it does not establish language-specific understanding or reliable eight-intent classification." },
   { title: "Global JSD and topic direction", before: "A single symmetric divergence value summarizes overall demand–supply mismatch, without saying which side has more of a topic.", after: "Compare aligned demand share P(topic) and supply share Q(topic); report the signed P−Q contribution alongside global JSD.", why: "A positive topic difference indicates undersupply relative to audience attention, supported by explicit request counts." },
 ];
 
 export const futurePipeline = [
   { name: "Multilingual comments", status: "Implemented", detail: "84,002 comments from 8 Derana channels over 19 months, with validation and conservative multilingual preprocessing." },
-  { name: "Demand identification", status: "Implemented", detail: "Eight-category taxonomy, 544 labelled comments and trained classifiers (best F1 0.54 vs 0.35 for rules)." },
+  { name: "Demand identification", status: "Implemented", detail: "Binary screening implemented (historical F1 0.54); eight-intent models remain unreliable. These are separate tasks." },
   { name: "Content-supply modelling", status: "Implemented", detail: "BERTopic on 10,104 videos with LDA comparison (c_v 0.687 vs 0.407)." },
   { name: "Demand-topic modelling", status: "Partial", detail: "Channel-specific topics from meaningful comments and detected requests." },
   { name: "Aligned topic distributions", status: "Partial", detail: "Demand and supply represented in the same multilingual e5 semantic space." },
-  { name: "Jensen–Shannon Divergence", status: "Planned", detail: "Overall demand–supply mismatch per channel and season." },
-  { name: "Directional gap analysis", status: "Planned", detail: "Per-topic contributions and unique-requester counts identify under-supplied topics." },
+  { name: "Jensen–Shannon Divergence", status: "Partial", detail: "Exploratory Dream Star attention–supply JSD 0.155; not a validated measure of unmet requests." },
+  { name: "Directional gap analysis", status: "Partial", detail: "Per-topic shares and contributions are displayed; request verification and supply alignment remain necessary." },
   { name: "Validated content opportunities", status: "Planned", detail: "Season-to-season validation on Dream Star and Derana 60 Plus, plus manual review of the top gaps." },
 ];
 
@@ -209,12 +293,12 @@ export const researchQuestions = [
   ["Why was the initial annotation approach insufficient?", "DEMAND/NON_DEMAND/UNCLEAR does not explain whether a viewer is reacting, asking a factual question, requesting a re-upload or expressing a storyline preference. The refined schema separates eight primary signals from actionability and structured request details."],
   ["What did the 40-comment calibration show?", "On 38 binary-evaluable rows, the unchanged rules produced 5 TP, 13 FP, 1 FN and 19 TN: 27.78% precision, 83.33% recall and 41.67% F1. Keyword rules find requests but raise many false alarms."],
   ["What is precision versus recall?", "Precision asks how many flagged cases were actionable: 5/(5+13). Recall asks how many actionable cases were found: 5/(5+1). F1 balances the two."],
-  ["What is data leakage?", "Information from evaluation leaking into development. Comments from one video share context, so splitting them between training and test exaggerates performance. Every split in this study keeps whole videos together."],
+  ["What is data leakage?", "Information from evaluation leaking into development. Comments from one video share context, so splitting them between training and test exaggerates performance. Grouped classifier splits keep connected videos and duplicate texts together; the 4B prompt-development/reference sets share some videos, so that comparison is not fresh independent testing."],
   ["Why did we change the dataset split?", "The original 500-comment sample touched 197 videos, reserving 1,825 comments and leaving 155 for training. Video-first splitting now separates 396 calibration-only, 1,293 development and 311 held-out comments."],
-  ["How well do the classifiers work?", "With video-grouped 5-fold cross-validation over 5 seeds, e5 embeddings + logistic regression reach F1 0.54 and find 79% of requests; TF-IDF models reach 0.47–0.50 with higher precision. All beat the keyword rules (F1 0.35)."],
+  ["How well do the classifiers work?", "With video-grouped 5-fold cross-validation over 5 seeds, e5 embeddings + logistic regression reach F1 0.54 and find 79% of requests; TF-IDF models reach 0.47–0.50 with higher precision. These are historical binary results. Later eight-intent classification remains weak: on the existing 200-comment reference, TF-IDF reached accuracy 37.0% and macro-F1 0.199, versus corrective XLM-R 18.5% and 0.140. The tasks and evaluation designs differ."],
   ["How common is genuine demand?", "In a random sample of 200 comments, 6.0% were actionable requests (95% CI 3.5–10.2%). Similarity retrieval raises the yield to 36%, which is how enough training examples were collected."],
   ["What is JSD?", "Jensen–Shannon Divergence is the average KL divergence of two distributions from their mean: JSD(P,Q) = ½ KL(P‖M) + ½ KL(Q‖M), M=(P+Q)/2. It is symmetric and, with base-2 logarithms, ranges from 0 to 1. SciPy's jensenshannon returns the square-root distance, so the divergence itself is computed directly."],
-  ["What comes next?", "Separate meaningful comments from reactions, build channel-specific demand topics, compute JSD and per-topic gaps against supply, validate season to season, and report final classifier results on the blind held-out set."],
+  ["What comes next?", "Review the existing binary detector and topic/supply alignment, agree an evidence-led prototype boundary, and establish independent final evaluation. Do not automatically launch more annotation or model searches."],
 ] as const;
 
 /** Experiment 4A aggregates for Dream Star (shares of meaningful comments and of videos per topic). */
@@ -241,18 +325,18 @@ export const dreamStarGap: { channel: string; windows: GapWindow[] } = {
   ],
 };
 
-/** Research gap and novelty as currently framed (replaces the earlier "integrated framework" wording). */
+/** Intended contribution; evaluation status is reported separately in the results. */
 export const researchGap: [string, string][] = [
-  ["Unanswered question", "Do an underperforming channel's uploads match what its own audience talks about and asks for? Comment research finds sentiment, spam or popular topics, but does not compare them with what the channel publishes."],
-  ["Unstudied population", "Sri Lankan audiences who comment in Sinhala script, Singlish and English, often mixed in one comment. Most comment-mining work assumes one clean language."],
-  ["Missing method", "Multilingual embeddings group these comments by script and writing style before meaning, so comparing them directly with video text measures style rather than interest. Existing work does not correct for one language written in two scripts when comparing comments with channel content."],
+  ["Organizational need", "Multi-channel media organizations need to understand what audiences repeatedly request and discuss across their programmes."],
+  ["Context and ambiguity", "The reliability of existing approaches for distinguishing and consolidating these signals from Sinhala, Singlish and English code-mixed YouTube comments remains insufficiently established in this setting."],
+  ["Research focus", "This research investigates how to identify recurring discussion themes and channel-directed content requests, and present them with programme-level counts and traceable comment evidence."],
 ];
 export const novelty = {
-  statement: "A script-normalised, demand-anchored divergence method that measures the gap between what audiences discuss in Sinhala, Singlish and English comments and what a YouTube channel publishes.",
+  statement: "An evidence-linked multilingual audience-request analysis framework that separates audience signals, identifies channel-directed content requests, and groups recurring needs by requested action, subject and format. The framework presents recurring discussion themes and programme- and episode-level request patterns with traceable supporting comments to assist content planning in multi-channel media organizations.",
   parts: [
-    ["Script-normalised comparison", "Embeddings are centred within each script group and each domain (comments and videos), so text is compared by meaning. Without this, 890 of 967 Dream Star videos fell into one topic because of writing style."],
-    ["Demand-anchored topics", "Topics are discovered from what the audience discusses, and videos are placed into them, so interests the channel has not covered can appear."],
-    ["A measured gap by topic", "Jensen–Shannon divergence gives the overall gap, and each topic's share of it shows where the mismatch comes from. JSD is the measuring tool, not the novelty."],
+    ["Separate audience signals", "Distinguish actionable channel-directed requests from reactions, discussion and information needs in Sinhala, Singlish and English comments."],
+    ["Consolidate recurring needs", "Group equivalent requests while retaining the requested action, subject and format, with explicit counting rules."],
+    ["Trace findings to evidence", "Present programme- and episode-level patterns with supporting comments that a content reviewer can inspect."],
   ] as [string, string][],
 };
 
@@ -309,3 +393,12 @@ export const dataFlow = {
   ],
   dreamStar: { pool: 44070, meaningful: 13249, season2025: 12239 },
 };
+
+/** Same training data and inspected reference; never compare these as binary F1. */
+export const latestIntentResults = [
+  { model: "TF-IDF + logistic regression", accuracy: 0.370, macroF1: 0.199236 },
+  { model: "Frozen E5 + logistic regression", accuracy: 0.175, macroF1: 0.116120 },
+  { model: "Majority baseline", accuracy: 0.305, macroF1: 0.058429 },
+  { model: "Original partial XLM-R", accuracy: 0.280, macroF1: 0.079071 },
+  { model: "Corrective partial XLM-R", accuracy: 0.185, macroF1: 0.139762 },
+];

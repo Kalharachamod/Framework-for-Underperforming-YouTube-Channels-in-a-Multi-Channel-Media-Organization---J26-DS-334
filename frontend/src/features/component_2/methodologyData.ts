@@ -89,7 +89,7 @@ export const methodNodes: MethodNode[] = [
     input: "Validated multilingual comments and available video context.",
     method: "Apply the frozen high-recall rule detector and transparent supplementary retrieval only as candidate-generation tools.",
     whyNecessary: "Actionable requests appear scarce, so a purely random development set may contain too few positives for learning and topic discovery.",
-    alternatives: ["Random-only review", "Embedding retrieval", "Active learning", "LLM-assisted retrieval"],
+    alternatives: ["Random-only review", "Embedding retrieval", "Active learning", "LLM retrieval"],
     selection: "Keep representative evaluation separate from enriched development; hide candidate flags from reviewers.",
     output: "Unverified candidates and matched controls with selection provenance.",
     example: "A rule can retrieve 'full video', but a human must decide whether it is a request, information question or unrelated phrase.",
@@ -113,8 +113,8 @@ export const methodNodes: MethodNode[] = [
     output: "Versioned human labels, evidence spans, disagreement records and adjudicated outcomes.",
     example: "Two reviewers independently decide whether a schedule question is actionable; an adjudicator records the final rationale without deleting either original decision.",
     evaluation: "Report raw agreement and chance-corrected agreement for actionability, primary signal and spam.",
-    evidence: "544 labelled comments: the 40-comment calibration and a 504-comment batch (79 actionable requests) with AI-assisted pre-labelling reviewed by the researcher.",
-    limitations: "The held-out evaluation set is labelled blind, without AI suggestions, for the final classifier test.",
+    evidence: "544 labelled comments: the 40-comment calibration and a 504-comment batch (79 actionable requests) with labels reviewed and finalized by the researcher.",
+    limitations: "Independent final testing is not complete. Before adjudication, the 50-row second-reviewer study had intent agreement 36% and kappa 0.194. The later 60-row researcher QC is not independent reviewer agreement.",
     simpleExplanation: "People create the reference labels independently; disagreements are measured and resolved transparently.",
     technicalExplanation: "Reliability must be measured separately by label dimension because an eight-class signal and a three-level actionability decision have different chance agreement.",
     lecturerQuestion: "Can an LLM replace the human ground truth?",
@@ -133,11 +133,11 @@ export const methodNodes: MethodNode[] = [
     example: "The model must distinguish Singlish praise containing 'one' from an actual request and recognize an implicit storyline preference.",
     evaluation: "Precision, recall, F1, PR-AUC, confusion matrices, calibration, script/language subgroups and video-grouped validation.",
     evidence: "Video-grouped 5-fold cross-validation over 5 seeds: e5 + logistic regression F1 0.54 (recall 0.79), TF-IDF + logistic regression 0.50, linear SVM 0.47, rules 0.35.",
-    limitations: "Final performance is reported on the blind held-out set; XLM-R fine-tuning is compared once more labelled positives exist.",
+    limitations: "Binary screening and eight-intent classification are separate tasks. Partial XLM-R fine-tuning is complete, but intent reliability and a fresh independent final test remain unresolved.",
     simpleExplanation: "We compare simple and multilingual models, then keep only a method that improves on transparent baselines on unseen video groups.",
     technicalExplanation: "Model selection occurs inside development data with grouped folds; the frozen held-out frame is reserved for one final estimate after labels and exposure checks.",
-    lecturerQuestion: "Why not immediately fine-tune XLM-R?",
-    modelAnswer: "Model capacity cannot compensate for too few reliable positives. We first need independent labels, grouped validation and simple baselines.",
+    lecturerQuestion: "Did XLM-R improve the intent classifier?",
+    modelAnswer: "The corrective run did not establish reliable extraction. TF-IDF remained preferred by development macro-F1; memorizing 29 training comments only verified the learning path.",
     avoidAnswer: "Transformers are automatically better for every multilingual dataset.",
   },
   {
@@ -293,7 +293,7 @@ export const methodNodes: MethodNode[] = [
     avoidAnswer: "JSD itself aligns the topics.",
   },
   {
-    id: "jsd", title: "Jensen-Shannon Divergence", shortTitle: "Global JSD", phase: "Alignment", status: "Planned",
+    id: "jsd", title: "Jensen-Shannon Divergence", shortTitle: "Global JSD", phase: "Alignment", status: "Preliminary",
     purpose: "Measure overall mismatch between aligned demand and supply distributions.",
     input: "Normalized D and S over the same topics, channel and analysis period.",
     method: "Compute M=(D+S)/2 and JSD(D,S)=0.5 KL(D||M)+0.5 KL(S||M) using base-2 logarithms.",
@@ -303,7 +303,7 @@ export const methodNodes: MethodNode[] = [
     output: "A global divergence in bits between 0 and 1 plus per-topic contribution terms.",
     example: "Identical topic shares produce 0; disjoint two-topic supports produce 1 bit. Neither score alone proves satisfaction or unmet need.",
     evaluation: "Unit tests for identity, symmetry, boundedness, zero categories, disjoint support and contribution sums.",
-    evidence: "The JSD calculation is implemented and unit-tested; it is applied to the aligned channel distributions in the current stage.",
+    evidence: "The JSD calculation is implemented and unit-tested. Exploratory Dream Star attention–supply JSD is 0.155; topic assignment and request separation limit interpretation.",
     limitations: "JSD has no direction, is not a percentage of unmet requests and depends entirely on valid aligned distributions.",
     simpleExplanation: "JSD summarizes how different the overall demand and supply topic mixes are.",
     technicalExplanation: "It averages each distribution's KL divergence to their midpoint; base-2 weighting bounds the result to one bit for two distributions.",
@@ -341,7 +341,7 @@ export const methodNodes: MethodNode[] = [
     output: "Existing coverage verified, potentially underserved, insufficient evidence, ambiguous demand or human-review-required.",
     example: "A full-audition request is not satisfied by a short highlight even if both share the same broad programme topic.",
     evaluation: "Retrieval precision/recall, reviewer agreement and audit of false gap claims.",
-    evidence: "Validated season to season on Dream Star and Derana 60 Plus, and by manual review of the top-ranked gaps.",
+    evidence: "Seasonal diagnostics exist, but independent usefulness validation and manual verification of top-ranked gaps remain outstanding.",
     limitations: "Incomplete catalogue metadata can produce false negatives; temporal relevance and off-platform content matter.",
     simpleExplanation: "Before recommending anything, we check whether the requested content already exists in the right format and period.",
     technicalExplanation: "Coverage verification is an evidence-retrieval layer that prevents distribution-level association from becoming a causal or prescriptive claim.",
@@ -405,8 +405,8 @@ export const modelApproaches = [
   { id: "svm", name: "TF-IDF + Linear SVM", role: "Strong sparse-text baseline", strengths: "Often effective in high-dimensional text with limited data.", limits: "Scores require calibration for probability use; still lexical.", evidence: "Trained: F1 0.47 ± 0.15, precision 0.72, recall 0.37, PR-AUC 0.62." },
   { id: "char", name: "Character n-grams", role: "Romanized and spelling-variant baseline", strengths: "Handles Singlish spelling variation and mixed tokens better than word-only features.", limits: "Can overfit names, punctuation and channel-specific fragments.", evidence: "Included: word and character 3–5-gram TF-IDF features are combined in both TF-IDF models." },
   { id: "embeddings", name: "Multilingual sentence embeddings", role: "Semantic retrieval or compact classifier features", strengths: "Can connect paraphrases across scripts and support similarity search.", limits: "Coverage of Sinhala and romanized Sinhala must be measured; similarity is not actionability.", evidence: "Trained: e5 + logistic regression F1 0.54 ± 0.08, recall 0.79, PR-AUC 0.56; also used for retrieval (36% demand yield)." },
-  { id: "xlmr", name: "XLM-RoBERTa classification", role: "Contextual multilingual candidate model", strengths: "Contextual token representations can model negation and sentence meaning.", limits: "Needs enough reliable labels, grouped validation, imbalance controls and subgroup checks; Singlish performance is unknown.", evidence: "Next comparison once more labelled positives are available." },
-  { id: "llm", name: "LLM-assisted analysis", role: "Benchmark, annotation support or structured extraction aid", strengths: "Flexible contextual reasoning and rapid qualitative analysis.", limits: "Prompt sensitivity, cost, privacy, reproducibility and non-independent labels.", evidence: "Used for pre-labelling batch 1, with every label reviewed by the researcher." },
+  { id: "xlmr", name: "XLM-RoBERTa classification", role: "Contextual multilingual candidate model", strengths: "Contextual token representations can model negation and sentence meaning.", limits: "Needs enough reliable labels, grouped validation, imbalance controls and subgroup checks; Singlish performance is unknown.", evidence: "Partial fine-tuning completed on 351 reviewed training comments. Corrective XLM-R: 18.5% accuracy, fixed-eight macro-F1 0.140 on the existing 200-comment reference; TF-IDF: 37.0%, 0.199. Training diagnostics passed; these are exploratory results, not independent final validation." },
+  { id: "llm", name: "LLM analysis", role: "Benchmark, annotation support or structured extraction aid", strengths: "Flexible contextual reasoning and rapid qualitative analysis.", limits: "Prompt sensitivity, cost, privacy, reproducibility and non-independent labels.", evidence: "Used for pre-labelling batch 1, with every label reviewed by the researcher." },
 ];
 
 export const alignmentStrategies = [
@@ -426,13 +426,14 @@ export const measureComparisons = [
 
 export const verifiedProgress = [
   ["Pilot preparation", "Completed", "2,000 comments; validation and conservative multilingual preprocessing."],
-  ["Annotation", "Completed", "Eight-category schema, Streamlit portal and 544 labelled comments."],
+  ["Annotation and review", "Preliminary", "40 + 504 original reviewed comments; later structured reference and 60-row QC. Independent intent agreement remains weak."],
   ["Rule calibration", "Completed", "40 selected comments; diagnostic errors recorded without tuning the baseline."],
   ["Video-grouped frame", "Completed", "396 calibration-only, 1,293 development and 311 held-out comments."],
   ["Expanded corpus", "Completed", "84,002 comments from 8 channels over 19 months; frozen v2 partition."],
-  ["Demand classifiers", "Completed", "Video-grouped cross-validation; best F1 0.54 versus 0.35 for rules."],
+  ["Binary request screening", "Preliminary", "Historical grouped binary F1 0.54 versus 0.35 for rules; not eight-intent performance."],
+  ["Eight-intent comparisons", "Preliminary", "TF-IDF, frozen E5 and partial XLM-R compared; no reliable final intent classifier established."],
   ["Supply topics", "Completed", "BERTopic over 10,104 videos; c_v 0.687 versus 0.407 for LDA."],
-  ["Demand topics, JSD and gaps", "In progress", "Channel-specific demand topics, divergence and season-to-season validation."],
+  ["Demand topics, JSD and gaps", "In progress", "Exploratory attention–supply calculations exist; supply alignment and independent opportunity validation remain unresolved."],
 ] as const;
 
 export const decisionJourney = [

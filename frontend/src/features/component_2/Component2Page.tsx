@@ -4,7 +4,7 @@ import { Fold } from "../../components/common/Fold";
 import { Icon } from "../../components/common/Icon";
 import { Badge, Card, Notice, Select, StatCard, StatGrid, TableWrap, type Tone } from "../../components/common/ui";
 import {
-  COMPONENT_TITLE, EVIDENCE_DATE, dreamStarGap, calibration, comparisons, evidenceUrl, examples,
+  COMPONENT_TITLE, EVIDENCE_DATE, latestIntentResults, dreamStarGap, calibration, comparisons, evidenceUrl, examples,
   futurePipeline, partitionFingerprint, partitions, pilot, researchQuestions, reviewQueue, stages, taxonomy,
   type ResearchStage, type StageStatus,
   dataFlow,
@@ -12,6 +12,7 @@ import {
   requestThemes,
   researchGap,
 } from "./researchData";
+import { SampleOutputDashboard } from "./SampleOutputDashboard";
 import "./component2.css";
 
 const statusTone: Record<StageStatus, Tone> = { Completed: "ok", Diagnostic: "warn", Redesigned: "warn", "In progress": "warn", Planned: "neutral" };
@@ -21,6 +22,41 @@ const percent = (numerator: number, denominator: number) => `${(100 * numerator 
 
 function EvidenceLink({ children = "View evidence register" }: { children?: string }) {
   return <a className="c2-evidence" href={evidenceUrl} target="_blank" rel="noreferrer">{children} <span aria-hidden="true">↗</span></a>;
+}
+
+
+function CurrentFindings() {
+  return <section id="c2-findings" className="c2-stack c2-section" aria-labelledby="c2-findings-title">
+    <div className="c2-section-heading"><div><span className="c2-kicker">Start here · Current evidence</span><h2 id="c2-findings-title">What we learned, what works, and what remains uncertain</h2><p>Research reviewed on {EVIDENCE_DATE}. Completed experiments are evidence, not a claim of a production-ready model.</p></div></div>
+    <Notice>No reliable final eight-intent classifier has been established. Binary request screening and eight-class intent classification are different tasks.</Notice>
+    <div className="c2-two">
+      <Card title="1 · Separate requests from reactions"><p>The earlier binary experiment reached F1 0.54 on 490 YES/NO labels. That is useful screening evidence, not eight-intent accuracy. Ordinary praise, political discussion and requests to outside actors must not automatically count as channel demand.</p></Card>
+      <Card title="2 · Label consistency is a bottleneck"><p>Before adjudication, two reviewers agreed on intent for 18/50 comments (36%; Cohen’s kappa 0.194). The later researcher QC agreed with the initial labels on 43/60 comments: 80.0% entertainment and 63.3% news. These are different studies, not interchangeable reliability scores.</p></Card>
+      <Card title="3 · A larger model did not solve the task"><p>Training updates and frozen-weight checks passed. A faster classification head memorized 29 training examples, but corrective XLM-R still performed poorly on the existing reference. Training memorization does not prove unseen-comment understanding.</p></Card>
+      <Card title="4 · Attention gaps are exploratory"><p>Dream Star attention-versus-supply JSD is 0.155. Topic assignment, season effects and weak request separation limit its meaning. Attention is not actionable demand, and divergence alone does not prove a publishable content opportunity.</p></Card>
+    </div>
+    <Card title="Latest eight-intent comparison"><div className="c2-stack"><p>All rows below use the same 351 reviewed training comments and existing 200-comment Dream Star reference. References were previously inspected; these are exploratory diagnostics, not fresh final-test results. Macro-F1 gives equal weight to the fixed eight classes.</p>
+      <TableWrap label="Latest eight-intent model results"><table className="table"><thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th><th scope="col">Eight-class macro-F1</th></tr></thead><tbody>{latestIntentResults.map((result) => <tr key={result.model}><th scope="row">{result.model}</th><td className="num">{(result.accuracy * 100).toFixed(1)}%</td><td className="num">{result.macroF1.toFixed(3)}</td></tr>)}</tbody></table></TableWrap>
+      <p><strong>Development selection:</strong> TF-IDF macro-F1 0.292; frozen E5 0.258; corrective XLM-R 0.201. TF-IDF remained preferred by that development criterion; it is not an accepted final demand extractor. Corrective XLM-R increased reference macro-F1 but reduced accuracy versus its original run.</p></div></Card>
+    <Card title="Priority next step"><p>Review the existing binary-demand detector and verify topic-to-video supply alignment before choosing the final prototype boundary. Keep human confirmation where needed. Resolve held-out exposure—including 86 comments overlapping the earlier exploratory sample—and establish independent evaluation before claiming generalization or validated opportunities.</p></Card>
+    <p className="provenance">Provenance: the original 40 + 504 researcher-reviewed comments, the 200-comment structured reference and the reviewed 60 serve different purposes. They are not automatically additive independent labels. The 1,500 AI-only examples remain separate from human-reviewed evidence. <EvidenceLink /></p>
+  </section>;
+}
+
+
+function ExperimentWalkthrough() {
+  return <section id="c2-explained" className="c2-stack c2-section" aria-labelledby="c2-explained-title">
+    <div className="c2-section-heading"><div><span className="c2-kicker">The experiments, in plain English</span><h2 id="c2-explained-title">Why these samples and experiments were used</h2><p>Two different prediction tasks were studied. The dataset was not simply reduced from 504 comments to 60.</p></div></div>
+    <div className="c2-two">
+      <Card title="Task A · Is there an actionable request?"><div className="c2-stack"><p><strong>504 reviewed comments → 490 clear YES/NO cases.</strong> The batch contained 79 YES, 411 NO and 14 UNCLEAR actionability labels. The 14 unclear cases were excluded from this binary experiment.</p><p><strong>Why:</strong> identify request candidates before asking what they request.</p><p><strong>Method:</strong> compare frozen rules, TF-IDF + logistic regression, TF-IDF + linear SVM and frozen E5 + logistic regression. Use video-grouped five-fold cross-validation across five seeds.</p><p><strong>Result:</strong> binary F1 was 0.35 for rules, 0.50 for TF-IDF + LR, 0.47 for SVM and 0.54 for E5 + LR. E5 recall was about 79%, but precision was about 41%; false alarms remained.</p><p><strong>What this did not do:</strong> a YES prediction does not tell us the requested action, person, topic or format.</p></div></Card>
+      <Card title="Task B · Which of the eight signals is expressed?"><div className="c2-stack"><p><strong>291 eligible training comments → existing 200-comment reference.</strong> This entertainment-focused subset came from the original 504 after excluding 136 news/sports rows and 77 rows from evaluation or prompt-development video groups.</p><p><strong>Why:</strong> distinguish requests, reactions, discussion and other primary signals. The eight labels already existed before the binary experiment; they were not invented afterwards.</p><p><strong>Result:</strong> the initial 291-row TF-IDF model reached accuracy 36.0% and fixed-eight macro-F1 0.192; frozen E5 reached 16.5% and 0.101.</p><p><strong>Interpretation:</strong> eight-intent classification remained weak. Its macro-F1 cannot be compared directly with binary F1 0.54 because the tasks, data and evaluation designs differ.</p></div></Card>
+    </div>
+    <Card title="Why were another 60 comments reviewed?"><div className="c2-stack"><p>Separate augmentation experiments used 1,500 automatically labelled examples: 500 entertainment and 1,000 news. Those examples were not treated as human gold. A purposive 60-comment quality-check sample was then reviewed: <strong>30 entertainment + 30 news</strong>.</p><p>The review agreed with the initial primary-intent labels on 43/60 cases: 24/30 entertainment and 19/30 news. This was a quality-check study, not an independent two-annotator reliability estimate or population accuracy.</p><p><strong>The 60 did not replace the 504.</strong> They provided additional reviewed examples. The latest training pool became <strong>291 + 60 = 351</strong>. Adding them changed both sample size and domain mix, so this comparison does not isolate the effect of adding news data.</p></div></Card>
+    <Card title="What happened after the 60-comment review?"><div className="c2-stack"><p>TF-IDF, frozen E5 and partial XLM-R were compared using the 351 training examples. The existing <strong>200-comment Dream Star reference was used for evaluation, not added to training</strong>. It had already been inspected, so these are exploratory results rather than fresh final-test results.</p><p>Only the last two XLM-R encoder layers and classification head were fine-tuned. A training-only check showed the model could memorize 29 selected training comments with a faster head learning rate. That checked the learning path, not generalization.</p><p>The corrective run reached reference accuracy 18.5% and macro-F1 0.140, while TF-IDF reached 37.0% and 0.199. TF-IDF remained preferred by development macro-F1, but no reliable final eight-intent classifier was established.</p></div></Card>
+    <Fold title="What does keeping videos together mean?"><div className="c2-stack"><p>During a validation round, all comments from video A stay on one side. We do not train on some comments from video A and validate on its remaining comments, because they share programme, contestant and event context.</p><p>For example, train on comments from videos A and B, then validate on video C. This is an illustration, not the actual split manifest. Connected duplicate texts are also kept together in the later classifier comparisons.</p><p>The earlier 490-comment binary experiment also used video grouping. Its higher F1 was not achieved by omitting that safeguard. Separately, the older 4B prompt-development and reference sets share some videos and are not a fully independent test.</p></div></Fold>
+    <Fold title="What do recall, false positives and macro-F1 mean?"><div className="c2-stack"><p><strong>Recall:</strong> of the real requests, how many were found? Finding 8 of 10 real requests means 80% recall; this is an illustration.</p><p><strong>False positive:</strong> a non-request is flagged as a request. High recall does not guarantee that all flagged comments are genuine requests.</p><p><strong>Fixed-eight macro-F1:</strong> calculate F1 for each of the eight labels, then average them equally. It ranges from 0 to 1. A score near 0.20 is weak across the eight classes; it does not mean 20% accuracy.</p></div></Fold>
+    <Card title="Completed work and the next research step"><div className="c2-two"><div><strong>Completed</strong><p>Reviewed labels, binary and eight-intent comparisons, second-reviewer agreement analysis, reviewed-60 QC, XLM-R diagnostics, exploratory topic/JSD analysis, and a synthetic output preview.</p></div><div><strong>Proposed next step</strong><p>Agree the refined output scope; validate request detection and extraction; group requests by action, subject and format; check evidence and counts; and evaluate usefulness against baselines. Live episode collection and validated model analysis are not yet connected to the sample dashboard.</p></div></div></Card>
+  </section>;
 }
 
 function CalibrationResults() {
@@ -53,7 +89,7 @@ function CalibrationResults() {
       </figure>
       <div className="c2-stack c2-reading">
         <h3>High recall still permits many false alarms</h3>
-        <p>The rules found most actionable cases in this set, but only 5 of the 18 flagged comments were genuine requests. This motivated trained classifiers, which raised F1 from 0.35 to 0.54 on the larger batch.</p>
+        <p>The rules found most actionable cases in this set, but only 5 of the 18 flagged comments were genuine requests. A separate, larger binary experiment reported F1 0.35 for rules and 0.54 for E5 + logistic regression. Those scores are not directly comparable with this deliberately selected calibration or the later eight-intent task.</p>
         <p><strong>Human decisions:</strong> 6 YES, 32 NO, 2 UNCLEAR. The two UNCLEAR cases are excluded from binary metrics, while all 40 remain in the category comparison.</p>
         <Notice>Design: 20 rule candidates + 20 controls, chosen to expose the strengths and errors of the keyword rules.</Notice>
       </div>
@@ -154,7 +190,7 @@ function DataFlowPanel() {
   const flow = dataFlow;
   const splitTotal = flow.split.reduce((sum, part) => sum + part.comments, 0);
   const pct = (value: number, total: number) => `${((value / total) * 100).toFixed(1)}%`;
-  return <section id="c2-flow" className="c2-stack c2-section" aria-labelledby="c2-flow-title"><div className="c2-section-heading"><div><span className="c2-kicker">The data, step by step</span><h2 id="c2-flow-title">How {number(flow.collected.comments)} comments become the gap chart</h2><p>Each number below comes from the step before it.</p></div></div>
+  return <section id="c2-flow" className="c2-stack c2-section" aria-labelledby="c2-flow-title"><div className="c2-section-heading"><div><span className="c2-kicker">The data, step by step</span><h2 id="c2-flow-title">How {number(flow.collected.comments)} comments support the exploratory gap chart</h2><p>Historical pipeline: different samples and denominators serve different roles. Read the current findings above before interpreting these exploratory outputs.</p></div></div>
     <ol className="c2-flow">
       <li className="c2-flow__step"><span className="c2-flow__num" aria-hidden="true">1</span><div className="c2-flow__body"><h3>Collect public comments and videos</h3>
         <div className="c2-flow__bignums"><span><b>{number(flow.collected.comments)}</b> comments</span><span><b>{number(flow.collected.videos)}</b> videos</span><span><b>{flow.collected.channels}</b> Derana channels</span></div>
@@ -190,7 +226,7 @@ function DataFlowPanel() {
 function GapNoveltyPanel() {
   return <section id="c2-why" className="c2-stack c2-section" aria-labelledby="c2-why-title"><div className="c2-section-heading"><div><span className="c2-kicker">Research gap and novelty</span><h2 id="c2-why-title">What is missing, and what this component adds</h2></div></div>
     <div className="c2-two"><Card title="Research gap"><dl className="c2-terms">{researchGap.map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}</dl></Card>
-    <Card title="Novelty"><div className="c2-stack"><p><strong>{novelty.statement}</strong></p><dl className="c2-terms">{novelty.parts.map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}</dl></div></Card></div>
+    <Card title="Intended contribution"><div className="c2-stack"><p><strong>{novelty.statement}</strong></p><dl className="c2-terms">{novelty.parts.map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}</dl><p className="provenance">The research evaluates request detection, extraction, grouping and reviewer usefulness against baseline approaches.</p></div></Card></div>
   </section>;
 }
 
@@ -250,13 +286,13 @@ function GapPanel() {
       <p><strong>Video placement is the weak step.</strong> Performance videos were placed in the "Judges debate" (170 videos) and "Votes, SMS and wild card" (123 videos) topics, and only 42.5% of videos share a keyword with their topic. The calculation is exact, but the supply shares depend on this placement.</p>
       <p><strong>Attention depends on season and month.</strong> Voting talk fell from 14.5% of interest in July 2025 to 3.9% in November, and Season 12 names carried over into Season 13.</p>
       <p><strong>Supply can only be measured when titles describe the content.</strong> This works for Dream Star but not for FM Derana, whose titles name episodes rather than themes.</p>
-      <p><strong>Next stage.</strong> Each comment's target, stance and intent will be read before it is counted as demand, and supply will be counted per contestant from the titles.</p>
+      <p><strong>Next stage.</strong> Target, stance and intent extraction has been investigated, but eight-intent reliability remains weak. Verify the binary detector and supply assignments before using extracted requests in recommendations.</p>
     </div></Fold>
     <Fold title="Terms and methods compared" hint="Definitions"><div className="c2-stack">
       <dl className="c2-terms">
         <div><dt>Audience interest</dt><dd>What the audience talks about: all meaningful comments, grouped into topics. This is what the chart shows.</dd></div>
         <div><dt>Explicit requests</dt><dd>Comments that ask the channel to do something, such as "upload the Season 10 group songs". About 6% of random comments.</dd></div>
-        <div><dt>Audience demand</dt><dd>The general term covering both.</dd></div>
+        <div><dt>Audience demand</dt><dd>Channel-addressable content needs. Audience attention is tracked separately and must not automatically be treated as demand.</dd></div>
       </dl>
       <TableWrap label="Methods compared"><table className="table"><thead><tr><th scope="col">Stage</th><th scope="col">Compared</th><th scope="col">Result</th><th scope="col">Kept</th></tr></thead><tbody>
         <tr><th scope="row">Request search (2B)</th><td>Word, character and combined TF-IDF</td><td>18% of retrieved comments were requests, against 6% at random</td><td>Combined TF-IDF, as a search step only</td></tr>
@@ -269,9 +305,9 @@ function GapPanel() {
       </tbody></table></TableWrap>
       <p><strong>Topic names.</strong> BERTopic gives each topic its top words, such as "pahanmi · anupama · janani". The readable names in the chart were written from those words, so they are an interpretation.</p>
       <p><strong>Requests.</strong> Request probabilities from the e5 classifier are corrected to the natural request rate (prior shift) and summed per topic. The request-vs-supply JSD is 0.140, close to the interest JSD, because the classifier separates requests only weakly, so the chart shows interest only.</p>
-      <p><strong>Not yet compared.</strong> Other embedding models, other gap measures (KL, Hellinger, Wasserstein) and LLM extraction.</p>
+      <p><strong>Not yet compared.</strong> Other gap measures (KL, Hellinger, Wasserstein) remain future comparisons. Later E5 and partial XLM-R intent experiments and a partial LLM development run did not establish reliable extraction.</p>
     </div></Fold>
-    <p className="provenance">Interest = share of meaningful comments in the period; supply = share of videos published in the period. Each topic's share of the JSD is its contribution to the overall mismatch. The ten topics shown account for {shownShare.toFixed(1)}% of the JSD; the other five add {(100 - shownShare).toFixed(1)}%. The output is evidence for content planning, not a fixed threshold. Season 2025 runs from April 2025 to January 2026; Season 13 is not shown yet.</p>
+    <p className="provenance">Interest = share of meaningful comments in the period; supply = share of videos published in the period. Each topic's share of the JSD is its contribution to the overall mismatch. The ten topics shown account for {shownShare.toFixed(1)}% of the JSD; the other five add {(100 - shownShare).toFixed(1)}%. The output is an exploratory attention comparison, not proof of unmet demand or a validated content recommendation. Season 2025 runs from April 2025 to January 2026; Season 13 is not shown yet.</p>
   </section>;
 }
 
@@ -301,22 +337,25 @@ function FuturePanel() {
 
 export function Component2Page() {
   const [params] = useSearchParams();
+  if (params.get("view") === "sample") return <SampleOutputDashboard />;
   const demo = params.get("view") === "demo";
   const sections = demo
-    ? [["why", "Gap and novelty"], ["flow", "Data flow"], ["examples", "Annotated examples"], ["requests", "Viewer requests"], ["gap", "Gap analysis"], ["validation", "Validation"]]
-    : [["why", "Gap and novelty"], ["flow", "Data flow"], ["overview", "Study overview"], ["progress", "Development stages"], ["examples", "Annotated examples"], ["requests", "Viewer requests"], ["methods", "Design comparisons"], ["gap", "Gap analysis"], ["validation", "Validation"], ["pipeline", "Analysis pipeline"], ["questions", "Research Q&A"]];
+    ? [["findings", "Key findings"], ["explained", "Experiments explained"], ["why", "Gap and novelty"], ["flow", "Data flow"], ["examples", "Annotated examples"], ["requests", "Viewer requests"], ["gap", "Gap analysis"], ["validation", "Validation"]]
+    : [["findings", "Key findings"], ["explained", "Experiments explained"], ["why", "Gap and novelty"], ["flow", "Data flow"], ["overview", "Study overview"], ["progress", "Development stages"], ["examples", "Annotated examples"], ["requests", "Viewer requests"], ["methods", "Design comparisons"], ["gap", "Gap analysis"], ["validation", "Validation"], ["pipeline", "Analysis pipeline"], ["questions", "Research Q&A"]];
   const viewSwitch = demo
     ? <Link className="button c2-view-switch" to="/component-2">Show full research view</Link>
     : <Link className="button c2-view-switch" to="/component-2?view=demo"><Icon name="play" size={16} /> Demo view</Link>;
   return <div className={`c2-page${demo ? " c2-page--demo" : ""}`}>
-    <header className="c2-hero"><div className="c2-hero__body"><p className="c2-kicker">J26-DS-334 · {demo ? "Prototype demo" : `Research progress · Evidence as of ${EVIDENCE_DATE}`}</p><h1>{COMPONENT_TITLE}</h1><p>Identify genuine multilingual audience content demands, model audience demand and channel content supply in a shared semantic topic space, and quantify gaps using Jensen–Shannon Divergence.</p><div className="c2-hero__actions"><Link className="button c2-methodology-cta" to="/component-2/methodology"><Icon name="flow" size={18} /> Open Methodology Explorer <span aria-hidden="true">→</span></Link>{viewSwitch}</div>{!demo && <div className="c2-hero__tags"><Badge tone="ok">Corpus frozen</Badge><Badge tone="ok">Classifiers trained</Badge><Badge tone="ok">Supply topics modelled</Badge><Badge tone="warn">Gap analysis in progress</Badge></div>}</div><div className="c2-hero__aside"><Icon name="topic" size={30} /><strong>Demand topics and JSD</strong><span>Current milestone</span><p>Channel-specific demand topics compared with supply, validated season to season.</p></div></header>
+    <header className="c2-hero"><div className="c2-hero__body"><p className="c2-kicker">J26-DS-334 · {demo ? "Prototype demo" : `Research progress · Evidence as of ${EVIDENCE_DATE}`}</p><h1>{COMPONENT_TITLE}</h1><p>Identify genuine multilingual audience content demands, model audience demand and channel content supply in a shared semantic topic space, and quantify gaps using Jensen–Shannon Divergence.</p><div className="c2-hero__actions"><Link className="button c2-methodology-cta" to="/component-2/methodology"><Icon name="flow" size={18} /> Open Methodology Explorer <span aria-hidden="true">→</span></Link>{viewSwitch}<Link className="button c2-methodology-cta" to="/component-2?view=sample">Preview sample output →</Link></div>{!demo && <div className="c2-hero__tags"><Badge tone="ok">Corpus frozen</Badge><Badge tone="warn">Intent models remain weak</Badge><Badge tone="ok">Supply topics modelled</Badge><Badge tone="warn">Gap analysis in progress</Badge></div>}</div><div className="c2-hero__aside"><Icon name="topic" size={30} /><strong>Evidence-led prototype</strong><span>Current priority</span><p>Verify request screening and supply alignment; establish independent evaluation.</p></div></header>
     <nav className="c2-section-nav" aria-label="Component 2 sections">{sections.map(([id, label]) => <a key={id} href={`#c2-${id}`}>{label}</a>)}</nav>
+    <CurrentFindings />
+    <ExperimentWalkthrough />
     <GapNoveltyPanel />
     <DataFlowPanel />
     {demo && <><ExamplesPanel /><RequestsPanel /><GapPanel /><ValidationPanel /></>}
     {!demo && <>
     <section id="c2-overview" className="c2-stack c2-section" aria-labelledby="c2-overview-title"><div className="c2-section-heading"><div><span className="c2-kicker">A · Research purpose and current scope</span><h2 id="c2-overview-title">Research question and implementation boundary</h2><p>Does a channel publish what its audience talks about and asks for? The gap and novelty are below; then what has been built.</p></div></div></section>
-    <section className="c2-stack c2-section" aria-label="Current implementation boundary"><Card title="Current implementation boundary"><div className="c2-two"><div className="c2-stack"><Badge tone="ok">Implemented / verified software</Badge><p>Collection, validation, multilingual preprocessing, the Streamlit annotation portal, rule screening, leakage audits, frozen partitions, the expanded 84k-comment corpus, 544 labelled comments, trained demand classifiers and supply topic modelling.</p></div><div className="c2-stack"><Badge tone="warn">In progress</Badge><p>Channel-specific demand topics, aligned demand and supply distributions, Jensen–Shannon Divergence with per-topic gaps, season-to-season validation and the final blind held-out evaluation.</p></div></div></Card><p className="provenance">Channels: Dream Star, Derana 60 Plus, Derana Little Star, FM Derana, Ada Derana Sports, Lokaya Saha Lokayo, TV Derana and Ada Derana. Conservative normalization preserves original language and emoji; exact source text is retained separately from NFC text. <EvidenceLink /></p></section>
+    <section className="c2-stack c2-section" aria-label="Current implementation boundary"><Card title="Current implementation boundary"><div className="c2-two"><div className="c2-stack"><Badge tone="ok">Implemented / verified software</Badge><p>Collection, validation, multilingual preprocessing, the Streamlit annotation portal, rule screening, leakage audits, frozen partitions, the expanded 84k-comment corpus, 544 labelled comments, trained demand classifiers and supply topic modelling.</p></div><div className="c2-stack"><Badge tone="warn">In progress</Badge><p>Binary-demand readiness, topic/supply alignment and independent final evaluation. Exploratory JSD calculations exist; reliable automated intent extraction and validated content opportunities remain unresolved.</p></div></div></Card><p className="provenance">Channels: Dream Star, Derana 60 Plus, Derana Little Star, FM Derana, Ada Derana Sports, Lokaya Saha Lokayo, TV Derana and Ada Derana. Conservative normalization preserves original language and emoji; exact source text is retained separately from NFC text. <EvidenceLink /></p></section>
     <ResearchTimeline />
     <ExamplesPanel />
     <RequestsPanel />
