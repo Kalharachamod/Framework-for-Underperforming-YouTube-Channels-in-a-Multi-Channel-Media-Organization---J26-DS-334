@@ -30,13 +30,14 @@ const STEPS: { title: string; text: string }[] = [
   },
 ];
 
-const TIMELINE: { when: string; what: string }[] = [
-  { when: "Late Oct 2026", what: "Baseline catalogue of owned-channel videos and the data loader" },
-  { when: "Nov 2026", what: "Feature engineering, channel-relative labels, Random Forest / XGBoost / LightGBM baselines" },
-  { when: "Late Nov 2026", what: "Similarity-weighted pooled model and SHAP explanations" },
-  { when: "~30 Nov 2026", what: "Data freeze" },
-  { when: "Dec 2026", what: "Time-based evaluation and holdout evaluation" },
-  { when: "Jan 2027", what: "Final report" },
+const TIMELINE: { when: string; what: string; status: "done" | "planned" }[] = [
+  { when: "21 Oct 2026", what: "Nightly data collection started", status: "done" },
+  { when: "Early Dec 2026", what: "Data loader, freeze code, channel-relative labels, features", status: "done" },
+  { when: "13 Dec 2026", what: "Data freeze", status: "planned" },
+  { when: "14–20 Dec 2026", what: "Random Forest / XGBoost / LightGBM baselines", status: "planned" },
+  { when: "21–27 Dec 2026", what: "Similarity-weighted pooled model and SHAP explanations", status: "planned" },
+  { when: "28 Dec 2026 – 3 Jan 2027", what: "Time-based and holdout evaluation", status: "planned" },
+  { when: "Jan 2027", what: "Final report", status: "planned" },
 ];
 
 export function MethodologyPage() {
@@ -63,13 +64,13 @@ export function MethodologyPage() {
         </ol>
       </Card>
 
-      <Card title="Timeline" actions={<Badge tone="neutral">planned</Badge>}>
-        <ol className="c1-timeline" aria-label="Planned timeline">
+      <Card title="Timeline">
+        <ol className="c1-timeline" aria-label="Project timeline">
           {TIMELINE.map((t) => (
             <li key={t.when}>
               <span className="c1-timeline__when">{t.when}</span>
               <span>{t.what}</span>
-              <span className="muted c1-timeline__status">planned</span>
+              <span className={`c1-timeline__status c1-timeline__status--${t.status}`}>{t.status}</span>
             </li>
           ))}
         </ol>

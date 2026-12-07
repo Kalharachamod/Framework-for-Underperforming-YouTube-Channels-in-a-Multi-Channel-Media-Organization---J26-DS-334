@@ -16,10 +16,11 @@
 .c1-steps { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 14px; }
 .c1-steps p { margin: 0; color: var(--muted); }
 .c1-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.c1-timeline li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.c1-timeline li { display: grid; grid-template-columns: 12rem minmax(0, 1fr) auto; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
 .c1-timeline li:first-child { border-top: 0; }
 .c1-timeline__when { font-weight: 650; color: var(--c1-accent); }
-.c1-timeline__status { font-size: 0.75rem; }
+.c1-timeline__status { font-size: 0.75rem; color: var(--muted); }
+.c1-timeline__status--done { color: var(--ok); font-weight: 650; }
 @media (max-width: 640px) {
   .c1-timeline li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }

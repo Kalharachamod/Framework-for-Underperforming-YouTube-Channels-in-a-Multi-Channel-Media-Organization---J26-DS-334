@@ -130,7 +130,7 @@ describe("Component 1 states", () => {
 });
 
 describe("Component 1 Model & Methodology", () => {
-  it("describes the planned method, a planned timeline and no results", async () => {
+  it("describes the planned method, the project timeline and no results", async () => {
     const fetchMock = api({});
     renderAt("/c1/methodology");
     expect(await screen.findByText("Results in development")).toBeInTheDocument();
@@ -138,9 +138,20 @@ describe("Component 1 Model & Methodology", () => {
     for (const step of ["Similarity-weighted pooled learning", "Tree-based baselines", "Time-based and holdout evaluation"]) {
       expect(screen.getByRole("heading", { name: step })).toBeInTheDocument();
     }
-    const timeline = screen.getByRole("list", { name: "Planned timeline" });
-    expect(within(timeline).getAllByRole("listitem")).toHaveLength(6);
-    expect(within(timeline).getAllByText("planned")).toHaveLength(6);
+    const timeline = screen.getByRole("list", { name: "Project timeline" });
+    const items = within(timeline).getAllByRole("listitem");
+    expect(items.map((li) => li.textContent)).toEqual([
+      "21 Oct 2026Nightly data collection starteddone",
+      "Early Dec 2026Data loader, freeze code, channel-relative labels, featuresdone",
+      "13 Dec 2026Data freezeplanned",
+      "14–20 Dec 2026Random Forest / XGBoost / LightGBM baselinesplanned",
+      "21–27 Dec 2026Similarity-weighted pooled model and SHAP explanationsplanned",
+      "28 Dec 2026 – 3 Jan 2027Time-based and holdout evaluationplanned",
+      "Jan 2027Final reportplanned",
+    ]);
+    expect(within(timeline).getAllByText("done")).toHaveLength(2);
+    expect(within(timeline).getAllByText("planned")).toHaveLength(5);
+    expect(within(timeline).queryByText(/catalogue/i)).not.toBeInTheDocument();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/%/);
     expect(text).not.toMatch(/\d\.\d/);
