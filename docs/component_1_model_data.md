@@ -565,6 +565,62 @@ false alarms per night can add up to many flagged videos.
 
 Results: `run4_final/robustness_v2/`, with the same files as version 1.
 
+**Results of version 2 (14 December 2026).** Primary metric on the test period, mean
+(lowest to highest) over the 5 seeds:
+
+| Strategy | Clean | Clean, filter | Injected x10 | Injected x10, filter | Injected x3 | Injected x3, filter |
+|---|---|---|---|---|---|---|
+| `channel_only` | 0.660 | 0.685 | 0.657 (0.651 to 0.672) | 0.673 (0.667 to 0.681) | 0.665 (0.653 to 0.681) | 0.677 (0.667 to 0.685) |
+| `traditional_pooled` | 0.650 | 0.726 | 0.716 (0.688 to 0.756) | 0.741 (0.695 to 0.781) | 0.713 (0.686 to 0.739) | 0.740 (0.695 to 0.776) |
+| `similarity_weighted` | 0.702 | 0.721 | 0.702 (0.688 to 0.721) | 0.719 (0.711 to 0.731) | 0.707 (0.671 to 0.755) | 0.719 (0.710 to 0.738) |
+| `traditional_pooled_bstar` | 0.646 | 0.735 | 0.658 (0.619 to 0.675) | 0.720 (0.686 to 0.741) | 0.659 (0.631 to 0.681) | 0.722 (0.686 to 0.745) |
+| `similarity_weighted_bstar` | 0.666 | 0.684 | 0.695 (0.658 to 0.724) | 0.676 (0.658 to 0.702) | 0.703 (0.663 to 0.748) | 0.670 (0.643 to 0.708) |
+
+Real training videos flagged in the clean data (snapshots before the test start):
+
+| Channel | Videos | Flagged | Share |
+|---|---|---|---|
+| Ada Derana | 2,280 | 898 | 39.4% |
+| TV Derana | 633 | 100 | 15.8% |
+| Ada Derana Tamil | 195 | 112 | 57.4% |
+| Ada Derana News Channel \| English | 111 | 51 | 45.9% |
+| Dream Star | 79 | 5 | 6.3% |
+| Ada Derana News Channel | 48 | 15 | 31.2% |
+| Ada Derana Education | 39 | 13 | 33.3% |
+| Pulse.lk | 37 | 10 | 27.0% |
+| Derana Shorts | 8 | 8 | 100.0% |
+| FM Derana | 5 | 4 | 80.0% |
+| TV Derana LIVE | 4 | 3 | 75.0% |
+| Lokaya Saha Lokayo | 2 | 2 | 100.0% |
+| All channels | 3,441 | 1,221 | 35.5% |
+
+In the whole freeze it flags 2,821 of 7,112 videos (39.7%).
+
+- **It catches the fake spikes.** 859 of 860 at x10 and 857 of 860 at x3 over the 5
+  seeds. This is not luck from the many false alarms: the injected step itself is
+  above the limit for 859 and 855 of them.
+- **It still flags far too many real videos**, 35.5% of the training videos against
+  99.8% for version 1. In the injected data about 1,155 real and 172 fake videos are
+  flagged, so only about 13% of the flagged videos are fakes.
+- **Why:** old videos hardly grow, so the limits become tiny. The typical limit is
+  x4.6 on night 2, x1.27 on night 3, x1.01 on night 8 and x1.001 on night 20. About
+  6% of the nightly steps are above their limit, and a video has about 22 of them.
+  For half of the videos flagged for a spike, the largest flagged step is below
+  2.2%. Drops are no longer the problem: 33 training videos.
+- **The flagged videos are not a random part of the data.** 33.8% of them are above
+  their channel baseline at day 7, against 48.3% of the others, so the filter
+  changes what the models learn from.
+- **The higher primary metric with the filter is not evidence that it helps.** With
+  clean data it rises for all five strategies (by 0.018 to 0.089), but the overall
+  ROC-AUC falls for all five (by 0.001 to 0.025). Such changes are within the
+  uncertainty of the final results, whose 95% intervals for the difference between
+  two strategies are about 0.15 to 0.17 wide.
+- **The order of the strategies is not stable.** `traditional_pooled` has a higher
+  mean than `similarity_weighted` in every condition but the clean one. This agrees
+  with run 4, where the interval of their difference includes zero.
+- Version 2 is a sensitive detector of large spikes, not a filter for removing videos
+  automatically. It is not used to clean the data, and run 4 stays the final result.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
