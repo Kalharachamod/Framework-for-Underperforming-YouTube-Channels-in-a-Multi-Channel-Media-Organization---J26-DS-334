@@ -433,6 +433,25 @@ Paired bootstrap differences in the primary metric, with 95% intervals:
 - The intervals are not corrected for the number of comparisons, and the
   validation and test means do not cover the same channels (7 and 6).
 
+### SHAP explanations (`modeling/explain.py`)
+
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/explain.py   # under a minute
+```
+
+Explains the saved XGBoost models of run 4 on the test videos; nothing is trained
+or scored again. Each video is explained by the model that scored it, and the
+script stops if the SHAP values do not add up to the saved scores. The columns of
+one categorical feature are added up, so each feature appears once. Values are in
+log-odds.
+
+`run4_final/shap/` has, for `similarity_weighted` and `traditional_pooled`, a bar
+chart of mean |SHAP|, a beeswarm plot and a bar chart per size band; three example
+videos as waterfall plots; the SHAP values as CSV; and `shap_summary.md`. The
+examples follow a fixed rule: the surest correct above-baseline prediction of a
+small and of a large channel, and the surest wrong prediction, with a cut of 0.5.
+SHAP describes what the model uses, not what causes views.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run

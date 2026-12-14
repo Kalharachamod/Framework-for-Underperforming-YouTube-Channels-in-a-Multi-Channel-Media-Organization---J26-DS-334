@@ -2,4 +2,5 @@
 # Pinned: fixed seeds reproduce results only with the same versions.
 lightgbm==4.7.0
 scikit-learn==1.9.1
+shap==0.51.0
 xgboost==3.2.0
