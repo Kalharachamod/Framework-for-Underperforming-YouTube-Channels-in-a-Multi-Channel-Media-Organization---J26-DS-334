@@ -452,6 +452,51 @@ examples follow a fixed rule: the surest correct above-baseline prediction of a
 small and of a large channel, and the surest wrong prediction, with a cut of 0.5.
 SHAP describes what the model uses, not what causes views.
 
+### Manipulation resilience (`preprocessing/view_filter.py`, `modeling/robustness.py`)
+
+The rule and the test design below were fixed on 14 December 2026, before the
+filter or the test was run on the frozen data.
+
+**Filter rule.** A video is flagged if, between two consecutive nightly snapshots,
+
+- its log view growth is above Q3 + 3·IQR of its channel's nightly log growth in
+  the training period, or
+- its view count goes down, by any amount.
+
+| Detail | Value |
+|---|---|
+| Log view growth | log10(1 + v) minus log10(1 + v) one snapshot earlier |
+| Consecutive nightly snapshots | two snapshots of one video, one after the other, at most 36 hours apart; the 5 to 7 day gaps of older videos are not used |
+| Training period for the limit | videos published before 22 Nov 2026, snapshots before the test start (30 Nov 2026) |
+| Small channels | fewer than 20 such pairs: the limit over all channels |
+| A flagged video | its views are not used: no label, no training row, no part in any baseline. Its upload time, length and category stay |
+
+**Injection test.** With the final XGBoost settings and all five strategies:
+
+- The views of a random 5% of the final training videos are multiplied by 10 in
+  every snapshot from 2 days after publication on. Seeds 1 to 5.
+- Labels and baselines are rebuilt, the models retrained and the test period
+  scored, for three conditions: clean, injected, and injected with the filter. A
+  fourth, clean with the filter, shows what the filter costs on its own.
+- The filter sees only what the model builder would: the changed data, with limits
+  recomputed from it, and only snapshots from before the test start.
+- Test videos are never changed or removed. Every condition is scored on the same
+  test videos against their clean labels.
+- Reported: the primary metric, mean and range over the seeds.
+
+This is a robustness check after the final run. It chooses nothing, and the final
+result stays run 4. The clean condition must reproduce the run 4 scores, or the
+script stops.
+
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/robustness.py   # about 5 minutes
+```
+
+Results: `run4_final/robustness/` (`summary.md`, `metrics.csv`, `predictions.csv`,
+`real_videos_flags.csv`, `filter_on_training_data.csv`, `robustness.png`).
+`test_c1_robustness.py` (synthetic data only) checks each part of the filter rule,
+the injection, and that the filter does not look past the test start.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
