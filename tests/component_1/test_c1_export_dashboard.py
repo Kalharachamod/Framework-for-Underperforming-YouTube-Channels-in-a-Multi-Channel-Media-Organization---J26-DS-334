@@ -1,0 +1,200 @@
+"""The export for the Predictions page: synthetic run, then the committed files. No DB, network, freeze or results files."""
+import hashlib
+import importlib.util
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+export = load("c1_export", ROOT / "research/component_1/modeling/export_dashboard.py")
+runs = load("c1_final_tests", Path(__file__).with_name("test_c1_final.py"))
+page = export.page
+PLAN_FIELDS = {"channel_id", "channel_name", "model", "training_videos", "baselines", "n_prior", "size_band", "typical_gap_days",
+               "longest_usual_gap_days", "typical_length", "usual_length", "typical_hour", "videos_per_hour", "categories"}
+VIDEO_FIELDS = {"video_id", "channel_id", "published_at", "duration_seconds", "probability", "above_baseline", "views_7_days",
+                "usual_views_7_days", "reasons"}
+
+
+class WordingTests(unittest.TestCase):
+    ROW = {"duration_seconds": 1132.0, "publish_hour": 20.0, "publish_weekday": 2.0, "days_since_previous_upload": 0.25,
+           "is_first_in_data": 0.0, "baseline_7": 3.0, "n_prior_7": 10.0, "category_id_24": 0.0, "category_id_25": 1.0,
+           "size_band_backfilled": 1.0, "size_band_large": 0.0, "size_band_small": 1.0}
+
+    def test_every_model_input_belongs_to_one_reason(self):
+        self.assertEqual({page.reason_of(c) for c in self.ROW}, set(page.REASONS))
+        for column in export.tuning.BASE:
+            column = f"{column}_x" if column in export.tuning.strategies.CATEGORICAL else column
+            self.assertEqual(sum(column.startswith(prefixes) for _, _, prefixes in page.REASONS.values()), 1, column)
+
+    def test_reasons_in_plain_words(self):
+        pushes = {"length": 2.0, "hour": -1.0, "weekday": 0.9, "category": -0.8, "gap": 0.7, "usual_views": -0.6,
+                  "earlier_videos": 0.5, "size": 0.4}
+        got = page.reasons(self.ROW, pushes, 8)
+        self.assertEqual([r["text"] for r in got], [
+            "A length of 18 min 52 s raised the estimate.", "Publishing between 20:00 and 20:59 lowered the estimate.",
+            "Publishing on a Wednesday raised the estimate.", "The category News & Politics lowered the estimate.",
+            "Publishing 6.0 hours after the previous upload raised the estimate.",
+            "The channel's usual views (about 999 after 7 days) lowered the estimate.",
+            "The channel's number of earlier videos raised the estimate.", "The channel's size (small) raised the estimate."])
+        self.assertEqual([r["kind"] for r in got], ["choice"] * 5 + ["history"] * 3)
+
+    def test_strongest_first_and_reasons_without_effect_left_out(self):
+        pushes = {**dict.fromkeys(page.REASONS, 0.0), "size": 0.1, "hour": -0.3}
+        self.assertEqual([r["reason"] for r in page.reasons(self.ROW, pushes, 3)], ["hour", "size"])
+
+    def test_missing_values_have_words_too(self):
+        row = {**self.ROW, "duration_seconds": np.nan, "days_since_previous_upload": np.nan, "baseline_7": np.nan,
+               "category_id_25": 0.0}
+        for reason in ("length", "gap", "usual_views", "category"):
+            self.assertRegex(page.subject(reason, row), "unknown|first video")
+
+    def test_category_names_are_those_of_the_shap_figures(self):
+        explain = load("c1_explain", ROOT / "research/component_1/modeling/explain.py")
+        self.assertEqual((page.CATEGORIES, page.DAYS), (explain.CATEGORIES, explain.DAYS))
+
+
+@unittest.skipUnless(runs.helpers.HAS_MODELS, "modeling packages are not installed")
+class ExportTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        runs.FinalRunTests.setUpClass()
+        cls.obs = runs.FinalRunTests.obs
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.folder.cleanup)
+        cls.run_dir = Path(cls.folder.name) / "run4_final"
+        runs.final.write_results(runs.FinalRunTests.result, runs.MANIFEST, cls.run_dir, {})
+        cls.names = {c: f"Channel {c}" for c in sorted(cls.obs["channel_id"].unique())} | {"UCnone": "Channel without videos"}
+        cls.files = export.build(cls.run_dir, cls.obs, runs.CUTOFF, cls.names)
+        cls.results, cls.plan = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan"))
+        cls.rows = pd.read_csv(cls.run_dir / "test_predictions.csv").query(
+            "algorithm == 'xgboost' and strategy == 'similarity_weighted'").set_index("video_id")
+
+    def test_videos_carry_the_saved_score_and_result(self):
+        videos = {v["video_id"]: v for v in self.results["videos"]}
+        self.assertEqual(set(videos), set(self.rows.index))
+        for video_id, v in videos.items():
+            self.assertEqual(set(v), VIDEO_FIELDS)
+            self.assertAlmostEqual(v["probability"], self.rows.at[video_id, "score"], places=4)
+            self.assertEqual(v["above_baseline"], bool(self.rows.at[video_id, runs.LABEL]))
+            self.assertLessEqual(len(v["reasons"]), 3)
+            self.assertGreaterEqual(v["views_7_days"] - v["usual_views_7_days"], 0 if v["above_baseline"] else -1e12)
+        days = [v["published_at"] for v in self.results["videos"]]
+        self.assertEqual(days, sorted(days, reverse=True))
+
+    def test_grouped_pushes_still_add_up_to_the_score(self):
+        index = pd.read_csv(self.run_dir / "models/index.csv").query("strategy == 'similarity_weighted'")
+        entry = index.iloc[0]
+        inputs = pd.read_parquet(self.run_dir / "models/inputs_base_test.parquet")
+        own = inputs.loc[self.rows.index[self.rows["channel_id"] == entry["channel_id"]]]
+        model = page.load_model(self.run_dir / "models" / entry["file"])
+        probabilities, pushes = page.score(model, own.columns, own.to_numpy())
+        logits = np.log(probabilities) - np.log1p(-np.array(probabilities))
+        average = logits - [sum(p.values()) for p in pushes]
+        np.testing.assert_allclose(average, average[0], atol=1e-4)  # what is left is the same for every video
+
+    def test_summary_and_track_record(self):
+        overall = runs.FinalRunTests.result["metrics"].query("algorithm == 'xgboost' and scope == 'overall'").set_index("strategy")
+        for row in self.results["summary"]["strategies"]:
+            self.assertAlmostEqual(row["test"], overall.at[row["strategy"], export.PRIMARY], places=4)
+        self.assertEqual({(c["evaluation"], c["against"]) for c in self.results["summary"]["comparisons"]},
+                         {(e, a) for e in ("test", "cold_start") for a in ("traditional_pooled", "channel_only")})
+        for band in self.results["track_record"]:
+            own = self.rows[(self.rows["score"] >= band["low"]) & (self.rows["score"] < band["high"])]
+            self.assertEqual((band["videos"], band["above_baseline"]), (len(own), int(own[runs.LABEL].sum())))
+        self.assertEqual(sum(b["videos"] for b in self.results["track_record"]), len(self.rows))
+
+    def test_only_channels_with_a_model_and_twenty_training_videos_are_offered(self):
+        train = runs.FinalRunTests.result["data"].train
+        counts = train["channel_id"].value_counts()
+        modelled = set(self.rows["channel_id"])
+        expected = {c for c in modelled if counts.get(c, 0) >= 20}
+        self.assertEqual({c["channel_id"] for c in self.plan["channels"]}, expected)
+        self.assertTrue(expected)
+        self.assertEqual({c["channel_id"] for c in self.plan["not_enough_history"]}, set(self.names) - expected)
+        self.assertEqual({n for n in self.files if n.startswith("models/")}, {f"models/{c}.json" for c in expected})
+
+    def test_channel_state_and_the_cap_on_earlier_videos(self):
+        train = runs.FinalRunTests.result["data"].train
+        ages = runs.dataset.labels.views_at_age(self.obs, runs.CUTOFF)
+        capped = 0
+        for c in self.plan["channels"]:
+            self.assertEqual(set(c), PLAN_FIELDS)
+            own = train[train["channel_id"] == c["channel_id"]]
+            for a in (7, 14, 30):
+                known = ages[(ages["channel_id"] == c["channel_id"]) & (ages["horizon"] == a) & (ages["status"] == "ok")]
+                self.assertEqual(c["n_prior"][str(a)], min(len(known), int(own[f"n_prior_{a}"].max())))
+                capped += len(known) > own[f"n_prior_{a}"].max()
+                self.assertAlmostEqual(c["baselines"][str(a)], known["log_views"].median(), places=5)
+            self.assertEqual({k["category_id"] for k in c["categories"]}, set(own["category_id"].astype(str)))
+            self.assertEqual(sum(c["videos_per_hour"]), len(own))
+            self.assertAlmostEqual(c["typical_gap_days"], own["days_since_previous_upload"].median(), places=5)
+        self.assertGreater(capped, 0)
+
+    def test_a_second_export_is_identical_and_checksums_match(self):
+        self.assertEqual(export.build(self.run_dir, self.obs, runs.CUTOFF, self.names), self.files)
+        manifest = json.loads(self.files["manifest.json"])
+        self.assertEqual(manifest["files"], {n: hashlib.sha256(b).hexdigest() for n, b in self.files.items() if n != "manifest.json"})
+        out = Path(self.folder.name) / "artifacts"
+        (out / "models").mkdir(parents=True)
+        (out / "models/old.json").write_text("{}")
+        export.write(self.files, out)
+        self.assertEqual({p.relative_to(out).as_posix() for p in out.rglob("*.json")}, set(self.files))
+        self.assertEqual(len(page.PredictionStore(out).overview()["channels"]), self.rows["channel_id"].nunique())
+
+    def test_changed_scores_stop_the_export(self):
+        index = pd.read_csv(self.run_dir / "models/index.csv").query("strategy == 'similarity_weighted'")
+        with self.assertRaisesRegex(ValueError, "do not reproduce"):
+            export.scored(self.run_dir, self.rows.assign(score=1 - self.rows["score"]), index)
+
+
+class CommittedFilesTests(unittest.TestCase):
+    """The files in backend/services/component_1/artifacts/."""
+    @classmethod
+    def setUpClass(cls):
+        cls.files = {p.relative_to(page.ARTIFACTS).as_posix(): p.read_bytes() for p in page.ARTIFACTS.rglob("*.json")}
+        cls.results, cls.plan = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan"))
+
+    def test_checksums_match_and_nothing_else_is_there(self):
+        files = json.loads(self.files["manifest.json"])["files"]
+        self.assertEqual(set(files), set(self.files) - {"manifest.json"})
+        for name, expected in files.items():
+            self.assertEqual(hashlib.sha256(self.files[name]).hexdigest(), expected, name)
+
+    def test_only_the_planned_fields(self):
+        for v in self.results["videos"]:
+            self.assertEqual(set(v), VIDEO_FIELDS)
+        for c in self.plan["channels"]:
+            self.assertEqual(set(c), PLAN_FIELDS)
+        self.assertEqual(set(self.results), {"freeze_id", "data_up_to", "summary", "importance", "track_record", "channels", "videos"})
+        self.assertEqual(len(self.plan["channels"]), 8)
+
+    def test_no_other_organisation_and_no_secrets(self):
+        boot = (ROOT / "research/component_1/sql/004_bootstrap_v0_3_0.sql").read_text(encoding="utf-8")
+        roles = dict(re.findall(r"\('component_1_derana_vs_cm', '0\.3\.0', '(UC[\w-]{22})', '(\w+)'\)", boot))
+        seeds = re.findall(r"\('(UC[\w-]{22})', '(\w+)', '((?:[^']|'')+)'\)", boot)
+        others = {c for c, role in roles.items() if role != "owned"}
+        names = {name.replace("''", "'").strip().lower() for c, _, name in seeds if c in others}
+        self.assertEqual((len(others), len(names)), (23, 23))
+        for name, content in self.files.items():
+            text = content.decode("utf-8")
+            self.assertFalse([c for c in others if c in text], name)
+            self.assertFalse([n for n in names if n in text.lower()], name)
+            self.assertNotRegex(text, r"(?i)maharaja|competitor|organi[sz]ation|holdout|postgres|password|supabase", name)
+
+
+if __name__ == "__main__":
+    unittest.main()

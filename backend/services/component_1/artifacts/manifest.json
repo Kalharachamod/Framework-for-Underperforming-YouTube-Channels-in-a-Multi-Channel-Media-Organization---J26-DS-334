@@ -1,0 +1,17 @@
+{
+  "freeze_id": "freeze_2026-12-13",
+  "run": "run4_final, xgboost, similarity_weighted",
+  "run_git_commit": "925d52435030313d92277fb14b5166142247762b",
+  "files": {
+    "predictions.json": "647ebf85203699c5b80fa86f2d639e0bca9955cd4b67d64ed3a7ead42ac93dd3",
+    "plan.json": "bb507c318f4a0e4874501f3789d5c1567253f7ba06dfb1ee5fae6fa6134b42cd",
+    "models/UCCK3OZi788Ok44K97WAhLKQ.json": "3ed69d569db41aee749869a2bf5f6b273b2d6486e62d56b2071667ade48801f1",
+    "models/UCRDDfbYPHX_GUJ4lcQYTc8A.json": "906fec206847976d2b81e54dba47e2ad94b686a9c4a9df1ada47a8fd45db7017",
+    "models/UC11bd3xGXwzf_naIePO1n4g.json": "cebd6ee8ffd44e7fae2ca395335230091e50db0cbc636a7f780d76715f982013",
+    "models/UCuOtdpOPjHeoEAT4i44mVOg.json": "14f54c1bb72ed623f155006538845de4f3a1377ae5aaa1ea2db5aac4b5168758",
+    "models/UCs8gVM6lPhRZk3L_zZmedpw.json": "aed89e0b5552bf61d6c68f8e05d614c5d72c112dc0a23f68ddeba3bed5566609",
+    "models/UCW_rA_jb-_vbZtU4cTpnT5Q.json": "bc8c494d23230f4db5b112834f68d32015b79b02fc728aa1bfe6e61a30520886",
+    "models/UCV1NPkc2O0YZBtx_rhDkicw.json": "8d3b761e36efff4afb982e94faf716e3b7cb77a1704b4dbb137203be6b8e6678",
+    "models/UCVsi4vIpAcKl825aPQV4IjA.json": "bae8517e9eece1aa0991efc2317cc3039d86aa22f6481289a1542cdf33f0b4dd"
+  }
+}
