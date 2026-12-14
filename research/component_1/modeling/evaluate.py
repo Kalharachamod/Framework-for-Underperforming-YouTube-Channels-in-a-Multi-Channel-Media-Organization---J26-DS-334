@@ -16,7 +16,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
-from sklearn.metrics import average_precision_score, balanced_accuracy_score, f1_score, roc_auc_score
+from sklearn.metrics import (accuracy_score, average_precision_score, balanced_accuracy_score, f1_score, precision_score,
+                             recall_score, roc_auc_score)
 
 PRIMARY = "mean_channel_roc_auc"
 MIN_CHANNEL_ROWS = 10
@@ -41,10 +42,13 @@ def ranking_metrics(y: np.ndarray, score: np.ndarray) -> dict[str, Any]:
 
 
 def compute_metrics(y: np.ndarray, score: np.ndarray, threshold: float) -> dict[str, Any]:
-    """ranking_metrics plus F1 and balanced accuracy at a threshold; f1_all_positive predicts every video positive."""
+    """ranking_metrics plus the metrics of predicting positive if score >= threshold. Precision, recall and F1 are
+    those of the positive class; f1_all_positive predicts every video positive."""
     out = ranking_metrics(y, score)
     predicted, rate = score >= threshold, out["positive_rate"]
-    return {**out, "predicted_positive_rate": float(predicted.mean()),
+    return {**out, "predicted_positive_rate": float(predicted.mean()), "accuracy": float(accuracy_score(y, predicted)),
+            "precision": float(precision_score(y, predicted)) if predicted.any() else np.nan,
+            "recall": float(recall_score(y, predicted)) if rate > 0 else np.nan,
             "f1": float(f1_score(y, predicted, zero_division=0)) if rate > 0 else np.nan,
             "balanced_accuracy": float(balanced_accuracy_score(y, predicted)) if 0 < rate < 1 else np.nan,
             "f1_all_positive": 2 * rate / (1 + rate) if rate > 0 else np.nan}

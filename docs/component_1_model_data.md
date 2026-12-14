@@ -433,6 +433,57 @@ Paired bootstrap differences in the primary metric, with 95% intervals:
 - The intervals are not corrected for the number of comparisons, and the
   validation and test means do not cover the same channels (7 and 6).
 
+### Classification metrics (`modeling/classification.py`)
+
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/classification.py   # under a minute
+```
+
+The final XGBoost models on the 634 test videos, as a yes/no prediction of "above
+baseline". Run 4 chose no threshold, so this was added after run 4 (14 December
+2026). The rule below was fixed before any of these metrics was computed.
+
+- The threshold of a strategy is the score with the highest F1 on the validation
+  period (15 to 21 Nov 2026, 641 videos), one for all channels. Nothing is tuned on
+  the test period.
+- The validation scores come from the same strategy with its final settings, trained
+  on the videos published before 7 Nov 2026. The saved final models cannot be used
+  for this, because they were trained on the validation videos.
+- The test scores are those saved by run 4; nothing is scored again.
+- Precision, recall and F1 are those of the class "above baseline". The majority
+  class baseline always predicts "not above baseline".
+
+| Strategy | Threshold | Accuracy | Balanced accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| `channel_only` | 0.226 | 0.620 | 0.643 | 0.503 | 0.741 | 0.599 |
+| `traditional_pooled` | 0.455 | 0.661 | 0.625 | 0.569 | 0.473 | 0.517 |
+| `similarity_weighted` | 0.432 | 0.672 | 0.639 | 0.585 | 0.498 | 0.538 |
+| `traditional_pooled_bstar` | 0.396 | 0.662 | 0.625 | 0.574 | 0.465 | 0.514 |
+| `similarity_weighted_bstar` | 0.386 | 0.658 | 0.626 | 0.561 | 0.490 | 0.523 |
+| Majority class | – | 0.617 | 0.500 | undefined | 0.000 | 0.000 |
+
+- Accuracy is only 0.003 to 0.055 above the majority class, because 61.7% of the
+  test videos are not above baseline. Balanced accuracy, 0.625 to 0.643 against
+  0.500, shows better that the models have learned something.
+- `similarity_weighted` has the highest accuracy and precision, `channel_only` the
+  highest balanced accuracy, recall and F1. `channel_only` gets its recall by
+  predicting "above baseline" for 56.5% of the videos; the others do so for 31% to
+  33%.
+- F1 has its own simple baseline: always predicting "above baseline" gives 0.554.
+  Only `channel_only` is above it.
+- The validation thresholds do not carry over well for the other four strategies.
+  They predict "above baseline" for 46% to 64% of the validation videos but only
+  31% to 33% of the test videos, which lowers their recall. The threshold was not
+  changed for this.
+- These are secondary metrics without intervals. The primary metric stays the mean
+  per-channel ROC-AUC, and the note that run 1 had already seen the test period
+  applies here too.
+
+The table, with the validation F1 and the share of positive predictions, is in
+`run4_final/classification_metrics.csv`. `test_c1_classification.py` (synthetic data
+only) checks the metrics by hand, that the threshold ignores the test rows, and that
+the validation scores need nothing observed from the test start on.
+
 ### SHAP explanations (`modeling/explain.py`)
 
 ```powershell
