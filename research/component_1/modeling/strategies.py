@@ -1,4 +1,4 @@
-"""The learning strategies compared in Component 1. All use the same features and LightGBM settings grid.
+"""The learning strategies compared in Component 1. All use the same features and model settings.
 
 channel_only: one model per channel on its own training videos. A channel with
   fewer than 20 training videos, or only one class, gets its training positive
@@ -31,7 +31,6 @@ from typing import Callable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-SEED = 42
 MIN_CHANNEL_TRAIN = 20
 TOP_K = 3
 SHRINKAGE = 10
@@ -40,20 +39,8 @@ SHORT_MAX_SECONDS = 60
 B_STAR = "b_star"
 CATEGORICAL = ("duration_bucket", "category_id", "size_band")
 
-# fit(X, y, weight) returns score(X) -> probability of the positive class.
+# fit(X, y, weight) returns score(X) -> probability of the positive class (algorithms.py).
 Fit = Callable[[pd.DataFrame, np.ndarray, np.ndarray], Callable[[pd.DataFrame], np.ndarray]]
-
-
-def lightgbm_fit(min_child_samples: int, num_leaves: int) -> Fit:
-    """LightGBM with the two tuned settings, defaults otherwise; one thread and deterministic mode."""
-    from lightgbm import LGBMClassifier
-
-    def fit(X, y, weight):
-        model = LGBMClassifier(min_child_samples=min_child_samples, num_leaves=num_leaves, random_state=SEED,
-                               deterministic=True, force_row_wise=True, n_jobs=1, verbosity=-1)
-        model.fit(X, y, sample_weight=weight)
-        return lambda rows: model.predict_proba(rows)[:, 1]
-    return fit
 
 
 # Channel similarity -----------------------------------------------------------------------------
@@ -190,7 +177,7 @@ def score_weighted(X: pd.DataFrame, y: pd.Series, channels: pd.Series, S: pd.Dat
     parts = []
     for channel, rows in S.groupby(score_channels, sort=True):
         weight = sample_weights(channels, channel, neighbours.get(channel, {}), alpha)
-        used = weight > 0  # zero-weight rows are dropped: LightGBM would still count them in leaf sizes
+        used = weight > 0  # zero-weight rows are dropped: tree models would still count them in leaf sizes
         if used.any():
             parts.append(_scores(X[used], y[used], weight[used], rows, fit))
         else:

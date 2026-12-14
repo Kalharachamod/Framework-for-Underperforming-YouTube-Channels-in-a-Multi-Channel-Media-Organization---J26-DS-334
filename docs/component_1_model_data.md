@@ -200,15 +200,28 @@ data. It reads only `load_frozen()` and writes to
 | Run | Output folder | Status |
 |---|---|---|
 | Run 1 | `run1_exploratory/` | Exploratory only. It scored the test period once, with default LightGBM settings, and only the similarity strategy had B\*. Code: commit `ba60cae`. Its test scores are not used for any design choice and are not the final result |
-| Run 2 | `run2_validation/` | Design and tuning on the validation period only. Every observation from the test start on is dropped before the dataset is built |
-| Final run | — | Not done. The test period is scored once, with the settings in `run2_validation/settings.json`, only when the component owner asks for it |
+| Run 2 | `run2_validation/` | LightGBM design and tuning on the validation period only. Every observation from the test start on is dropped before the dataset is built. Code: commit `9e2255b` |
+| Run 3 | `run3_algorithms/` | The run 2 setup, also on the validation period only, with four algorithms, plus the cold-start evaluation and the bootstrap intervals |
+| Final run | — | Not done. The test period is scored once, with the settings in `run3_algorithms/settings.json`, only when the component owner asks for it |
 
 Because run 1 has shown the test scores, the final run must report that the test
 period was seen once before the strategies were redesigned.
 
 ```powershell
-.venv\Scripts\python.exe -I -B research/component_1/modeling/tuning.py   # run 2, about 6 minutes
+.venv\Scripts\python.exe -I -B research/component_1/modeling/tuning.py   # run 3, about 30 minutes
 ```
+
+### Primary metric (fixed on 14 December 2026)
+
+The primary metric is the **mean per-channel ROC-AUC**: the unweighted mean of
+the ROC-AUC of each channel with at least 10 scored videos and both classes. The
+research question is channel-specific, because each video is compared with its
+own channel's baseline. Overall ROC-AUC and PR-AUC (average precision) are
+secondary.
+
+It was fixed after the run 2 validation results were known and before the final
+run. In run 2 the two ROC-AUC measures ranked the strategies differently, so the
+final report must say when this choice was made. It does not change again.
 
 ### Periods
 
@@ -219,7 +232,7 @@ last day excluded. They are the run 1 periods, chosen from publish dates only.
 |---|---|---|
 | Training | — | 7 Nov 2026 |
 | Validation | 15 Nov 2026 | 22 Nov 2026 |
-| Test (not read in run 2) | 30 Nov 2026 | — |
+| Test (not read in runs 2 and 3) | 30 Nov 2026 | — |
 
 A label window closes 8 days after publication, so the gaps keep every training
 label known before the next period starts. Tuning uses three rolling folds, each
@@ -231,7 +244,7 @@ trained on the videos published at least 8 days before the fold starts:
 | 2 | 2 Nov 2026 | 10–14 Nov 2026 |
 | 3 | 7 Nov 2026 | 15–21 Nov 2026 (the validation period) |
 
-### Strategies (run 2)
+### Strategies
 
 | Setting | Value |
 |---|---|
@@ -242,9 +255,24 @@ trained on the videos published at least 8 days before the fold starts:
 | `similarity_weighted` | one model per target channel: own videos weight 1, every other channel α + (1 − α)·s, s = similarity clipped to [0, 1]. With k = 3 only the 3 most similar channels keep their s; the others have s = 0. α = 1 is traditional pooling |
 | `traditional_pooled_bstar`, `similarity_weighted_bstar` | ablation: the same strategies with B\* as one more input |
 | `b_star` | B\* = λ·B(own) + (1 − λ)·Σ w·B(neighbour), λ = n/(n + 10), n = `n_prior_7`, over the 3 most similar channels, w normalised to sum to 1, every B at the video's own `published_at` |
-| Model | LightGBM, seed 42, one thread, deterministic |
-| Tuned for every strategy | `min_child_samples` 5, 10, 20 and `num_leaves` 7, 15, 31 |
-| Also tuned for `similarity_weighted*` | α 0, 0.25, 0.5, 0.75 and k 3, all |
+| Tuned for `similarity_weighted*` | α 0, 0.25, 0.5, 0.75 and k 3, all, for every algorithm setting |
+
+### Algorithms (`modeling/algorithms.py`)
+
+Every strategy runs with every algorithm, on the same folds and features. All
+get the strategy's sample weights and seed 42.
+
+| Algorithm | Tuned | Fixed |
+|---|---|---|
+| `lightgbm` | `num_leaves` 7, 15, 31; `min_child_samples` 5, 10, 20 | 100 trees, learning rate 0.1 (defaults) |
+| `xgboost` | `max_depth` 2, 3, 4; `min_child_weight` 1, 5, 10 | 200 trees, learning rate 0.1 |
+| `random_forest` | `max_depth` 4, 8, none; `min_samples_leaf` 5, 10, 20 | 300 trees |
+| `logistic_regression` | `C` 0.01, 0.1, 1, 10 | L2 penalty |
+
+LightGBM reads the categorical features directly; the others get one column per
+category. The tree models handle missing values themselves. Logistic regression
+gets the training mean plus a missing flag, and its inputs are standardized on
+the rows each model is trained on.
 
 ### Channel similarity (profile v2)
 
@@ -266,21 +294,50 @@ the training end. A channel without a feature gets the mean of the channels.
 
 - Settings are compared by overall ROC-AUC averaged over folds; a tie takes the
   first, simplest setting.
-- The similarity strategies try 72 settings and the others 9. Choosing and
-  scoring on the same videos would favour them, so the validation table uses
-  settings chosen on folds 1 and 2 only.
+- This rule is unchanged from run 2: settings are chosen by overall ROC-AUC,
+  strategies are compared by the primary metric.
+- The similarity strategies try 8 times as many settings as the others (72
+  against 9; 32 against 4 for logistic regression). Choosing and scoring on the
+  same videos would favour them, so the validation table uses settings chosen on
+  folds 1 and 2 only.
 - The settings for the final run are chosen on all three folds. Their fold
   scores are optimistic and are not a comparison between strategies.
-- Metrics: overall ROC-AUC and PR-AUC (average precision), ROC-AUC per size
-  band, and the unweighted mean of the per-channel ROC-AUC over channels with at
-  least 10 validation videos and both classes.
+- `bootstrap_intervals.csv` has paired 95% intervals of the primary metric for
+  `similarity_weighted` against `traditional_pooled` and `channel_only`: 5,000
+  resamples of the videos within each channel, the same videos for both
+  strategies. The channels and trained models stay fixed, so the intervals do
+  not cover other channels or other training data.
+
+### Cold start (leave one channel out)
+
+Each channel with at least 10 validation videos is scored once as if it had no
+labelled history, with models trained on the other channels.
+
+| Hidden | Kept |
+|---|---|
+| the channel's training videos and their labels | duration, category and publish times of its videos |
+| its views, for every baseline and B\*, its own and other channels' | its channel snapshots (subscribers, videos, views) for the similarity profile and size band |
+| its own baseline features `baseline_a` and `n_prior_a` | |
+
+- `channel_only` has no own labels left, so every video gets the positive rate of
+  the other channels. Its ROC-AUC is 0.5 by construction.
+- B\* of the hidden channel is the neighbour baseline only.
+- The own-baseline columns are left out of the cold-start models for all
+  channels. No training video lacks `baseline_7`, so each library would fill the
+  gap in its own way (LightGBM reads it as 0).
+- The settings are those of the validation table. They were chosen on folds 1
+  and 2 with all channels present, so the hidden channel had a small influence on
+  the settings, never on the training rows.
 
 `test_c1_modeling.py` (synthetic data only) checks that α = 1 gives the weights
-and scores of traditional pooling; that the content features ignore videos
-published from the training end on; that changing or removing everything from the
-test start on changes nothing in tuning; that each fold's inputs are the same
-when the data ends at the fold's start; and that the validation table's settings
-do not depend on the validation labels.
+and scores of traditional pooling for every algorithm; that the content features
+ignore videos published from the training end on; that changing or removing
+everything from the test start on changes nothing in tuning or cold start; that
+each fold's inputs are the same when the data ends at the fold's start; and that
+the validation table's settings do not depend on the validation labels. For cold
+start it checks that no video or label of the hidden channel reaches training,
+that new view counts for the hidden channel change no input or score, and that
+its B\* equals the neighbour baseline.
 
 ## Collection run health
 

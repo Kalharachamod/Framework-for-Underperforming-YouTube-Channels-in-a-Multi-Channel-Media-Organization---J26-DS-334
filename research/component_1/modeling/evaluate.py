@@ -3,6 +3,11 @@
 The test period was scored once, in run 1 (commit ba60cae, exploratory). Until the
 final run every design choice uses the validation period only (tuning.py), and no
 code here or there scores the test period.
+
+Primary metric: PRIMARY, the mean per-channel ROC-AUC. Fixed on 14 Dec 2026, after
+the run 2 validation results and before the final run, because the research question
+is channel-specific: each video is compared with its own channel's baseline. Overall
+ROC-AUC and PR-AUC are secondary.
 """
 
 from __future__ import annotations
@@ -11,9 +16,13 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.stats import rankdata
 from sklearn.metrics import average_precision_score, balanced_accuracy_score, f1_score, roc_auc_score
 
+PRIMARY = "mean_channel_roc_auc"
 MIN_CHANNEL_ROWS = 10
+REPLICATES = 5000
+SEED = 42
 
 
 def choose_threshold(y: np.ndarray, score: np.ndarray) -> float:
@@ -56,11 +65,37 @@ def mean_channel_auc(rows: pd.DataFrame, label: str) -> float:
     return float(per_channel.loc[per_channel["counted"], "roc_auc"].mean())
 
 
+def bootstrap_difference(y: np.ndarray, channels: np.ndarray, first: np.ndarray, second: np.ndarray,
+                         replicates: int = REPLICATES) -> dict[str, float]:
+    """Mean per-channel ROC-AUC of first minus second, with a paired 95% percentile interval.
+
+    Videos are resampled with replacement within each counted channel, the same videos for both scores. A
+    resampled channel with one class is left out of that replicate, for both. The channels and the trained
+    models stay fixed, so the interval does not cover other channels or other training data."""
+    rng, parts, point = np.random.default_rng(SEED), [], []
+    for channel in np.unique(channels):
+        own = channels == channel
+        target, n = y[own], int(own.sum())
+        if n < MIN_CHANNEL_ROWS or not 0 < target.sum() < n:
+            continue
+        rows = np.vstack([np.arange(n), rng.integers(0, n, (replicates, n))])  # row 0: the videos themselves
+        positive = target[rows]
+        count = positive.sum(axis=1)
+        pairs = (count * (n - count)).astype("float64")
+        pairs[pairs == 0] = np.nan
+        auc = [((rankdata(score[own][rows], axis=1) * positive).sum(axis=1) - count * (count + 1) / 2) / pairs
+               for score in (first, second)]
+        point.append(auc[0][0] - auc[1][0])
+        parts.append((auc[0] - auc[1])[1:])
+    low, high = np.nanpercentile(np.nanmean(parts, axis=0), [2.5, 97.5])
+    return {"difference": float(np.mean(point)), "low": float(low), "high": float(high), "channels": len(parts)}
+
+
 def markdown(df: pd.DataFrame) -> str:
     def cell(value: Any) -> str:
         if isinstance(value, float):
             return "n/a" if np.isnan(value) else f"{value:.3f}"
         return str(value).replace("|", "\\|")  # a channel name contains a pipe
-    lines = ["| " + " | ".join(df.columns) + " |", "|" + "---|" * len(df.columns)]
+    lines = ["| " + " | ".join(map(cell, df.columns)) + " |", "|" + "---|" * len(df.columns)]
     lines += ["| " + " | ".join(cell(v) for v in row) + " |" for row in df.itertuples(index=False)]
     return "\n".join(lines)
