@@ -381,6 +381,58 @@ needs nothing observed from the test start on, that the test labels do not reach
 the scores, that a second run is refused, and that the saved models reproduce the
 scores from the saved inputs.
 
+### Final results (run 4, 14 December 2026)
+
+**The test period was seen once before, in run 1, before the strategies were
+redesigned.** Trained on 3,441 labelled videos, tested on 634 (published 30 Nov to
+5 Dec 2026, positive rate 0.383). Primary metric: mean per-channel ROC-AUC over
+the 6 channels with at least 10 test videos.
+
+| Algorithm | Strategy | Primary | ROC-AUC | PR-AUC | Cold start, primary |
+|---|---|---|---|---|---|
+| XGBoost (main) | `channel_only` | 0.660 | 0.706 | 0.627 | 0.500 |
+| XGBoost (main) | `traditional_pooled` | 0.650 | 0.703 | 0.655 | 0.573 |
+| XGBoost (main) | `similarity_weighted` | 0.702 | 0.705 | 0.661 | 0.586 |
+| XGBoost (main) | `traditional_pooled_bstar` | 0.646 | 0.687 | 0.631 | 0.553 |
+| XGBoost (main) | `similarity_weighted_bstar` | 0.666 | 0.685 | 0.623 | 0.561 |
+| LightGBM | `channel_only` | 0.653 | 0.693 | 0.601 | 0.500 |
+| LightGBM | `traditional_pooled` | 0.686 | 0.684 | 0.637 | 0.563 |
+| LightGBM | `similarity_weighted` | 0.703 | 0.692 | 0.638 | 0.522 |
+| LightGBM | `traditional_pooled_bstar` | 0.704 | 0.709 | 0.663 | 0.541 |
+| LightGBM | `similarity_weighted_bstar` | 0.651 | 0.712 | 0.665 | 0.568 |
+| Random Forest | `channel_only` | 0.681 | 0.675 | 0.613 | 0.500 |
+| Random Forest | `traditional_pooled` | 0.723 | 0.698 | 0.653 | 0.661 |
+| Random Forest | `similarity_weighted` | 0.694 | 0.675 | 0.615 | 0.552 |
+| Random Forest | `traditional_pooled_bstar` | 0.724 | 0.690 | 0.630 | 0.692 |
+| Random Forest | `similarity_weighted_bstar` | 0.716 | 0.685 | 0.629 | 0.632 |
+| Logistic regression | `channel_only` | 0.707 | 0.635 | 0.566 | 0.500 |
+| Logistic regression | `traditional_pooled` | 0.673 | 0.646 | 0.580 | 0.690 |
+| Logistic regression | `similarity_weighted` | 0.678 | 0.635 | 0.568 | 0.698 |
+| Logistic regression | `traditional_pooled_bstar` | 0.672 | 0.647 | 0.583 | 0.695 |
+| Logistic regression | `similarity_weighted_bstar` | 0.678 | 0.643 | 0.579 | 0.693 |
+
+Paired bootstrap differences in the primary metric, with 95% intervals:
+
+| Evaluation | Algorithm | `similarity_weighted` − `traditional_pooled` | `similarity_weighted` − `channel_only` |
+|---|---|---|---|
+| Test | XGBoost (main) | +0.052 (-0.029 to 0.141) | +0.042 (-0.031 to 0.119) |
+| Test | LightGBM | +0.017 (-0.070 to 0.105) | +0.050 (-0.050 to 0.144) |
+| Test | Random Forest | -0.030 (-0.091 to 0.026) | +0.013 (-0.058 to 0.077) |
+| Test | Logistic regression | +0.005 (-0.019 to 0.027) | -0.030 (-0.109 to 0.051) |
+| Cold start | XGBoost (main) | +0.013 (-0.068 to 0.095) | +0.086 (0.005 to 0.163) |
+| Cold start | LightGBM | -0.041 (-0.143 to 0.065) | +0.022 (-0.069 to 0.115) |
+| Cold start | Random Forest | -0.109 (-0.203 to -0.013) | +0.052 (-0.041 to 0.140) |
+| Cold start | Logistic regression | +0.009 (-0.014 to 0.038) | +0.198 (0.120 to 0.269) |
+
+- With the main algorithm, `similarity_weighted` has the highest primary metric,
+  but both intervals include 0, so the test does not show that it is better than
+  `traditional_pooled` or `channel_only`.
+- In cold start, XGBoost `similarity_weighted` is above `channel_only` (0.5 by
+  construction) but not clearly above `traditional_pooled`. With Random Forest it
+  is below `traditional_pooled`.
+- The intervals are not corrected for the number of comparisons, and the
+  validation and test means do not cover the same channels (7 and 6).
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
