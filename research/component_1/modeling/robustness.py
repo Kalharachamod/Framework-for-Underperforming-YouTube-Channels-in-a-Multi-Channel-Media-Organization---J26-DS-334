@@ -157,12 +157,18 @@ def summary_markdown(result: dict[str, Any], names: dict[str, str]) -> str:
     caught = result["filter"].assign(condition=lambda f: f["condition"],
                                      seed=lambda f: f["seed"].map(lambda s: "-" if pd.isna(s) else str(int(s))))
     spikes = flags.loc[flags["flagged"], "first_flag_age"]
+    alone = result["filter"].iloc[0]  # clean data with the filter
+    real_flagged = alone["real_flagged"] / alone["real_training_videos"]
     return "\n\n".join([
         "# Manipulation resilience (XGBoost, final settings)",
         "Robustness only: the final result stays run 4. " + final.SEEN,
         f"Primary metric: {PRIMARY}. All conditions are scored on the same {len(result['data'].held)} test videos with their "
         f"clean labels. Injection: {SHARE:.0%} of the training videos, views x{FACTOR} from day {FROM_DAY.days} on, "
         f"{metrics['seed'].nunique()} seeds. Cells show the mean (lowest to highest) over the seeds.",
+        f"**The filter flagged {real_flagged:.1%} of the real training videos in the clean data**, so the filtered conditions "
+        f"train on {rows.loc[rows['condition'].str.endswith('filter'), 'train_videos'].min()} to "
+        f"{rows.loc[rows['condition'].str.endswith('filter'), 'train_videos'].max()} videos. Their scores show what the filter "
+        "removes, not how well it repairs the data.",
         "## Primary metric", table(spread_table(metrics, PRIMARY)),
         "## Overall ROC-AUC", table(spread_table(metrics, "roc_auc")),
         "## What each condition trains on", table(training),
@@ -185,7 +191,7 @@ def figure(metrics: pd.DataFrame, path: Path) -> None:
     for ax, strategy in zip(axes, MAIN_STRATEGIES):
         for y, condition in enumerate(reversed(CONDITIONS)):
             values = metrics.loc[(metrics["strategy"] == strategy) & (metrics["condition"] == condition), PRIMARY]
-            ax.scatter(values, [y] * len(values), s=45, color="#257de0", edgecolor="white", linewidth=1, zorder=3)
+            ax.scatter(values, [y] * len(values), s=45, color="#257de0", alpha=0.6, linewidth=0, zorder=3)
             ax.plot([values.mean()] * 2, [y - 0.28, y + 0.28], color="#191919", linewidth=2, zorder=4)
             ax.text(values.mean(), y + 0.34, f"{values.mean():.3f}", ha="center", va="bottom", fontsize=9, color="#191919")
         ax.set_yticks(range(len(CONDITIONS)), list(reversed(CONDITIONS)))

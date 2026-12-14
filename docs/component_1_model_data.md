@@ -497,6 +497,33 @@ Results: `run4_final/robustness/` (`summary.md`, `metrics.csv`, `predictions.csv
 `test_c1_robustness.py` (synthetic data only) checks each part of the filter rule,
 the injection, and that the filter does not look past the test start.
 
+**Results (14 December 2026).** Primary metric on the test period, mean (lowest to
+highest) over the 5 seeds:
+
+| Strategy | Clean | Clean, filter | Injected | Injected, filter |
+|---|---|---|---|---|
+| `channel_only` | 0.660 | 0.500 | 0.657 (0.651 to 0.672) | 0.500 |
+| `traditional_pooled` | 0.650 | 0.500 | 0.716 (0.688 to 0.756) | 0.500 |
+| `similarity_weighted` | 0.702 | 0.500 | 0.702 (0.688 to 0.721) | 0.500 |
+| `traditional_pooled_bstar` | 0.646 | 0.500 | 0.658 (0.619 to 0.675) | 0.500 |
+| `similarity_weighted_bstar` | 0.666 | 0.500 | 0.695 (0.658 to 0.724) | 0.500 |
+
+- **The spikes alone did little harm.** They changed 109 to 137 of the 3,441
+  training labels, and no strategy's mean fell by more than 0.003. The rise of
+  `traditional_pooled` is not a benefit of fake views; it shows how much the
+  primary metric moves when the training data changes a little.
+- **The filter rule fails as written.** It caught 859 of the 860 injected videos,
+  but it also flagged 3,434 of the 3,441 real training videos (99.8%), and 6,577
+  of the 7,112 videos of the whole freeze (92.5%). With 3 or 4 training videos
+  left, the models are no better than chance.
+- **Why:** the rule has one limit per channel for all ages. Views grow fast in the
+  first nights (median x1.25 on the second night) and hardly at all later (x1.002
+  by the sixth), so 99% of the normal second-night steps are above the limit.
+  Most falls in views are also tiny: 95% are smaller than 1%.
+- The rule was not changed after these results. This filter must not be used to
+  clean the data. A limit per age, and a minimum size for falls, would be a new
+  rule, to be fixed in this document before it is tested.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
