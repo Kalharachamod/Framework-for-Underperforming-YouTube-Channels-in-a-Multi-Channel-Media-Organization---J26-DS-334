@@ -2,6 +2,7 @@
  * Component 1 dashboard pages with a mocked API (synthetic owned channels only; no backend).
  */
 import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { C1Routes } from "../src/features/component_1/C1Routes";
@@ -41,7 +42,42 @@ const collection = {
 
 const notConfigured = { configured: false, message: "Component 1 dashboard data access is not configured on this server.", as_of: null, source: SOURCE };
 
-type Routes1 = Partial<Record<"collection" | "channels", { status?: number; body: unknown }>>;
+const reason = (text: string, kind = "choice", push = 0.5) => ({ reason: text, kind, push, text });
+const video = (i: number, overrides = {}) => ({
+  video_id: `synthetic-${i}`, published_at: "2026-12-01T10:00:00Z", duration_seconds: 1132, probability: 0.62, above_baseline: true,
+  views_7_days: 2000, usual_views_7_days: 999, reasons: [reason("A length of 18 min 52 s raised the estimate.")], ...overrides,
+});
+const planChannel = (id: string, name: string, overrides = {}) => ({
+  channel_id: id, channel_name: name, training_videos: 60, views_to_beat: 999, typical_gap_days: 0.25, typical_length: 125, typical_hour: 18,
+  longest_usual_gap_days: 2, usual_length: [30, 600], videos_per_hour: [], categories: [{ category_id: "25", name: "News & Politics", videos: 60 }], ...overrides,
+});
+const predictions = {
+  freeze_id: "synthetic", data_up_to: "2026-12-13",
+  summary: {
+    strategies: [{ strategy: "similarity_weighted", test: 0.7018, cold_start: 0.5856 }, { strategy: "channel_only", test: 0.6598, cold_start: 0.5 },
+      { strategy: "traditional_pooled", test: 0.649517, cold_start: 0.5729 }],
+    comparisons: [{ evaluation: "test", against: "traditional_pooled", difference: 0.0523, low: -0.028512, high: 0.1413 },
+      { evaluation: "test", against: "channel_only", difference: 0.042, low: -0.030527, high: 0.118572 }],
+    test_period: { first_day: "2026-11-30", last_day: "2026-12-05", videos: 27, above_baseline: 9, channels: 2, channels_in_metric: 1 },
+  },
+  importance: [{ reason: "length", label: "Video length", value: 0.6213 }, { reason: "category", label: "Category", value: 0.009 }],
+  track_record: [{ low: 0.4, high: 0.6, videos: 104, above_baseline: 40 }, { low: 0.6, high: 0.8, videos: 66, above_baseline: 36 }],
+  channels: [{ channel_id: "UC_synthetic_owned_A", channel_name: "Owned Channel A", test_videos: 25, above_baseline: 8, roc_auc: 0.7707 },
+    { channel_id: "UC_synthetic_owned_B", channel_name: "Owned Channel B", test_videos: 2, above_baseline: 1, roc_auc: null }],
+  plan: {
+    available: true, message: null,
+    channels: [planChannel("UC_synthetic_owned_A", "Owned Channel A"),
+      planChannel("UC_synthetic_owned_C", "Owned Channel C", { typical_length: 45, typical_gap_days: 1, categories: [{ category_id: "24", name: "Entertainment", videos: 60 }] })],
+    not_enough_history: [{ channel_id: "UC_synthetic_owned_B", channel_name: "Owned Channel B", training_videos: 3 }],
+  },
+};
+const planned = {
+  channel_id: "UC_synthetic_owned_A", probability: 0.7234, views_to_beat: 999, days_since_previous_upload: 0.25,
+  reasons: [reason("A length of 2 min 5 s raised the estimate."), reason("The channel's size (small) lowered the estimate.", "history", -0.2)],
+  track_record: { low: 0.6, high: 0.8, videos: 66, above_baseline: 36 }, warnings: ["This channel has no past videos published at this hour."],
+};
+
+type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/plan", { status?: number; body: unknown }>>;
 
 function api(routes: Routes1) {
   return mockFetch((url) => {
@@ -133,8 +169,9 @@ describe("Component 1 Model & Methodology", () => {
   it("describes the method and the project timeline, and shows no results", async () => {
     const fetchMock = api({});
     renderAt("/c1/methodology");
-    expect(await screen.findByText("Results in development")).toBeInTheDocument();
-    expect(screen.getByText("Models are trained and the final test is done. Results will appear here with the Predictions page (24–26 Dec).")).toBeInTheDocument();
+    expect(await screen.findByText("Results available")).toBeInTheDocument();
+    expect(screen.getByText(/^Models are trained and the final test is done\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Predictions" })).toHaveAttribute("href", "/c1/predictions");
     expect(screen.getByText(/^How Component 1 predicts channel-specific growth opportunities/)).toBeInTheDocument();
     expect(screen.queryByText(/no model has been trained/i)).not.toBeInTheDocument();
     for (const step of ["Similarity-weighted pooled learning", "Tree-based baselines", "Time-based and holdout evaluation"]) {
@@ -164,14 +201,137 @@ describe("Component 1 Model & Methodology", () => {
   });
 });
 
+describe("Component 1 Predictions", () => {
+  const A_VIDEOS = Array.from({ length: 25 }, (_, i) => video(i, i === 0 ? { above_baseline: false, views_7_days: 500 } : {}));
+
+  function predictionsApi(overrides: Routes1 = {}) {
+    const all: Routes1 = { predictions: { body: predictions }, "predictions/plan": { body: planned }, ...overrides };
+    return mockFetch((url) => {
+      const key = url.pathname.replace("/api/v1/component-1/", "") as keyof Routes1;
+      if (key === "predictions/videos" && !all[key]) {
+        const id = url.searchParams.get("channel_id");
+        return { body: { channel_id: id, videos: id === "UC_synthetic_owned_A" ? A_VIDEOS : [video(90), video(91)] } };
+      }
+      return all[key];
+    });
+  }
+  const asked = (fetchMock: ReturnType<typeof predictionsApi>, path: string) =>
+    fetchMock.mock.calls.map((c) => new URL(String(c[0]))).filter((u) => u.pathname.endsWith(path));
+
+  it("shows the summary and says that the differences are not significant", async () => {
+    predictionsApi();
+    renderAt("/c1/predictions");
+    const cards = await screen.findByRole("region", { name: "Final test results" });
+    for (const value of ["0.702", "0.660", "0.650", "0.586", "27"]) expect(within(cards).getByText(value)).toBeInTheDocument();
+    expect(cards).toHaveTextContent("Channel-only 0.500, traditional pooling 0.573");
+    expect(cards).toHaveTextContent("30 Nov 2026 to 5 Dec 2026");
+    expect(screen.getByText("The differences are not statistically significant.")).toBeInTheDocument();
+    expect(screen.getByText(/Against the channel-only model: \+0\.042 \(95% interval −0\.031 to \+0\.119\)/)).toBeInTheDocument();
+    expect(screen.getByText(/also seen once in an early exploratory run/)).toBeInTheDocument();
+    expect(screen.getByText(/Data up to 13 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByRole("figure", { name: /Video length: 0\.62; Category: 0\.01/ })).toBeInTheDocument();
+    const trust = screen.getByRole("region", { name: "Predicted chance against the actual results" });
+    expect(trust).toHaveTextContent("36 (55%)");
+  });
+
+  it("does not claim 'not significant' when an interval excludes zero", async () => {
+    const [first, second] = predictions.summary.comparisons;
+    predictionsApi({ predictions: { body: { ...predictions, summary: { ...predictions.summary, comparisons: [first, { ...second, low: 0.01 }] } } } });
+    renderAt("/c1/predictions");
+    expect(await screen.findByText("Read the differences with their ranges.")).toBeInTheDocument();
+    expect(screen.queryByText(/not statistically significant/)).not.toBeInTheDocument();
+  });
+
+  it("lists a channel's test videos with result and reasons, page by page, and switches channel", async () => {
+    const user = userEvent.setup();
+    const fetchMock = predictionsApi();
+    renderAt("/c1/predictions");
+    const table = within(await screen.findByRole("region", { name: "Test videos of Owned Channel A" }));
+    expect(table.getAllByRole("row")).toHaveLength(21);
+    const first = table.getAllByRole("row")[1];
+    expect(first).toHaveTextContent("18 min 52 s62%");
+    expect(first).toHaveTextContent("Not above500usual: 999");
+    expect(first).toHaveTextContent("A length of 18 min 52 s raised the estimate.");
+    expect(within(first).getByRole("link")).toHaveAttribute("href", "https://www.youtube.com/watch?v=synthetic-0");
+    expect(table.getAllByText("Above baseline")).toHaveLength(19);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(table.getAllByRole("row")).toHaveLength(6);
+
+    await user.selectOptions(screen.getByLabelText("Channel with test videos"), "UC_synthetic_owned_B");
+    const other = within(await screen.findByRole("region", { name: "Test videos of Owned Channel B" }));
+    expect(other.getAllByRole("row")).toHaveLength(3);
+    expect(screen.getByText("Too few test videos to judge the model on this channel.")).toBeInTheDocument();
+    expect(asked(fetchMock, "/videos").map((u) => u.searchParams.get("channel_id"))).toEqual(["UC_synthetic_owned_A", "UC_synthetic_owned_B"]);
+  });
+
+  it("estimates a planned video from the channel's typical values and the user's changes", async () => {
+    const user = userEvent.setup();
+    const fetchMock = predictionsApi();
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    const gap = card.getByLabelText("Hours since previous upload (optional)");
+    expect([card.getByLabelText("Length: minutes"), card.getByLabelText("Length: seconds"), gap].map((i) => (i as HTMLInputElement).value)).toEqual(["2", "5", "6"]);
+    expect(within(card.getByLabelText("Category")).getAllByRole("option").map((o) => o.textContent)).toEqual(["News & Politics"]);
+    expect(card.getByText(/Category barely affects the result/)).toBeInTheDocument();
+    expect(card.getByText(/Owned Channel B \(3\)/)).toBeInTheDocument();
+    expect(card.getByText(/does not prove/)).toBeInTheDocument();
+    expect(asked(fetchMock, "/plan")).toHaveLength(0);
+
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    expect(await card.findByText("72%")).toBeInTheDocument();
+    expect(Object.fromEntries(asked(fetchMock, "/plan")[0].searchParams)).toEqual({
+      channel_id: "UC_synthetic_owned_A", duration_seconds: "125", category_id: "25", publish_weekday: "0", publish_hour: "18" });
+    expect(card.getByText(/of the 66 test videos with an estimate of 60% to 80%, 36 \(55%\) really were above/)).toBeInTheDocument();
+    expect(card.getByText("This channel has no past videos published at this hour.")).toBeInTheDocument();
+    expect(card.getByRole("heading", { name: "Your choices" })).toBeInTheDocument();
+    expect(card.getByRole("heading", { name: "The channel's history" })).toBeInTheDocument();
+
+    await user.selectOptions(card.getByLabelText("Publish weekday"), "Wednesday");
+    expect(card.queryByText("72%")).not.toBeInTheDocument(); // the old estimate no longer fits the form
+    await user.clear(gap);
+    expect(card.getByRole("button", { name: "Estimate" })).toBeDisabled();
+    await user.type(gap, "12");
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    await card.findByText("72%");
+    const query = asked(fetchMock, "/plan")[1].searchParams;
+    expect([query.get("publish_weekday"), query.get("days_since_previous_upload")]).toEqual(["2", "0.5"]);
+
+    await user.selectOptions(card.getByLabelText("Channel"), "UC_synthetic_owned_C");
+    expect(card.queryByText("72%")).not.toBeInTheDocument();
+    expect((card.getByLabelText("Length: seconds") as HTMLInputElement).value).toBe("45");
+  });
+
+  it("keeps the results when the server cannot plan videos", async () => {
+    const message = "Plan a video is unavailable: install research/component_1/requirements-modeling.txt on the server.";
+    predictionsApi({ predictions: { body: { ...predictions, plan: { ...predictions.plan, available: false, message } } } });
+    renderAt("/c1/predictions");
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Estimate" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Test videos of Owned Channel A" })).toBeInTheDocument();
+  });
+
+  it("shows errors of the page and of the estimate", async () => {
+    const user = userEvent.setup();
+    const failed = (message: string) => ({ status: 503, body: { error: { code: "storage_unavailable", message } } });
+    predictionsApi({ "predictions/plan": failed("The estimate failed.") });
+    const { unmount } = renderAt("/c1/predictions");
+    await user.click(await screen.findByRole("button", { name: "Estimate" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The estimate failed.");
+    unmount();
+    predictionsApi({ predictions: failed("The Component 1 predictions could not be read on this server.") });
+    renderAt("/c1/predictions");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Component 1 predictions could not be loaded");
+  });
+});
+
 describe("Component 1 routes", () => {
   it.each([
-    ["/c1/growth-prediction", "/c1/portfolio"],
+    ["/c1/growth-prediction", "/c1/predictions"],
     ["/c1/growth-evaluation", "/c1/methodology"],
     ["/c1/niche-pooling", "/c1/methodology"],
     ["/c1/unknown", "/c1/collection"],
   ])("redirects %s to %s", async (from, to) => {
-    api({ collection: { body: collection }, channels: { body: channels } });
+    api({ collection: { body: collection }, channels: { body: channels }, predictions: { body: predictions } });
     renderAt(from);
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(to));
   });

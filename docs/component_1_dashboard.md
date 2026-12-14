@@ -1,19 +1,117 @@
-# Component 1 dashboard: owned-channel collection status and portfolio
+# Component 1 dashboard: collection status, portfolio and predictions
 
-The Component 1 pages in the shared UI (`/c1/*`) show only real data from the
-`c1` schema, and only the owned Derana channels. No model results are shown,
-because none exist yet.
+The Component 1 pages in the shared UI (`/c1/*`) show only the owned Derana
+channels. Data Collection and Channel Portfolio show live data from the `c1`
+schema. Predictions shows the saved results of the final model run (run 4,
+XGBoost, `similarity_weighted`) and needs no database.
 
 | Page | Route | Data |
 |---|---|---|
 | Data Collection | `/c1/collection` | Last nightly run (start, end, status), next run "02:00 Asia/Colombo (planned)", Derana channels and videos tracked, snapshots per collection day |
 | Channel Portfolio | `/c1/portfolio` | Per Derana channel: latest subscribers, total views, video count, views per subscriber, change since the previous snapshot, 60-day trend line |
-| Model & Methodology | `/c1/methodology` | Static description of the planned method, a planned timeline, and "Results in development – no model results yet" |
+| Predictions | `/c1/predictions` | Final test results, test videos with their reasons, SHAP importance, and "Plan a video". Exported files, see below |
+| Model & Methodology | `/c1/methodology` | Static description of the method and the project timeline, with a link to Predictions |
 
-Every number carries "As of <time> Asia/Colombo · YouTube Data API v3 · collected
-nightly". The old mock-up paths `/c1/growth-prediction`, `/c1/growth-evaluation`
-and `/c1/niche-pooling` (and `/growth-prediction`, `/growth-evaluation`) redirect
-to these pages.
+Every number on the first two pages carries "As of <time> Asia/Colombo · YouTube Data API v3 · collected
+nightly". The old mock-up paths redirect: `/c1/growth-prediction` (and
+`/growth-prediction`) to Predictions, `/c1/growth-evaluation`, `/c1/niche-pooling`
+(and `/growth-evaluation`) to Model & Methodology.
+
+The sidebar has no Predictions entry yet, because it is defined in the shared
+`frontend/src/routes/AppRoutes.tsx`. Until it is added there, the page is reached
+from Model & Methodology and from the landing page's Component 1 links. The line to
+add to `C1_NAV`, after Channel Portfolio:
+
+```tsx
+  { to: "/c1/predictions", label: "Predictions", icon: "evaluation" },
+```
+
+## Predictions page
+
+```
+run4_final + verified freeze ── research/component_1/modeling/export_dashboard.py ──▶
+backend/services/component_1/artifacts/ (committed) ── PredictionStore ──▶ /api/v1/component-1/predictions*
+```
+
+| File in `artifacts/` | Content |
+|---|---|
+| `predictions.json` | summary metrics and intervals, SHAP importance, track record of the probabilities, and the 634 test videos with probability, result, views and top 3 reasons |
+| `plan.json` | per offered channel: its state at the freeze cutoff and what its training videos look like |
+| `models/<channel_id>.json` | the 8 saved `similarity_weighted` XGBoost models |
+| `manifest.json` | freeze id, run and SHA-256 checksums; the backend refuses files that do not match |
+
+The export writes a fixed list of fields: no secrets, no organization, only owned
+channels. It trains nothing and stops if the models do not reproduce the saved test
+scores.
+
+**Refresh.** The nightly collection does not change this page. After a new freeze
+and final run:
+
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/export_dashboard.py   # under a minute
+```
+
+Then run the tests, commit `artifacts/`, and restart the backend, which reads the
+files once. `artifacts/.gitattributes` turns off line-ending conversion, because it
+would change the checksums.
+
+### Results
+
+- The primary metric is the mean per-channel ROC-AUC. The page shows both 95%
+  intervals and says that the differences are not statistically significant while
+  they include zero. It also says that run 1 had already seen the test period.
+- A channel with fewer than 10 test videos, or only one kind of result, gets no
+  ROC-AUC and is marked as too few to judge.
+- Reasons are SHAP values from XGBoost itself (`pred_contribs`), the same numbers as
+  in `run4_final/shap/`. Related inputs are added up into one reason, for example the
+  three own baselines into "the channel's usual views". The importance chart is the
+  mean absolute value of these sums, so a grouped bar is not the sum of the single
+  features' bars in the SHAP figures.
+- The freeze holds no video titles, so a video is shown by its publish time, with a
+  link to YouTube.
+
+### Plan a video
+
+The user chooses a channel, length, weekday, hour (Asia/Colombo), category and,
+optionally, the time since the previous upload. The backend scores that one made-up
+video with the channel's saved model. Nothing is stored.
+
+| Model input | Value |
+|---|---|
+| Length, weekday, hour, category | the user's choice |
+| Time since previous upload | the user's choice; filled in with the median gap of the channel's training videos |
+| Own baselines at 7, 14 and 30 days, size band | the channel's state at the freeze cutoff |
+| `n_prior_7`, `n_prior_14`, `n_prior_30` (earlier videos) | the count at the freeze cutoff, **capped at the highest count among the channel's own training videos** |
+
+- **Why the cap:** a channel keeps publishing, so its counts at the cutoff are beyond
+  the range its model was trained on (Ada Derana: 2,671 videos with 30-day views
+  against a training maximum of 371). The cap keeps the estimate inside that range.
+  The test results are not capped; they are the saved scores of run 4.
+- **Channels:** the 8 with a saved model and at least 20 training videos. The others
+  are listed as "not enough history".
+- **Categories:** only those the channel used in training. Seven of the eight
+  channels have used only one, and category barely affects the result (mean |SHAP|
+  0.01).
+- **Warnings:** the length is outside the middle 90% of the channel's training
+  videos, fewer than 5 of them were published at that hour, or the gap is longer than
+  95% of theirs.
+- **Track record:** every estimate is shown with how often test videos in the same
+  range of probabilities really were above baseline. The probabilities are too high
+  in the middle: of the videos at 60% to 80%, 55% were.
+- The estimate describes patterns in past videos. It does not show that changing the
+  hour or the length would cause more views.
+
+**XGBoost is optional.** It is not in the shared `requirements.txt`. Without it the
+results still work, and "Plan a video" says "unavailable: install
+research/component_1/requirements-modeling.txt". To enable it on a server:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r research/component_1/requirements-modeling.txt
+```
+
+Restart the backend afterwards. The file pins xgboost 3.2.0, the version that trained
+the models. It also installs LightGBM, scikit-learn and SHAP, which the backend does
+not use.
 
 ## Data path and access control
 
@@ -65,6 +163,17 @@ browser ──VITE_API_URL──▶ FastAPI /api/v1/component-1/{collection,chan
                "subscribers_change": 0, "views_change": 0, "videos_tracked": 0,
                "trend": [{"day": "<date>", "subscribers": 0, "views": 0}]}]}
 ```
+
+`GET /api/v1/component-1/predictions`: summary, importance, track record, channels,
+and the options of "Plan a video" (`plan.available`, `plan.message`).
+
+`GET /api/v1/component-1/predictions/videos?channel_id=UC…`: the channel's test
+videos, newest first.
+
+`GET /api/v1/component-1/predictions/plan?channel_id=UC…&duration_seconds=600&category_id=25&publish_weekday=0&publish_hour=18`
+(0 = Monday; optional `days_since_previous_upload`): probability, views to beat, top
+5 reasons, track record and warnings. 404 for a channel without an estimate, 422 for
+an invalid choice, 503 if the files cannot be read or XGBoost is missing.
 
 The next run time is computed from the planned 02:00 Asia/Colombo schedule
 (`basis: "planned"`); the real scheduler is outside the `c1` schema.
@@ -168,6 +277,16 @@ State on 2026-10-21: 000–004 applied in Supabase on 20 Oct 2026, cohort
   correct change since the previous snapshot, and run counts of owned snapshots
   only. `006_verify_dashboard_reader.sql` listed exactly the three views as
   selectable and nothing writable. The container was removed.
+
+## Validation of the Predictions page (2026-12-14)
+
+- `test_c1_export_dashboard.py`: the export on a synthetic run (saved scores, reasons,
+  the cap, the offered channels, identical second export) and the committed files
+  (checksums, allowed fields, no other channel or organization).
+- `test_c1_predictions_api.py`: the endpoints with a tiny model trained in the test;
+  missing XGBoost, damaged files and invalid choices; psycopg.connect blocked.
+- `frontend/tests/component1.test.tsx`: the page with a mocked API.
+- Checked by hand in a browser with the real exported files.
 
 ## Limits
 

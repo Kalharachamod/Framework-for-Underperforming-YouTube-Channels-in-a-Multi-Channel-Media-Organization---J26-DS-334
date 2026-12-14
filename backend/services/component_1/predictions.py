@@ -254,7 +254,7 @@ def warnings(channel: Mapping[str, Any], duration_seconds: int, publish_hour: in
                    "The estimate is less reliable outside that range.")
     n = channel["videos_per_hour"][publish_hour]
     if n < MIN_VIDEOS_AT_HOUR:
-        out.append(f"Only {n} of this channel's {channel['training_videos']:,} past videos were published at this hour."
+        out.append(f"Only {n} of this channel's {channel['training_videos']:,} past videos {'was' if n == 1 else 'were'} published at this hour."
                    if n else "This channel has no past videos published at this hour.")
     if gap > channel["longest_usual_gap_days"]:
         out.append(f"This channel rarely waits longer than {gap_text(channel['longest_usual_gap_days'])} between uploads.")

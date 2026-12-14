@@ -78,7 +78,7 @@ def summary(run_dir: Path, rows: pd.DataFrame) -> dict[str, Any]:
                   for name in ("test", "cold_start"))
     intervals = _main(run_dir / "bootstrap_intervals.csv")
     days = pd.to_datetime(rows["published_at"], utc=True).dt.tz_convert(split.COLOMBO).dt.strftime("%Y-%m-%d")
-    number = lambda v: round(float(v), 4)
+    number = lambda v: round(float(v), 6)  # the page rounds to 3
     return {
         "strategies": [{"strategy": s, "test": number(test.at[s, PRIMARY]), "cold_start": number(cold.at[s, PRIMARY])}
                        for s in SHOWN],
@@ -113,7 +113,7 @@ def results(run_dir: Path, table: pd.DataFrame, index: pd.DataFrame, names: Mapp
         "track_record": [{"low": EDGES[i], "high": EDGES[i + 1], "videos": int((band == i).sum()),
                           "above_baseline": int(rows[LABEL].to_numpy()[band == i].sum())} for i in range(len(EDGES) - 1)],
         "channels": [{"channel_id": c, "channel_name": names[c], "test_videos": int(r["size"]), "above_baseline": int(r["sum"]),
-                      "roc_auc": round(float(channel_metrics.at[c, "roc_auc"]), 4)
+                      "roc_auc": round(float(channel_metrics.at[c, "roc_auc"]), 6)
                       if str(channel_metrics.at[c, "counted"]) == "True" else None} for c, r in counts.iterrows()],
         "videos": videos,
     }

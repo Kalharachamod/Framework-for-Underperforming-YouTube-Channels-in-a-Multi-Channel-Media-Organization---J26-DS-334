@@ -22,6 +22,20 @@
 .c1-timeline__status { font-size: 0.75rem; color: var(--muted); }
 .c1-timeline__status--done { color: var(--ok); font-weight: 650; }
 .c1-timeline__status--in-progress { color: var(--c1-accent); font-weight: 650; }
+.c1-hint { font-size: 0.75rem; color: var(--muted); }
+.c1-note { margin: 12px 0 0; font-size: 0.82rem; }
+.c1-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start; }
+.c1-reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.84rem; }
+.c1-reason-cell { min-width: 280px; }
+.c1-channel-line { margin: 10px 0; }
+.c1-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; align-items: start; margin-top: 14px; }
+.c1-page .field { min-width: 0; }
+.c1-form > * { min-width: 0; }
+.c1-form input { font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: inherit; min-width: 0; }
+.c1-form button { justify-self: start; align-self: center; }
+.c1-estimate { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; padding: 16px 18px; border: 1px solid var(--border); border-left: 4px solid var(--c1-accent); border-radius: var(--radius); }
+.c1-estimate p { margin: 0; }
+.c1-estimate__value { font-size: 1.8rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .c1-timeline li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
