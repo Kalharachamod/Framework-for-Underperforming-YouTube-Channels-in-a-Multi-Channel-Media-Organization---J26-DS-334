@@ -1,0 +1,5 @@
+# Component 1 modeling packages, on top of the shared requirements.txt.
+# Pinned: fixed seeds reproduce results only with the same versions.
+lightgbm==4.7.0
+scikit-learn==1.9.1
+xgboost==3.2.0

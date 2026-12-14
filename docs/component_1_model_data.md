@@ -190,6 +190,37 @@ of the video itself is used.
   `size_band_backfilled` is true; the test asserts the flag is set exactly for
   videos published before their channel's first snapshot.
 
+## Learning strategy comparison
+
+`research/component_1/modeling/` compares the three learning strategies on the
+frozen data. It reads only `load_frozen()` and writes to
+`results/modeling/<freeze_id>/` (git-ignored): the per-video dataset, its
+summary, predictions, metrics (CSV and JSON) and `summary.md`. Packages:
+`research/component_1/requirements-modeling.txt`.
+
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/evaluate.py
+```
+
+| Setting | Value |
+|---|---|
+| Label | `above_baseline` at 7 days; `top_quartile` and the 14 and 30 day labels are extra dataset columns |
+| Inputs | the publish-time features above; no channel id |
+| Split | by `published_at`, not shuffled; boundaries are Asia/Colombo midnights chosen from publish dates only, so that the rows kept are closest to 60/20/20 |
+| Embargo | a training window (`published_at` + 8 days) closes before validation starts, and a validation window before the test period; videos in between are not used |
+| `channel_only` | one model per channel; fewer than 20 training videos or one class: the channel's training positive rate; no training videos: the rate over all channels. Flagged in `source`, as are models that cannot split and return a constant (`model_constant`) |
+| `traditional_pooled` | one model on all channels, equal weights |
+| `similarity_weighted_pooled` | one model per channel: own videos weight 1, the 3 most similar channels their cosine similarity clipped at 0, others not used |
+| Similarity | cosine on standardized log10(1 + x) of subscribers, videos and views per video, from each channel's latest snapshot before the training end (validation start − 8 days); neighbours must have training videos |
+| `b_star` | B\* = λ·B(own) + (1 − λ)·Σ w·B(neighbour), λ = n/(n + 10), n = `n_prior_7`, w normalised to sum to 1, every B at the video's own `published_at`; used only by `similarity_weighted_pooled` |
+| Model | LightGBM default settings, seed 42, one thread, deterministic |
+| Threshold | one per strategy, the highest F1 on validation; models are not refitted on validation |
+| Metrics | ROC-AUC, PR-AUC (average precision), F1 and balanced accuracy on the test period: overall, per size band and per channel; n/a where a group has one class |
+
+`test_c1_modeling.py` (synthetic data only) checks the embargo, that similarity
+ignores snapshots from the training end on, the fallbacks, that every test video
+is scored, and that inverting every test label changes no score or threshold.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
