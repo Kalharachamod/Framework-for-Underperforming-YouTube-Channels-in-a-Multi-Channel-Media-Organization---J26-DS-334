@@ -454,10 +454,14 @@ SHAP describes what the model uses, not what causes views.
 
 ### Manipulation resilience (`preprocessing/view_filter.py`, `modeling/robustness.py`)
 
-The rule and the test design below were fixed on 14 December 2026, before the
-filter or the test was run on the frozen data.
+There are two versions of the filter. Version 1 failed; its rule and results are
+kept here. Version 2 is the second attempt, made after seeing why version 1 failed.
+Each rule, with its test design, was fixed in this document before that version was
+run on the frozen data (both on 14 December 2026).
 
-**Filter rule.** A video is flagged if, between two consecutive nightly snapshots,
+#### Version 1 (failed)
+
+**Filter rule, version 1.** A video is flagged if, between two consecutive nightly snapshots,
 
 - its log view growth is above Q3 + 3·IQR of its channel's nightly log growth in
   the training period, or
@@ -471,7 +475,7 @@ filter or the test was run on the frozen data.
 | Small channels | fewer than 20 such pairs: the limit over all channels |
 | A flagged video | its views are not used: no label, no training row, no part in any baseline. Its upload time, length and category stay |
 
-**Injection test.** With the final XGBoost settings and all five strategies:
+**Injection test, version 1.** With the final XGBoost settings and all five strategies:
 
 - The views of a random 5% of the final training videos are multiplied by 10 in
   every snapshot from 2 days after publication on. Seeds 1 to 5.
@@ -489,7 +493,7 @@ result stays run 4. The clean condition must reproduce the run 4 scores, or the
 script stops.
 
 ```powershell
-.venv\Scripts\python.exe -I -B research/component_1/modeling/robustness.py   # about 5 minutes
+.venv\Scripts\python.exe -I -B research/component_1/modeling/robustness.py --filter v1   # about 5 minutes
 ```
 
 Results: `run4_final/robustness/` (`summary.md`, `metrics.csv`, `predictions.csv`,
@@ -497,7 +501,7 @@ Results: `run4_final/robustness/` (`summary.md`, `metrics.csv`, `predictions.csv
 `test_c1_robustness.py` (synthetic data only) checks each part of the filter rule,
 the injection, and that the filter does not look past the test start.
 
-**Results (14 December 2026).** Primary metric on the test period, mean (lowest to
+**Results of version 1 (14 December 2026).** Primary metric on the test period, mean (lowest to
 highest) over the 5 seeds:
 
 | Strategy | Clean | Clean, filter | Injected | Injected, filter |
@@ -520,9 +524,46 @@ highest) over the 5 seeds:
   first nights (median x1.25 on the second night) and hardly at all later (x1.002
   by the sixth), so 99% of the normal second-night steps are above the limit.
   Most falls in views are also tiny: 95% are smaller than 1%.
-- The rule was not changed after these results. This filter must not be used to
-  clean the data. A limit per age, and a minimum size for falls, would be a new
-  rule, to be fixed in this document before it is tested.
+- Version 1 was not changed after these results and must not be used to clean the
+  data. A limit per age, and a minimum size for falls, make a new rule: version 2.
+
+#### Version 2 (second attempt)
+
+**Filter rule, version 2.** Each video is compared with videos of the same age. It
+is flagged if, between two consecutive nightly snapshots,
+
+- **spike:** at an age of 1 to 30 nights, its log view growth is above Q3 + 3·IQR of
+  the growth of its channel's training videos at the same age. If the channel has
+  fewer than 20 training videos at that age, all channels' training videos at that
+  age are used; or
+- **drop:** its views fall by more than 1%.
+
+| Detail | Value |
+|---|---|
+| Age in nights | that of the later snapshot; night n lies between n − 1 and n days after publication |
+| Channel or all channels | decided for each age on its own |
+| After night 30 | no spike check; falls are still checked |
+| A fall of exactly 1% | not flagged |
+| Log view growth, consecutive snapshots, training period, what happens to a flagged video | as in version 1 |
+
+**Injection test, version 2.** As in version 1 (same models, test videos, clean
+labels, seeds 1 to 5, 5% of the final training videos, changed from 2 days after
+publication on), but with two spike sizes, x10 and x3. A seed picks the same videos
+for both sizes, and the same as in version 1. Conditions: clean; clean with the
+filter; injected; injected with the filter. Reported: the share of real videos
+flagged per channel, the share of injected videos caught, and the primary metric
+with mean and range over the seeds. Whatever the result, the rule is not tuned
+further on this test, and run 4 stays the final result.
+
+Version 2 was designed with knowledge of how the real training data behaves, which
+version 1 was not. A video is also checked on up to 29 nights, so a small rate of
+false alarms per night can add up to many flagged videos.
+
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/robustness.py   # version 2, about 5 minutes
+```
+
+Results: `run4_final/robustness_v2/`, with the same files as version 1.
 
 ## Collection run health
 

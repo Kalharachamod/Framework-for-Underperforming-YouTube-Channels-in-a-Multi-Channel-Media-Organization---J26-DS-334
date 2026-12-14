@@ -96,6 +96,84 @@ class FilterRuleTests(unittest.TestCase):
         pd.testing.assert_series_equal(got["days_since_previous_upload"], table["days_since_previous_upload"])
 
 
+def aged(name, growths, channel="UCa", first=0, start=999.0):
+    """A video whose nth growth is the one of night n + 1 (its first snapshot is 5 hours after publication)."""
+    return video(name, counts(growths, start), channel, first)
+
+
+def group(channel, growths_by_night, n=20, first=0):
+    """n training videos whose growth in each night is spread evenly between the two given values."""
+    share = np.linspace(0, 1, n)
+    return sum((aged(f"{channel}-{i:02d}", [a + (b - a) * share[i] for a, b in growths_by_night], channel, first)
+                for i in range(n)), [])
+
+
+class FilterRuleV2Tests(unittest.TestCase):
+    # night 2: 0.20 to 0.28, quartiles 0.22 and 0.26, limit 0.26 + 3 * 0.04 = 0.38
+    # night 3: 0.00 to 0.04, quartiles 0.01 and 0.03, limit 0.03 + 3 * 0.02 = 0.09
+    NORMAL = ((0.20, 0.28), (0.00, 0.04))
+
+    def flags(self, *videos):
+        return view_filter.flag_videos_v2(syn.frame(sum(videos, [])), TRAIN_END, KNOWN)
+
+    def test_a_video_is_compared_with_videos_of_the_same_age(self):
+        new = {"first": 21}  # published after the training period
+        got = self.flags(group("UCa", self.NORMAL), aged("fast_start", [0.37, 0.02], **new), aged("late_jump", [0.24, 0.10], **new),
+                         aged("big_start", [0.39, 0.02], **new), aged("normal", [0.24, 0.08], **new))
+        new = got.loc[["fast_start", "late_jump", "big_start", "normal"]]
+        self.assertEqual(new["flagged"].to_dict(), {"fast_start": False, "late_jump": True, "big_start": True, "normal": False})
+        self.assertEqual(new["first_flag_age"].round(3).dropna().to_dict(), {"late_jump": 2.208, "big_start": 1.208})
+        self.assertFalse(got.drop(index=new.index)["flagged"].any())  # a normal fast start is not a spike
+
+    def test_limits_by_hand(self):
+        own, overall = view_filter.age_limits(view_filter.nightly_growth(syn.frame(group("UCa", self.NORMAL))), TRAIN_END, KNOWN)
+        self.assertEqual(list(own.index), [("UCa", 2.0), ("UCa", 3.0)])
+        np.testing.assert_allclose(own, [0.38, 0.09], atol=1e-9)
+        np.testing.assert_allclose(overall, own)
+
+    def test_fewer_than_twenty_videos_at_an_age_fall_back_to_all_channels(self):
+        big, calm = group("UCa", self.NORMAL, n=40), ((0.00, 0.01), (0.00, 0.01))
+        new = aged("calm_new", [0.10, 0.0], "UCcalm", first=21)  # far above normal for UCcalm, not for all channels
+        self.assertTrue(self.flags(big, group("UCcalm", calm, n=20), new).at["calm_new", "spike"])
+        self.assertFalse(self.flags(big, group("UCcalm", calm, n=19), new).at["calm_new", "spike"])
+
+    def test_the_fallback_is_decided_for_each_age(self):
+        short_lived = group("UCcalm", ((0.00, 0.01),), n=15)  # 15 more videos, but only at night 2
+        calm = [r for r in group("UCcalm", ((0.00, 0.01), (0.00, 0.01)), n=10)]
+        short_lived = [(f"short-{r[0]}", *r[1:]) for r in short_lived]
+        pairs = view_filter.nightly_growth(syn.frame([*group("UCa", self.NORMAL), *calm, *short_lived]))
+        own, _ = view_filter.age_limits(pairs, TRAIN_END, KNOWN)
+        self.assertEqual(list(own.index), [("UCa", 2.0), ("UCa", 3.0), ("UCcalm", 2.0)])
+
+    def test_only_falls_of_more_than_one_percent_are_flagged(self):
+        cases = {"same": 10_000, "one_less": 9_999, "one_percent": 9_900, "more": 9_899}
+        got = self.flags(group("UCa", self.NORMAL), *(video(n, [10_000, v], first=21) for n, v in cases.items()))
+        self.assertEqual(got.loc[list(cases), "flagged"].to_dict(),
+                         {"same": False, "one_less": False, "one_percent": False, "more": True})
+        self.assertTrue(got.at["more", "drop"] and not got.at["more", "spike"])
+
+    def test_spikes_are_checked_to_night_thirty_and_falls_at_any_age(self):
+        base = group("UCa", self.NORMAL)
+        flat = [0.0] * 40
+        old = {"published": T0 - timedelta(days=27, hours=5)}  # its first snapshot is in night 28
+        training = sum((video(f"old-{i}", counts(flat), **old) for i in range(20)), [])
+        at_30, at_31 = [0, 1.0, 0, 0], [0, 0, 1.0, 0]
+        got = self.flags(base, training, video("jump_30", counts(at_30), **old), video("jump_31", counts(at_31), **old),
+                         video("fall_31", [5000, 5000, 5000, 4000], **old))
+        self.assertEqual(got.loc[["jump_30", "jump_31", "fall_31"], "flagged"].to_dict(),
+                         {"jump_30": True, "jump_31": False, "fall_31": True})
+
+    def test_limits_use_training_videos_and_snapshots_before_the_test_start_only(self):
+        base = group("UCa", self.NORMAL)
+        later_videos = group("UCa", ((2.0, 3.0), (2.0, 3.0)), n=30, first=21)
+        later_videos = [(f"later-{r[0]}", *r[1:]) for r in later_videos]
+        later_nights = [r for r in aged("UCa-old", [0.0] * 9 + [3.0] * 25, first=19) if r[3] >= KNOWN]
+        one, two = (view_filter.age_limits(view_filter.nightly_growth(syn.frame(rows)), TRAIN_END, KNOWN)
+                    for rows in (base, [*base, *later_videos, *later_nights]))
+        pd.testing.assert_series_equal(one[0], two[0])
+        pd.testing.assert_series_equal(one[1], two[1])
+
+
 class InjectionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -106,7 +184,7 @@ class InjectionTests(unittest.TestCase):
         cls.algorithm = robustness.final.algorithms.Algorithm([{"num_leaves": 7}], helpers.RecordingFit().fit_for)
         cls.chosen = pd.DataFrame([{"algorithm": "stand_in", "strategy": s, "setting": 0} for s in robustness.tuning.COLUMNS]
                                   ).set_index(["algorithm", "strategy"])
-        cls.result = robustness.run(cls.obs, syn.CUTOFF, cls.fold, cls.chosen, cls.algorithm, seeds=(1, 2))
+        cls.result = robustness.run(cls.obs, syn.CUTOFF, cls.fold, cls.chosen, cls.algorithm, "v2", seeds=(1, 2))
         cls.train = cls.result["data"].train
 
     def test_only_chosen_videos_change_and_only_from_day_two(self):
@@ -116,37 +194,40 @@ class InjectionTests(unittest.TestCase):
         self.assertTrue(set(chosen) <= set(self.train["video_id"]))
         self.assertEqual(chosen, robustness.choose_videos(self.train["video_id"].sample(frac=1, random_state=0), seed=1))
         self.assertNotEqual(chosen, robustness.choose_videos(self.train["video_id"], seed=2))
-        got = robustness.inject(self.obs, chosen)
-        ratio = got["view_count"] / self.obs["view_count"]
         hit = self.obs["video_id"].isin(chosen) & (self.obs["observed_at"] - self.obs["published_at"] >= pd.Timedelta(days=2))
-        self.assertTrue((ratio[hit] == 10).all() and (ratio[~hit] == 1).all() and hit.any())
-        pd.testing.assert_frame_equal(got.drop(columns="view_count"), self.obs.drop(columns="view_count"))
+        for factor in (10, 3):
+            got = robustness.inject(self.obs, chosen, factor)
+            ratio = got["view_count"] / self.obs["view_count"]
+            self.assertTrue((ratio[hit] == factor).all() and (ratio[~hit] == 1).all() and hit.any())
+            pd.testing.assert_frame_equal(got.drop(columns="view_count"), self.obs.drop(columns="view_count"))
 
     def test_every_condition_scores_the_same_test_videos_with_clean_labels(self):
         clean = self.result["predictions"]["clean", None].set_index(["strategy", "video_id"])[LABEL]
         self.assertEqual(set(self.result["predictions"]), {("clean", None), ("clean, filter", None), *(
-            (c, s) for c in ("injected", "injected, filter") for s in (1, 2))})
+            (f"injected x{f}{c}", s) for f in (10, 3) for c in ("", ", filter") for s in (1, 2))})
         for rows in self.result["predictions"].values():
             pd.testing.assert_series_equal(rows.set_index(["strategy", "video_id"])[LABEL], clean)
 
     def test_injected_labels_reach_training_and_the_filter_removes_flagged_videos(self):
         metrics = self.result["metrics"].drop_duplicates(["condition", "seed"]).set_index("condition")
         self.assertEqual(metrics.at["clean", "labels_changed"], 0)
-        self.assertTrue((metrics.loc["injected", "labels_changed"] > 0).all())
+        self.assertTrue((metrics.loc["injected x10", "labels_changed"] > 0).all())
         for column in ("injected_left", "train_videos"):
-            filtered, injected = (metrics.loc[c, column].to_numpy() for c in ("injected, filter", "injected"))
+            filtered, injected = (metrics.loc[c, column].to_numpy() for c in ("injected x10, filter", "injected x10"))
             self.assertTrue((filtered < injected).all(), column)
-        flags = robustness.apply_filter(self.obs, self.fold)[1]
-        _, data = robustness.prepare(robustness.apply_filter(self.obs, self.fold)[0], syn.CUTOFF, self.fold)
-        self.assertFalse(set(data.train["video_id"]) & set(flags.index[flags["flagged"]]))
+        for rule in view_filter.RULES:
+            changed, flags = robustness.apply_filter(self.obs, self.fold, rule)
+            _, data = robustness.prepare(changed, syn.CUTOFF, self.fold)
+            self.assertFalse(set(data.train["video_id"]) & set(flags.index[flags["flagged"]]))
 
     def test_the_filter_does_not_look_past_the_test_start(self):
         changed = self.obs.copy()
         late = changed["observed_at"] >= self.fold.start
         changed.loc[late, "view_count"] = changed.loc[late, "view_count"] * 1000
-        one, two = (robustness.apply_filter(o, self.fold)[1] for o in (self.obs, changed))
-        pd.testing.assert_frame_equal(one, two)
-        self.assertTrue((one["published_at"] < self.fold.start).all())
+        for rule in view_filter.RULES:
+            one, two = (robustness.apply_filter(o, self.fold, rule)[1] for o in (self.obs, changed))
+            pd.testing.assert_frame_equal(one, two)
+            self.assertTrue((one["published_at"] < self.fold.start).all())
 
     def test_results_are_written(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -155,7 +236,7 @@ class InjectionTests(unittest.TestCase):
             self.assertEqual({p.name for p in out.iterdir()}, {"metrics.csv", "filter_on_training_data.csv", "predictions.csv",
                                                                "real_videos_flags.csv", "robustness.png", "summary.md"})
             text = (out / "summary.md").read_text(encoding="utf-8")
-        for expected in ("the final result stays run 4", "Synthetic \\| A", "All channels", "injected, filter"):
+        for expected in ("the final result stays run 4", "Synthetic \\| A", "All channels", "injected x3, filter", "second attempt"):
             self.assertIn(expected, text)
 
 
