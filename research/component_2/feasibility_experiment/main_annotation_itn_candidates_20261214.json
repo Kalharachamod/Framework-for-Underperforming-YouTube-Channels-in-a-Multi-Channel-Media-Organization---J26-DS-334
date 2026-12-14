@@ -1,0 +1,37 @@
+{
+  "status": "USER_SUPPLIED_CANDIDATES_NOT_COLLECTED",
+  "date": "2026-12-14",
+  "channels": [
+    {
+      "channel_id": "UCQTcNhAZidy1i9wwmdgf2Lw",
+      "observed_youtube_page_title": "ITN Sri Lanka",
+      "url": "https://www.youtube.com/channel/UCQTcNhAZidy1i9wwmdgf2Lw",
+      "verification": "YouTube page title returned by web tool; live API identity and programme availability still to check"
+    },
+    {
+      "channel_id": "UCo7jGFwywOdtesciwW-POqg",
+      "observed_youtube_page_title": "Chat & Music ITN",
+      "url": "https://www.youtube.com/channel/UCo7jGFwywOdtesciwW-POqg",
+      "verification": "YouTube page title returned by web tool; live API identity and programme availability still to check"
+    },
+    {
+      "channel_id": "UCu9-DqNPLQzrtfXbCxJF5rg",
+      "observed_youtube_page_title": "ITN Plus",
+      "url": "https://www.youtube.com/channel/UCu9-DqNPLQzrtfXbCxJF5rg",
+      "verification": "YouTube page title returned by web tool; live API identity and programme availability still to check"
+    },
+    {
+      "channel_id": "UCmLvjcpNsu940FnEZ1g0aFQ",
+      "observed_youtube_page_title": "ITN Youth",
+      "url": "https://www.youtube.com/channel/UCmLvjcpNsu940FnEZ1g0aFQ",
+      "verification": "YouTube page title returned by web tool; live API identity and programme availability still to check"
+    }
+  ],
+  "recommendation": "Consider Chat & Music ITN for entertainment, alongside TV Derana; retain Ada Derana and Hiru News as news candidates. Four-channel target remains 500 pending frame availability, not all four ITN channels automatically included.",
+  "limits": [
+    "Assign domain by actual video/programme, not name alone.",
+    "Programme mix and network/domain balance must be reported; no causal domain comparison claim.",
+    "Original channel proposal preserved; this is an additional candidate registry.",
+    "No new API collection or annotation performed."
+  ]
+}

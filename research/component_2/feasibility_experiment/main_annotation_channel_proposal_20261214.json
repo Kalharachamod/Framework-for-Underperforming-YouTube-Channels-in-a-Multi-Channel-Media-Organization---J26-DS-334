@@ -1,0 +1,72 @@
+{
+  "status": "PROPOSED_CHANNELS_AND_WINDOW_NOT_COLLECTED_NOT_FROZEN_FRAME",
+  "date": "2026-12-14",
+  "channels": [
+    {
+      "name": "Ada Derana",
+      "domain": "news",
+      "network": "Derana",
+      "youtube_url": "https://www.youtube.com/@AdaDerana",
+      "channel_id": "UCCK3OZi788Ok44K97WAhLKQ",
+      "identity_source": "Existing local API audit; revalidate before collection",
+      "target_comments": 125
+    },
+    {
+      "name": "TV Derana",
+      "domain": "entertainment",
+      "network": "Derana",
+      "youtube_url": "https://www.youtube.com/@TVDeranaOfficial",
+      "channel_id": "UCRDDfbYPHX_GUJ4lcQYTc8A",
+      "identity_source": "Existing local API audit and YouTube search result; revalidate before collection",
+      "target_comments": 125
+    },
+    {
+      "name": "Hiru News",
+      "domain": "news",
+      "network": "Hiru",
+      "youtube_url": "https://www.youtube.com/@HiruNewsOfficial",
+      "channel_id": null,
+      "identity_source": "Candidate handle; canonical ID/official provenance must be resolved before collection",
+      "target_comments": 125
+    },
+    {
+      "name": "Hiru TV",
+      "domain": "entertainment",
+      "network": "Hiru",
+      "youtube_url": "https://www.youtube.com/@HiruTVOfficial",
+      "channel_id": null,
+      "identity_source": "Candidate handle; distinguish entertainment channel from LIVE/news mirrors before collection",
+      "target_comments": 125
+    }
+  ],
+  "proposed_video_publication_window": {
+    "start_inclusive": "2026-11-20T00:00:00+05:30",
+    "end_exclusive": "2026-12-14T00:00:00+05:30",
+    "timezone": "Asia/Colombo",
+    "reason": "Recent window after the 19 November local news collection; reduces prior exposure but does not replace ID/video/text exclusions."
+  },
+  "sampling_targets": {
+    "videos_per_channel": 25,
+    "comments_per_video": 5,
+    "total_comments": 500,
+    "train": 320,
+    "development": 80,
+    "final_evaluation": 100
+  },
+  "inclusion": "News reports/interviews and entertainment programmes; classify domain by video content rather than channel alone.",
+  "exclusions": "Sports-only streams, channel mirrors/reuploads as duplicate groups, calibration/reviewed/prompt/test videos and exact normalized-text overlap; preserve legitimate emoji and negative reactions.",
+  "collection_status": "No new API calls or comments collected in this step.",
+  "pending_checks": [
+    "Resolve canonical Hiru channel IDs through official provenance/API metadata.",
+    "Enumerate eligible videos and actual comment availability before accepting quotas.",
+    "If the frame is too small, revise the window/protocol BEFORE labels are inspected.",
+    "Record collection timestamp, video age, API pagination/caps, missing comments and parent context.",
+    "Build one complete historic exclusion register and connected duplicate-video groups before splitting."
+  ],
+  "external_sources": [
+    "https://www.hirutv.lk/",
+    "https://www.hirunews.lk/",
+    "https://www.youtube.com/channel/UCRDDfbYPHX_GUJ4lcQYTc8A"
+  ],
+  "limitations": "A proposed two-network convenience frame cannot establish generalization to all Sri Lankan channels; balanced quotas do not estimate overall audience prevalence."
+}
