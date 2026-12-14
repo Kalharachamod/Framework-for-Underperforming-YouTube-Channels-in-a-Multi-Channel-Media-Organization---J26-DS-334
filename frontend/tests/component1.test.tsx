@@ -130,11 +130,13 @@ describe("Component 1 states", () => {
 });
 
 describe("Component 1 Model & Methodology", () => {
-  it("describes the planned method, the project timeline and no results", async () => {
+  it("describes the method and the project timeline, and shows no results", async () => {
     const fetchMock = api({});
     renderAt("/c1/methodology");
     expect(await screen.findByText("Results in development")).toBeInTheDocument();
-    expect(screen.getByText("No model results yet.")).toBeInTheDocument();
+    expect(screen.getByText("Models are trained and the final test is done. Results will appear here with the Predictions page (24–26 Dec).")).toBeInTheDocument();
+    expect(screen.getByText(/^How Component 1 predicts channel-specific growth opportunities/)).toBeInTheDocument();
+    expect(screen.queryByText(/no model has been trained/i)).not.toBeInTheDocument();
     for (const step of ["Similarity-weighted pooled learning", "Tree-based baselines", "Time-based and holdout evaluation"]) {
       expect(screen.getByRole("heading", { name: step })).toBeInTheDocument();
     }
