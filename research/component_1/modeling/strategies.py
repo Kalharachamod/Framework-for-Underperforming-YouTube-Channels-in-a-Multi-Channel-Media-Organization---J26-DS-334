@@ -1,22 +1,27 @@
-"""The three learning strategies compared in Component 1, with the same LightGBM settings.
+"""The learning strategies compared in Component 1. All use the same features and LightGBM settings grid.
 
 channel_only: one model per channel on its own training videos. A channel with
   fewer than 20 training videos, or only one class, gets its training positive
   rate instead; a channel with no training videos gets the rate over all
   channels. Both are flagged in the source column.
 traditional_pooled: one model on all channels, equal weights.
-similarity_weighted_pooled: one model per target channel on all channels, with
-  sample weight 1 for its own videos, the cosine similarity (clipped at 0) for its
-  3 most similar channels and 0 for the rest. It also gets the shrinkage baseline
+similarity_weighted: one model per target channel on all channels. Its own
+  videos have weight 1, every other channel alpha + (1 - alpha) * s, where s is
+  its similarity to the target clipped to [0, 1]. With k = 3 only the 3 most
+  similar channels keep their s, the others have s = 0. alpha = 1 is traditional
+  pooling.
+The _bstar variants add the shrinkage baseline B* as one more feature:
   B* = lambda * B(own) + (1 - lambda) * sum(w * B(neighbour)), lambda = n / (n + 10),
-  as a feature, with the neighbour weights w normalised to sum to 1.
+  over the 3 most similar channels, weights w = s normalised to sum to 1.
 
-Similarity: cosine on standardized log10(1 + x) of subscribers, videos and views
-per video, from each channel's latest snapshot before the training end date.
-Neighbours are chosen among channels that have training videos.
+Similarity (profile v2): cosine on standardized size features (log subscribers,
+log videos, log views per video, from the latest snapshot before the training
+end) and content features of the videos published before the training end (share
+of short-form videos, median log duration, log uploads per week, share of each
+top category). All logs are log10(1 + x). Neighbours are chosen among channels
+that have training videos.
 
-run_strategies() receives labels for training rows only; the rows to score are
-passed without any outcome column.
+The functions that score rows take labels for training rows only.
 """
 
 from __future__ import annotations
@@ -30,25 +35,30 @@ SEED = 42
 MIN_CHANNEL_TRAIN = 20
 TOP_K = 3
 SHRINKAGE = 10
+MIN_CATEGORY_SHARE = 0.10
+SHORT_MAX_SECONDS = 60
 B_STAR = "b_star"
 CATEGORICAL = ("duration_bucket", "category_id", "size_band")
-STRATEGIES = ("channel_only", "traditional_pooled", "similarity_weighted_pooled")
 
 # fit(X, y, weight) returns score(X) -> probability of the positive class.
 Fit = Callable[[pd.DataFrame, np.ndarray, np.ndarray], Callable[[pd.DataFrame], np.ndarray]]
 
 
-def fit_lightgbm(X: pd.DataFrame, y: np.ndarray, weight: np.ndarray) -> Callable[[pd.DataFrame], np.ndarray]:
-    """LightGBM with default settings; seed, one thread and deterministic mode for repeatable results."""
+def lightgbm_fit(min_child_samples: int, num_leaves: int) -> Fit:
+    """LightGBM with the two tuned settings, defaults otherwise; one thread and deterministic mode."""
     from lightgbm import LGBMClassifier
-    model = LGBMClassifier(random_state=SEED, deterministic=True, force_row_wise=True, n_jobs=1, verbosity=-1)
-    model.fit(X, y, sample_weight=weight)
-    return lambda rows: model.predict_proba(rows)[:, 1]
+
+    def fit(X, y, weight):
+        model = LGBMClassifier(min_child_samples=min_child_samples, num_leaves=num_leaves, random_state=SEED,
+                               deterministic=True, force_row_wise=True, n_jobs=1, verbosity=-1)
+        model.fit(X, y, sample_weight=weight)
+        return lambda rows: model.predict_proba(rows)[:, 1]
+    return fit
 
 
 # Channel similarity -----------------------------------------------------------------------------
 
-def channel_profiles(obs: pd.DataFrame, train_end: pd.Timestamp) -> pd.DataFrame:
+def size_profile(obs: pd.DataFrame, train_end: pd.Timestamp) -> pd.DataFrame:
     """log subscribers, log videos and log views per video of each channel's latest snapshot before train_end."""
     columns = ["channel_id", "channel_observed_at", "subscriber_count", "channel_view_count", "channel_video_count"]
     snaps = obs.loc[obs["channel_observed_at"] < train_end, columns].dropna()
@@ -58,27 +68,55 @@ def channel_profiles(obs: pd.DataFrame, train_end: pd.Timestamp) -> pd.DataFrame
         "log_subscribers": np.log10(1 + last["subscriber_count"].astype("float64")),
         "log_videos": np.log10(1 + last["channel_video_count"].astype("float64")),
         "log_views_per_video": np.log10(1 + per_video.astype("float64")),
-    }).sort_index()
+    })
+
+
+def content_profile(videos: pd.DataFrame, train_end: pd.Timestamp) -> pd.DataFrame:
+    """Content features of each channel's videos published before train_end. Uploads per week run from the
+    channel's first collected video (at least one week). Top categories hold at least 10% of the mean share
+    over channels, so a category used by one channel only does not count."""
+    known = videos[videos["published_at"] < train_end]
+    by_channel = known.groupby("channel_id")
+    weeks = ((train_end - by_channel["published_at"].min()) / pd.Timedelta(days=7)).clip(lower=1)
+    out = pd.DataFrame({
+        "short_share": by_channel["duration_seconds"].agg(lambda s: float((s <= SHORT_MAX_SECONDS).mean())),
+        "median_log_duration": by_channel["duration_seconds"].agg(lambda s: float(np.log10(1 + s).median())),
+        "log_uploads_per_week": np.log10(1 + by_channel.size() / weeks),
+    })
+    shares = pd.crosstab(known["channel_id"], known["category_id"], normalize="index")
+    for category in shares.columns[shares.mean() >= MIN_CATEGORY_SHARE]:
+        out[f"category_{category}_share"] = shares[category]
+    return out
+
+
+def channel_profiles(obs: pd.DataFrame, videos: pd.DataFrame, train_end: pd.Timestamp) -> pd.DataFrame:
+    """Size and content features per channel; missing where a channel has no snapshot or video yet."""
+    return size_profile(obs, train_end).join(content_profile(videos, train_end), how="outer").sort_index()
 
 
 def similarity_matrix(profiles: pd.DataFrame) -> pd.DataFrame:
-    """Cosine similarity of the standardized profiles."""
-    values = profiles.to_numpy()
-    spread = values.std(axis=0)
-    z = (values - values.mean(axis=0)) / np.where(spread > 0, spread, 1)
+    """Cosine similarity of the standardized profiles; a missing feature counts as the mean of the channels."""
+    spread = profiles.std(ddof=0)
+    z = ((profiles - profiles.mean()) / spread.where(spread > 0, 1)).fillna(0).to_numpy()
     norm = np.linalg.norm(z, axis=1, keepdims=True)
     z = z / np.where(norm > 0, norm, 1)
     return pd.DataFrame(z @ z.T, index=profiles.index, columns=profiles.index)
 
 
-def nearest_channels(similarity: pd.DataFrame, candidates: Sequence[str], top_k: int = TOP_K) -> dict[str, dict[str, float]]:
-    """For every channel, its top_k most similar candidates and their similarity clipped at 0."""
+def nearest_channels(similarity: pd.DataFrame, candidates: Sequence[str], k: int | None = TOP_K) -> dict[str, dict[str, float]]:
+    """For every channel, its k most similar candidates (all if k is None) and their similarity clipped to [0, 1]."""
     out = {}
     for channel in similarity.index:
         others = similarity.loc[channel, [c for c in sorted(candidates) if c != channel and c in similarity.columns]]
-        top = others.sort_values(ascending=False, kind="stable").head(top_k)
-        out[channel] = {c: max(0.0, float(s)) for c, s in top.items()}
+        top = others.sort_values(ascending=False, kind="stable").head(len(others) if k is None else k)
+        out[channel] = {c: float(np.clip(s, 0, 1)) for c, s in top.items()}
     return out
+
+
+def sample_weights(channels: pd.Series, target: str, neighbours: Mapping[str, float], alpha: float) -> np.ndarray:
+    """1 for the target's own videos, alpha + (1 - alpha) * s for every other channel (s = 0 if not a neighbour)."""
+    s = channels.map(dict(neighbours)).fillna(0.0).to_numpy(dtype="float64")
+    return np.where(channels == target, 1.0, alpha + (1 - alpha) * s)
 
 
 def shrinkage_baseline(table: pd.DataFrame, ages: pd.DataFrame, neighbours: Mapping[str, Mapping[str, float]],
@@ -112,65 +150,50 @@ def design_matrix(rows: pd.DataFrame, columns: Sequence[str], categories: Mappin
                          else rows[c].astype("float64") for c in columns}, index=rows.index)
 
 
-def _train(X: pd.DataFrame, y: pd.Series, weight: np.ndarray, fit: Fit):
-    """A fitted scorer and its source; None if the rows have fewer than two classes."""
+def design(train: pd.DataFrame, score_rows: pd.DataFrame, columns: Sequence[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    categories = {c: sorted(train[c].dropna().unique()) for c in CATEGORICAL if c in columns}
+    return design_matrix(train, columns, categories), design_matrix(score_rows, columns, categories)
+
+
+def _scores(X: pd.DataFrame, y: pd.Series, weight: np.ndarray, S: pd.DataFrame, fit: Fit) -> pd.DataFrame:
+    """Scores of S from one model; the positive rate of y if it has one class."""
     if y.nunique() < 2:
-        return None, "one_class"
-    score = fit(X, y.to_numpy(), weight)
-    constant = np.ptp(score(X)) < 1e-12  # too few rows for any split: the model is a constant
-    return score, "model_constant" if constant else "model"
-
-
-def run_strategies(train: pd.DataFrame, label: str, score_rows: pd.DataFrame, feature_columns: Sequence[str],
-                   neighbours: Mapping[str, Mapping[str, float]], fit: Fit = fit_lightgbm) -> pd.DataFrame:
-    """One score per strategy and row of score_rows, with the source of the score:
-    model, model_constant, fallback_few_videos, fallback_one_class or fallback_no_training_videos."""
-    if label in score_rows.columns:
-        raise ValueError("rows to score must not carry the label")
-    if B_STAR not in train.columns or B_STAR not in score_rows.columns:
-        raise ValueError(f"{B_STAR} is missing")
-    y = train[label]
-    categories = {c: sorted(train[c].dropna().unique()) for c in CATEGORICAL}
-    base = list(feature_columns)
-    X, S = design_matrix(train, base, categories), design_matrix(score_rows, base, categories)
-    X_star, S_star = (design_matrix(rows, [*base, B_STAR], categories) for rows in (train, score_rows))
-    overall_rate = float(y.mean())
-    parts = []
-
-    def add(strategy: str, index: pd.Index, score, source: str, rows: int) -> None:
-        parts.append(pd.DataFrame({"video_id": score_rows.loc[index, "video_id"],
-                                   "channel_id": score_rows.loc[index, "channel_id"],
-                                   "strategy": strategy, "score": score, "source": source, "train_rows": rows}))
-
-    score, source = _train(X, y, np.ones(len(X)), fit)
-    if score is None:
-        add("traditional_pooled", S.index, overall_rate, "fallback_one_class", len(X))
+        score, source = float(y.mean()), "fallback_one_class"
     else:
-        add("traditional_pooled", S.index, score(S), source, len(X))
+        model = fit(X, y.to_numpy(), weight)
+        constant = np.ptp(model(X)) < 1e-12  # too few rows for any split: the model is a constant
+        score, source = model(S), "model_constant" if constant else "model"
+    return pd.DataFrame({"score": score, "source": source, "train_rows": len(X)}, index=S.index)
 
-    for channel, rows in score_rows.groupby("channel_id", sort=True):
-        own = train["channel_id"] == channel
+
+def score_pooled(X: pd.DataFrame, y: pd.Series, S: pd.DataFrame, fit: Fit) -> pd.DataFrame:
+    return _scores(X, y, np.ones(len(X)), S, fit)
+
+
+def score_channel_only(X: pd.DataFrame, y: pd.Series, channels: pd.Series, S: pd.DataFrame,
+                       score_channels: pd.Series, fit: Fit) -> pd.DataFrame:
+    parts = []
+    for channel, rows in S.groupby(score_channels, sort=True):
+        own = channels == channel
         n = int(own.sum())
-        rate = float(y[own].mean()) if n else overall_rate
-        if n == 0:
-            add("channel_only", rows.index, rate, "fallback_no_training_videos", n)
-        elif n < MIN_CHANNEL_TRAIN:
-            add("channel_only", rows.index, rate, "fallback_few_videos", n)
+        if n < MIN_CHANNEL_TRAIN:
+            score, source = (float(y[own].mean()), "fallback_few_videos") if n else \
+                (float(y.mean()), "fallback_no_training_videos")
+            parts.append(pd.DataFrame({"score": score, "source": source, "train_rows": n}, index=rows.index))
         else:
-            score, source = _train(X[own], y[own], np.ones(n), fit)
-            if score is None:
-                add("channel_only", rows.index, rate, "fallback_one_class", n)
-            else:
-                add("channel_only", rows.index, score(S.loc[rows.index]), source, n)
+            parts.append(_scores(X[own], y[own], np.ones(n), rows, fit))
+    return pd.concat(parts).loc[S.index]
 
-        weight = train["channel_id"].map({**neighbours.get(channel, {}), channel: 1.0}).fillna(0.0)
+
+def score_weighted(X: pd.DataFrame, y: pd.Series, channels: pd.Series, S: pd.DataFrame, score_channels: pd.Series,
+                   neighbours: Mapping[str, Mapping[str, float]], alpha: float, fit: Fit) -> pd.DataFrame:
+    parts = []
+    for channel, rows in S.groupby(score_channels, sort=True):
+        weight = sample_weights(channels, channel, neighbours.get(channel, {}), alpha)
         used = weight > 0  # zero-weight rows are dropped: LightGBM would still count them in leaf sizes
-        if not used.any():
-            add("similarity_weighted_pooled", rows.index, overall_rate, "fallback_no_training_videos", 0)
-            continue
-        score, source = _train(X_star[used], y[used], weight[used].to_numpy(), fit)
-        if score is None:
-            add("similarity_weighted_pooled", rows.index, float(y[used].mean()), "fallback_one_class", int(used.sum()))
+        if used.any():
+            parts.append(_scores(X[used], y[used], weight[used], rows, fit))
         else:
-            add("similarity_weighted_pooled", rows.index, score(S_star.loc[rows.index]), source, int(used.sum()))
-    return pd.concat(parts, ignore_index=True)
+            parts.append(pd.DataFrame({"score": float(y.mean()), "source": "fallback_no_training_videos",
+                                       "train_rows": 0}, index=rows.index))
+    return pd.concat(parts).loc[S.index]

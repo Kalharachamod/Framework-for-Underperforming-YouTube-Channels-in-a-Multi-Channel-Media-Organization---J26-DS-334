@@ -44,6 +44,27 @@ class Split(NamedTuple):
              published_at >= self.test_start], PARTS, "embargo"), index=published_at.index)
 
 
+# The periods of freeze_2026-12-13, chosen by choose_split() in run 1 and fixed since then.
+FREEZE_SPLIT = Split(pd.Timestamp("2026-11-14T18:30Z"), pd.Timestamp("2026-11-29T18:30Z"), pd.Timedelta(days=8))
+
+
+class Fold(NamedTuple):
+    """Train on videos published before train_end, validate on those published in [start, end)."""
+    train_end: pd.Timestamp
+    start: pd.Timestamp
+    end: pd.Timestamp
+
+
+def rolling_folds(periods: Split, earlier: int = 2, days: int = 5) -> list[Fold]:
+    """Blocks of `days` days before the validation period, then the validation period itself, oldest first.
+    In each fold every training label window closes before the fold starts. No fold reaches the test period."""
+    step = pd.Timedelta(days=days)
+    blocks = [(periods.validation_start - i * step, periods.validation_start - (i - 1) * step)
+              for i in range(earlier, 0, -1)]
+    blocks.append((periods.validation_start, periods.validation_end))
+    return [Fold(start - periods.window, start, end) for start, end in blocks]
+
+
 def choose_split(published_at: pd.Series, horizon: int, fractions=FRACTIONS) -> Split:
     """The pair of Asia/Colombo midnights whose retained rows are closest to the fractions."""
     window = pd.Timedelta(days=horizon + 1)

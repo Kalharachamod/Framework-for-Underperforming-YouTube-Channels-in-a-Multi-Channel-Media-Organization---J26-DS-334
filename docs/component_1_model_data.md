@@ -192,34 +192,95 @@ of the video itself is used.
 
 ## Learning strategy comparison
 
-`research/component_1/modeling/` compares the three learning strategies on the
-frozen data. It reads only `load_frozen()` and writes to
-`results/modeling/<freeze_id>/` (git-ignored): the per-video dataset, its
-summary, predictions, metrics (CSV and JSON) and `summary.md`. Packages:
+`research/component_1/modeling/` compares the learning strategies on the frozen
+data. It reads only `load_frozen()` and writes to
+`research/component_1/results/modeling/<freeze_id>/` (git-ignored). Packages:
 `research/component_1/requirements-modeling.txt`.
 
+| Run | Output folder | Status |
+|---|---|---|
+| Run 1 | `run1_exploratory/` | Exploratory only. It scored the test period once, with default LightGBM settings, and only the similarity strategy had B\*. Code: commit `ba60cae`. Its test scores are not used for any design choice and are not the final result |
+| Run 2 | `run2_validation/` | Design and tuning on the validation period only. Every observation from the test start on is dropped before the dataset is built |
+| Final run | — | Not done. The test period is scored once, with the settings in `run2_validation/settings.json`, only when the component owner asks for it |
+
+Because run 1 has shown the test scores, the final run must report that the test
+period was seen once before the strategies were redesigned.
+
 ```powershell
-.venv\Scripts\python.exe -I -B research/component_1/modeling/evaluate.py
+.venv\Scripts\python.exe -I -B research/component_1/modeling/tuning.py   # run 2, about 6 minutes
 ```
+
+### Periods
+
+By `published_at`, not shuffled; Asia/Colombo midnights; first day included,
+last day excluded. They are the run 1 periods, chosen from publish dates only.
+
+| Period | From | Before |
+|---|---|---|
+| Training | — | 7 Nov 2026 |
+| Validation | 15 Nov 2026 | 22 Nov 2026 |
+| Test (not read in run 2) | 30 Nov 2026 | — |
+
+A label window closes 8 days after publication, so the gaps keep every training
+label known before the next period starts. Tuning uses three rolling folds, each
+trained on the videos published at least 8 days before the fold starts:
+
+| Fold | Trained on videos before | Scored on |
+|---|---|---|
+| 1 | 28 Oct 2026 | 5–9 Nov 2026 |
+| 2 | 2 Nov 2026 | 10–14 Nov 2026 |
+| 3 | 7 Nov 2026 | 15–21 Nov 2026 (the validation period) |
+
+### Strategies (run 2)
 
 | Setting | Value |
 |---|---|
-| Label | `above_baseline` at 7 days; `top_quartile` and the 14 and 30 day labels are extra dataset columns |
-| Inputs | the publish-time features above; no channel id |
-| Split | by `published_at`, not shuffled; boundaries are Asia/Colombo midnights chosen from publish dates only, so that the rows kept are closest to 60/20/20 |
-| Embargo | a training window (`published_at` + 8 days) closes before validation starts, and a validation window before the test period; videos in between are not used |
-| `channel_only` | one model per channel; fewer than 20 training videos or one class: the channel's training positive rate; no training videos: the rate over all channels. Flagged in `source`, as are models that cannot split and return a constant (`model_constant`) |
+| Label | `above_baseline` at 7 days |
+| Inputs | the same publish-time features for every strategy, including the channel's own baseline `baseline_7`; no channel id |
+| `channel_only` | one model per channel; fewer than 20 training videos or one class: the channel's training positive rate; no training videos: the rate over all channels. Flagged in `source` |
 | `traditional_pooled` | one model on all channels, equal weights |
-| `similarity_weighted_pooled` | one model per channel: own videos weight 1, the 3 most similar channels their cosine similarity clipped at 0, others not used |
-| Similarity | cosine on standardized log10(1 + x) of subscribers, videos and views per video, from each channel's latest snapshot before the training end (validation start − 8 days); neighbours must have training videos |
-| `b_star` | B\* = λ·B(own) + (1 − λ)·Σ w·B(neighbour), λ = n/(n + 10), n = `n_prior_7`, w normalised to sum to 1, every B at the video's own `published_at`; used only by `similarity_weighted_pooled` |
-| Model | LightGBM default settings, seed 42, one thread, deterministic |
-| Threshold | one per strategy, the highest F1 on validation; models are not refitted on validation |
-| Metrics | ROC-AUC, PR-AUC (average precision), F1 and balanced accuracy on the test period: overall, per size band and per channel; n/a where a group has one class |
+| `similarity_weighted` | one model per target channel: own videos weight 1, every other channel α + (1 − α)·s, s = similarity clipped to [0, 1]. With k = 3 only the 3 most similar channels keep their s; the others have s = 0. α = 1 is traditional pooling |
+| `traditional_pooled_bstar`, `similarity_weighted_bstar` | ablation: the same strategies with B\* as one more input |
+| `b_star` | B\* = λ·B(own) + (1 − λ)·Σ w·B(neighbour), λ = n/(n + 10), n = `n_prior_7`, over the 3 most similar channels, w normalised to sum to 1, every B at the video's own `published_at` |
+| Model | LightGBM, seed 42, one thread, deterministic |
+| Tuned for every strategy | `min_child_samples` 5, 10, 20 and `num_leaves` 7, 15, 31 |
+| Also tuned for `similarity_weighted*` | α 0, 0.25, 0.5, 0.75 and k 3, all |
 
-`test_c1_modeling.py` (synthetic data only) checks the embargo, that similarity
-ignores snapshots from the training end on, the fallbacks, that every test video
-is scored, and that inverting every test label changes no score or threshold.
+### Channel similarity (profile v2)
+
+Cosine on standardized features, recomputed for each fold from its own training
+period. Neighbours must have training videos.
+
+| Feature | Rule |
+|---|---|
+| `log_subscribers`, `log_videos`, `log_views_per_video` | latest channel snapshot before the training end |
+| `short_share` | share of videos ≤ 60 s |
+| `median_log_duration` | median of log10(1 + seconds) |
+| `log_uploads_per_week` | uploads per week since the channel's first collected video (at least one week) |
+| `category_<id>_share` | share of each category that holds at least 10% on average over channels |
+
+All logs are log10(1 + x). The content features use only videos published before
+the training end. A channel without a feature gets the mean of the channels.
+
+### Choosing settings and reading the validation table
+
+- Settings are compared by overall ROC-AUC averaged over folds; a tie takes the
+  first, simplest setting.
+- The similarity strategies try 72 settings and the others 9. Choosing and
+  scoring on the same videos would favour them, so the validation table uses
+  settings chosen on folds 1 and 2 only.
+- The settings for the final run are chosen on all three folds. Their fold
+  scores are optimistic and are not a comparison between strategies.
+- Metrics: overall ROC-AUC and PR-AUC (average precision), ROC-AUC per size
+  band, and the unweighted mean of the per-channel ROC-AUC over channels with at
+  least 10 validation videos and both classes.
+
+`test_c1_modeling.py` (synthetic data only) checks that α = 1 gives the weights
+and scores of traditional pooling; that the content features ignore videos
+published from the training end on; that changing or removing everything from the
+test start on changes nothing in tuning; that each fold's inputs are the same
+when the data ends at the fold's start; and that the validation table's settings
+do not depend on the validation labels.
 
 ## Collection run health
 

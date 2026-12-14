@@ -1,10 +1,13 @@
-"""Split, strategies and evaluation on synthetic data only. No DB, network, frozen data or results files.
+"""Split, strategies, tuning and metrics on synthetic data only. No DB, network, frozen data or results files.
 
 Most tests use a stand-in model that records what it was trained on; the LightGBM
 tests are skipped when the package is not installed.
 """
 import importlib.util
+import json
+import tempfile
 import unittest
+from collections import defaultdict
 from pathlib import Path
 from unittest.mock import patch
 
@@ -22,9 +25,9 @@ def load(name, path):
     return module
 
 
-evaluate = load("c1_evaluate", ROOT / "research/component_1/modeling/evaluate.py")
+tuning = load("c1_tuning", ROOT / "research/component_1/modeling/tuning.py")
 syn = load("c1_synthetic", Path(__file__).with_name("c1_synthetic.py"))
-dataset, split, strategies = evaluate.dataset, evaluate.split, evaluate.strategies
+dataset, split, strategies, evaluate = tuning.dataset, tuning.split, tuning.strategies, tuning.evaluate
 
 DAY = pd.Timedelta(days=1)
 WINDOW = 8 * DAY
@@ -34,15 +37,24 @@ TOTALS = {"UCsynA": (6_000_000, 6_000), "UCsynB": (90_000_000, 2_500), "UCsynC":
 
 
 class RecordingFit:
-    """Stand-in model: the weighted positive rate plus a small term in publish_hour. Keeps its training inputs."""
+    """Stand-in model: the weighted positive rate plus a small term in publish_hour. Keeps its training and
+    scoring inputs. Called as fit_for(min_child_samples=..., num_leaves=...) it returns itself."""
 
     def __init__(self):
-        self.calls = []
+        self.calls, self.scored, self.settings = [], [], []
+
+    def fit_for(self, **setting):
+        self.settings.append(setting)
+        return self
 
     def __call__(self, X, y, weight):
         self.calls.append((X, np.asarray(y), np.asarray(weight)))
         rate = float(np.average(y, weights=weight))
-        return lambda rows: 0.9 * rate + rows["publish_hour"].to_numpy() / 1000
+
+        def score(rows):
+            self.scored.append(rows)
+            return 0.9 * rate + rows["publish_hour"].to_numpy() / 1000
+        return score
 
 
 def observations():
@@ -54,19 +66,11 @@ def observations():
     return obs
 
 
-def hand_table(counts, start="2026-11-01", labels=lambda i: i % 2):
-    """Rows with constant features except publish_hour; counts = {channel: videos}."""
-    rows = []
-    for channel, n in counts.items():
-        for i in range(n):
-            rows.append({"video_id": f"{channel}-{start}-{i}", "channel_id": channel,
-                         "published_at": pd.Timestamp(start, tz="UTC") + i * pd.Timedelta(hours=1),
-                         "duration_seconds": 300, "duration_bucket": "long", "category_id": "24",
-                         "publish_hour": i % 24, "publish_weekday": 1, "days_since_previous_upload": 1.0,
-                         "is_first_in_data": False, "size_band": "small", "size_band_backfilled": False,
-                         **{f"baseline_{a}": 3.0 for a in (7, 14, 30)}, **{f"n_prior_{a}": 9 for a in (7, 14, 30)},
-                         strategies.B_STAR: 3.0, LABEL: labels(i)})
-    return pd.DataFrame(rows)
+def hand_rows(counts, labels=lambda i: i % 2):
+    """Design matrix, labels and channels with constant features except publish_hour; counts = {channel: videos}."""
+    rows = pd.DataFrame([{"channel_id": c, "publish_hour": float(i % 24), "duration_seconds": 300.0, LABEL: labels(i)}
+                         for c, n in counts.items() for i in range(n)])
+    return rows[["publish_hour", "duration_seconds"]], rows[LABEL], rows["channel_id"]
 
 
 class SplitTests(unittest.TestCase):
@@ -109,39 +113,84 @@ class SplitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             split.choose_split(self.published[self.published < self.published.min() + 10 * DAY], horizon=7)
 
+    def test_rolling_folds_keep_the_embargo_and_stay_before_the_test_period(self):
+        for periods in (self.split, split.FREEZE_SPLIT):
+            folds = split.rolling_folds(periods)
+            self.assertEqual(len(folds), 3)
+            for fold in folds:
+                self.assertEqual(fold.train_end + periods.window, fold.start)
+                self.assertLess(fold.start, fold.end)
+                self.assertLessEqual(fold.end + periods.window, periods.test_start)
+            for earlier, later in zip(folds, folds[1:]):
+                self.assertEqual(earlier.end, later.start)
+            self.assertEqual(folds[-1], (periods.train_end, periods.validation_start, periods.validation_end))
+
 
 class SimilarityTests(unittest.TestCase):
     END = pd.Timestamp(syn.FIRST_NIGHT) + 10 * DAY  # exactly at a nightly snapshot
 
-    def test_only_snapshots_before_the_training_end_are_used(self):
-        obs = observations()
-        before = strategies.channel_profiles(obs, self.END)
+    @classmethod
+    def setUpClass(cls):
+        cls.obs = observations()
+        cls.videos = dataset.features.catalogue(cls.obs)
+
+    def test_size_uses_only_snapshots_before_the_training_end(self):
+        before = strategies.size_profile(self.obs, self.END)
         counts = ["subscriber_count", "channel_view_count", "channel_video_count"]
-        later = obs["channel_observed_at"] >= self.END
-        self.assertTrue((obs["channel_observed_at"] == self.END).any())  # the boundary itself is exercised
-        changed = obs.copy()
+        later = self.obs["channel_observed_at"] >= self.END
+        self.assertTrue((self.obs["channel_observed_at"] == self.END).any())  # the boundary itself is exercised
+        changed = self.obs.copy()
         changed.loc[later, counts] = changed.loc[later, counts] * 50 + 1
-        pd.testing.assert_frame_equal(before, strategies.channel_profiles(changed, self.END))
-        pd.testing.assert_frame_equal(before, strategies.channel_profiles(obs[~later], self.END))
-        earlier = obs.copy()
+        pd.testing.assert_frame_equal(before, strategies.size_profile(changed, self.END))
+        earlier = self.obs.copy()
         earlier.loc[~later, counts] = earlier.loc[~later, counts] * 50 + 1
-        self.assertFalse(before.equals(strategies.channel_profiles(earlier, self.END)))
+        self.assertFalse(before.equals(strategies.size_profile(earlier, self.END)))
+
+    def test_content_uses_only_training_period_videos(self):
+        end = self.videos["published_at"].sort_values().iloc[300]  # a video published exactly at the end
+        before = strategies.content_profile(self.videos, end)
+        later = self.videos["published_at"] >= end
+        changed = self.videos.copy()
+        changed.loc[later, "duration_seconds"] = 5
+        changed.loc[later, "category_id"] = "99"
+        pd.testing.assert_frame_equal(before, strategies.content_profile(changed, end))
+        pd.testing.assert_frame_equal(before, strategies.content_profile(self.videos[~later], end))
+        changed = self.videos.copy()
+        changed.loc[~later, "duration_seconds"] = 5
+        self.assertFalse(before.equals(strategies.content_profile(changed, end)))
+
+    def test_content_profile_by_hand(self):
+        end = pd.Timestamp("2026-11-15", tz="UTC")
+        videos = pd.DataFrame({
+            "channel_id": ["a"] * 4 + ["b"] * 2 + ["late"],
+            "published_at": [end - d * DAY for d in (14, 10, 5, 1)] + [end - 3 * DAY, end - 2 * DAY] + [end],
+            "duration_seconds": [60, 61, 99, 999, 9, 9, 9], "category_id": ["25", "25", "25", "10"] + ["24"] * 2 + ["1"]})
+        got = strategies.content_profile(videos, end)
+        self.assertEqual(list(got.index), ["a", "b"])
+        self.assertEqual(got["short_share"].to_dict(), {"a": 0.25, "b": 1.0})
+        self.assertAlmostEqual(got.at["a", "median_log_duration"], (np.log10(62) + 2) / 2)
+        self.assertAlmostEqual(got.at["a", "log_uploads_per_week"], np.log10(1 + 4 / 2))
+        self.assertAlmostEqual(got.at["b", "log_uploads_per_week"], np.log10(1 + 2 / 1))  # at least one week
+        self.assertEqual(got["category_25_share"].to_dict(), {"a": 0.75, "b": 0.0})
+        self.assertEqual({c for c in got if c.startswith("category_")},
+                         {"category_10_share", "category_24_share", "category_25_share"})
 
     def test_cosine_of_standardized_profiles(self):
-        profiles = pd.DataFrame({"a": [1.0, 2.0, 3.0], "b": [2.0, 2.0, 2.0], "c": [5.0, 1.0, 0.0]}, index=list("xyz"))
-        z = (profiles - profiles.mean()) / profiles.std(ddof=0).replace(0, 1)
+        profiles = pd.DataFrame({"a": [1.0, 2.0, 3.0], "b": [2.0, 2.0, 2.0], "c": [5.0, 1.0, np.nan]}, index=list("xyz"))
+        z = ((profiles - profiles.mean()) / profiles.std(ddof=0).replace(0, 1)).fillna(0)
         got = strategies.similarity_matrix(profiles)
-        expected = z.loc["x"] @ z.loc["y"] / (np.linalg.norm(z.loc["x"]) * np.linalg.norm(z.loc["y"]))
-        self.assertAlmostEqual(got.at["x", "y"], expected)
-        np.testing.assert_allclose(np.diag(got), 1.0)
+        expected = z.loc["x"] @ z.loc["z"] / (np.linalg.norm(z.loc["x"]) * np.linalg.norm(z.loc["z"]))
+        self.assertAlmostEqual(got.at["x", "z"], expected)
+        self.assertEqual(got.at["y", "x"], got.at["x", "y"])
 
-    def test_top_three_candidates_clipped_at_zero(self):
+    def test_nearest_candidates_clipped_to_zero_one(self):
         names = list("abcdef")
         similarity = pd.DataFrame(np.eye(6), index=names, columns=names)
         similarity.loc["a"] = [1.0, 0.9, 0.5, -0.4, 0.8, 0.7]
         near = strategies.nearest_channels(similarity, ["a", "b", "c", "d", "e"])  # f has no training videos
         self.assertEqual(near["a"], {"b": 0.9, "e": 0.8, "c": 0.5})
-        self.assertEqual(strategies.nearest_channels(similarity, ["b", "c", "d"])["a"], {"b": 0.9, "c": 0.5, "d": 0.0})
+        self.assertEqual(strategies.nearest_channels(similarity, names, None)["a"],
+                         {"b": 0.9, "e": 0.8, "f": 0.7, "c": 0.5, "d": 0.0})
 
     def test_shrinkage_baseline_by_hand(self):
         table = pd.DataFrame({"channel_id": ["own"] * 4 + ["alone"],
@@ -158,135 +207,191 @@ class SimilarityTests(unittest.TestCase):
 
 
 class StrategyTests(unittest.TestCase):
-    def run_hand(self, train, score, near):
+    CHANNELS = pd.Series(["a", "a", "b", "c", "d"])
+
+    def test_soft_weights_by_hand(self):
+        near = {"b": 0.8, "c": 0.0}  # d is not among the k nearest
+        np.testing.assert_allclose(strategies.sample_weights(self.CHANNELS, "a", near, 0.25), [1, 1, 0.85, 0.25, 0.25])
+        np.testing.assert_allclose(strategies.sample_weights(self.CHANNELS, "a", near, 0.0), [1, 1, 0.8, 0, 0])
+
+    def test_alpha_one_equals_traditional_pooling(self):
+        for near in ({}, {"b": 0.8, "c": 0.0}, {"b": 0.1, "c": 0.2, "d": 1.0}):
+            np.testing.assert_array_equal(strategies.sample_weights(self.CHANNELS, "a", near, 1.0), np.ones(5))
+        X, y, channels = hand_rows({"a": 40, "b": 40, "c": 40}, labels=lambda i: int(i % 24 > 11))
+        S, _, held = hand_rows({"a": 24, "c": 24, "new": 24})
+        fit, pooled_fit = RecordingFit(), RecordingFit()
+        weighted = strategies.score_weighted(X, y, channels, S, held, {"a": {"b": 0.3}, "c": {}}, 1.0, fit)
+        pooled = strategies.score_pooled(X, y, S, pooled_fit)
+        pd.testing.assert_frame_equal(weighted, pooled)
+        for X_used, y_used, weight in fit.calls:
+            pd.testing.assert_frame_equal(X_used, pooled_fit.calls[0][0])
+            np.testing.assert_array_equal(weight, pooled_fit.calls[0][2])
+        if HAS_LIGHTGBM:
+            model = strategies.lightgbm_fit(min_child_samples=5, num_leaves=7)
+            pd.testing.assert_frame_equal(strategies.score_weighted(X, y, channels, S, held, {}, 1.0, model),
+                                          strategies.score_pooled(X, y, S, model))
+
+    def test_zero_weight_rows_are_dropped(self):
+        X, y, channels = hand_rows({"a": 30, "b": 30, "c": 30})
+        S, _, held = hand_rows({"a": 2, "new": 1})
         fit = RecordingFit()
-        out = strategies.run_strategies(train, LABEL, score.drop(columns=LABEL), dataset.FEATURE_COLUMNS, near, fit)
-        return out, fit
+        out = strategies.score_weighted(X, y, channels, S, held, {"a": {"b": 0.7, "c": 0.0}}, 0.0, fit)
+        self.assertEqual(set(channels[fit.calls[0][0].index]), {"a", "b"})
+        self.assertEqual(list(out["source"]), ["model", "model", "fallback_no_training_videos"])
 
     def test_channel_only_fallbacks(self):
-        train = pd.concat([hand_table({"enough": 20}), hand_table({"few": 19}, labels=lambda i: int(i < 5)),
-                           hand_table({"one": 30}, labels=lambda i: 1)], ignore_index=True)
-        score = hand_table({"enough": 3, "few": 2, "one": 2, "new": 2}, start="2026-12-01")
-        out, _ = self.run_hand(train, score, {})
-        own = out[out["strategy"] == "channel_only"].groupby("channel_id")
+        parts = [hand_rows({"enough": 20}), hand_rows({"few": 19}, lambda i: int(i < 5)), hand_rows({"one": 30}, lambda i: 1)]
+        X, y, channels = (pd.concat([p[i] for p in parts], ignore_index=True) for i in range(3))
+        S, _, held = hand_rows({"enough": 3, "few": 2, "one": 2, "new": 2})
+        out = strategies.score_channel_only(X, y, channels, S, held, RecordingFit())
+        self.assertEqual(list(out.index), list(S.index))
+        own = out.groupby(held)
         self.assertEqual(own["source"].unique().str[0].to_dict(), {
             "enough": "model", "few": "fallback_few_videos", "one": "fallback_one_class",
             "new": "fallback_no_training_videos"})
         self.assertEqual(own["train_rows"].first().to_dict(), {"enough": 20, "few": 19, "one": 30, "new": 0})
-        self.assertTrue((own.get_group("few")["score"] == 5 / 19).all())
-        self.assertTrue((own.get_group("one")["score"] == 1.0).all())
-        np.testing.assert_allclose(own.get_group("new")["score"], train[LABEL].mean())
-
-    def test_every_row_gets_one_score_per_strategy(self):
-        train = hand_table({"a": 40, "b": 5})
-        score = hand_table({"a": 4, "b": 3, "new": 2}, start="2026-12-01")
-        out, _ = self.run_hand(train, score, {"a": {"b": 0.5}, "b": {"a": 0.0}})
-        self.assertEqual(len(out), 3 * len(score))
-        self.assertFalse(out.duplicated(["strategy", "video_id"]).any())
-        self.assertEqual(out.groupby("strategy")["video_id"].apply(set).to_dict(),
-                         dict.fromkeys(strategies.STRATEGIES, set(score["video_id"])))
-        self.assertTrue(out["score"].notna().all())
-
-    def test_sample_weights(self):
-        train = hand_table({"a": 30, "b": 30, "c": 30, "d": 30})
-        score = hand_table({"a": 1}, start="2026-12-01")
-        _, fit = self.run_hand(train, score, {"a": {"b": 0.7, "c": 0.0}})
-        pooled, channel_only, weighted = fit.calls
-        self.assertTrue((pooled[2] == 1).all() and len(pooled[2]) == 120)
-        self.assertEqual(set(train.loc[channel_only[0].index, "channel_id"]), {"a"})
-        weights = pd.Series(weighted[2], index=train.loc[weighted[0].index, "channel_id"])
-        self.assertEqual(weights.groupby(level=0).unique().str[0].to_dict(), {"a": 1.0, "b": 0.7})  # c and d: 0
-        self.assertIn(strategies.B_STAR, weighted[0].columns)
-        self.assertNotIn(strategies.B_STAR, pooled[0].columns)
-
-    def test_rows_to_score_must_not_carry_the_label(self):
-        train = hand_table({"a": 30})
-        with self.assertRaises(ValueError):
-            strategies.run_strategies(train, LABEL, train, dataset.FEATURE_COLUMNS, {}, RecordingFit())
+        self.assertEqual(own["score"].first()[["few", "one", "new"]].to_dict(), {"few": 5 / 19, "one": 1.0, "new": y.mean()})
 
     @unittest.skipUnless(HAS_LIGHTGBM, "lightgbm is not installed")
     def test_lightgbm_constant_model_is_flagged(self):
-        out = strategies.run_strategies(hand_table({"a": 25}), LABEL, hand_table({"a": 2}).drop(columns=LABEL),
-                                        dataset.FEATURE_COLUMNS, {}, strategies.fit_lightgbm)
-        self.assertEqual(set(out[out["strategy"] == "channel_only"]["source"]), {"model_constant"})
+        X, y, _ = hand_rows({"a": 25})
+        constant = strategies.score_pooled(X, y, X, strategies.lightgbm_fit(min_child_samples=20, num_leaves=31))
+        self.assertEqual(set(constant["source"]), {"model_constant"})
 
 
-class PipelineTests(unittest.TestCase):
+class TuningTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.obs = observations()
+        cutoff = syn.CUTOFF
+        table, _ = dataset.build_dataset(cls.obs, cutoff)
+        cls.rows = dataset.labelled(table)
+        cls.periods = split.choose_split(cls.rows["published_at"], dataset.HORIZON)
         cls.fit = RecordingFit()
-        cls.result = evaluate.run(cls.obs, syn.CUTOFF, cls.fit)
-        cls.rows = cls.result["rows"]
+        cls.result = tuning.run(cls.obs, cls.periods, cls.fit.fit_for)
 
-    def run_with_flipped_labels(self, part):
-        """The same run with every label of one part inverted."""
-        original = dataset.build_dataset
-        flipped_ids = set(self.rows.loc[self.rows["part"] == part, "video_id"])
-        self.assertGreater(len(flipped_ids), 20)
+    def test_every_strategy_gets_the_same_model_settings_and_features(self):
+        models = {(m["num_leaves"], m["min_child_samples"]) for m in tuning.MODEL_GRID}
+        self.assertEqual(models, {(n, m) for n in (7, 15, 31) for m in (5, 10, 20)})
+        for strategy in tuning.COLUMNS:
+            tried = tuning.settings(strategy)
+            self.assertEqual({(s["num_leaves"], s["min_child_samples"]) for s in tried}, models)
+            weights = {(s.get("alpha"), s.get("k")) for s in tried}
+            self.assertEqual(len(tried), len(models) * len(weights))
+            self.assertEqual(weights, {(a, k) for a in (0, 0.25, 0.5, 0.75) for k in (3, "all")}
+                             if strategy.startswith("similarity_weighted") else {(None, None)})
+        base = set(dataset.FEATURE_COLUMNS)
+        self.assertIn("baseline_7", base)
+        for strategy in ("channel_only", "traditional_pooled", "similarity_weighted"):
+            self.assertEqual(set(tuning.COLUMNS[strategy]), base)
+        for strategy in ("traditional_pooled_bstar", "similarity_weighted_bstar"):
+            self.assertEqual(set(tuning.COLUMNS[strategy]), base | {strategies.B_STAR})
 
-        def flipped(obs, cutoff):
-            table, report = original(obs, cutoff)
-            hit = table["video_id"].isin(flipped_ids)
-            table.loc[hit, LABEL] = ~table.loc[hit, LABEL]
-            return table, report
-        with patch.object(dataset, "build_dataset", flipped):
-            return evaluate.run(self.obs, syn.CUTOFF, RecordingFit())
+    def test_no_test_row_is_used_anywhere(self):
+        """Changing every test-period video and observation, or removing them, changes nothing."""
+        start = self.periods.test_start
+        late = self.obs["observed_at"] >= start
+        self.assertGreater(int((self.rows["published_at"] >= start).sum()), 20)
+        changed = self.obs.copy()
+        numbers = ["view_count", "subscriber_count", "channel_view_count", "channel_video_count"]
+        changed.loc[late, numbers] = changed.loc[late, numbers] * 1000 + 7
+        changed.loc[self.obs["published_at"] >= start, "duration_seconds"] = 1
+        for obs in (changed, self.obs[~late]):
+            other = tuning.run(obs, self.periods, RecordingFit().fit_for)
+            for name in ("grid", "reported", "final", "predictions", "metrics"):
+                pd.testing.assert_frame_equal(other[name], self.result[name])
 
-    def test_every_test_video_is_predicted_by_every_strategy(self):
-        test = set(self.rows.loc[self.rows["part"] == "test", "video_id"])
-        predicted = self.result["predictions"].query("part == 'test'")
-        self.assertEqual(len(predicted), 3 * len(test))
-        for _, own in predicted.groupby("strategy"):
-            self.assertEqual(set(own["video_id"]), test)
-        self.assertTrue(predicted["score"].notna().all())
+    def test_folds_train_and_score_only_their_own_periods(self):
+        test_videos = set(self.rows.loc[self.rows["published_at"] >= self.periods.test_start, "video_id"])
+        for data in self.result["prepared"]:
+            self.assertLess((data.train["published_at"] + WINDOW).max(), data.fold.start)
+            self.assertTrue(data.held["published_at"].between(data.fold.start, data.fold.end, inclusive="left").all())
+            self.assertFalse((set(data.train["video_id"]) | set(data.held["video_id"])) & test_videos)
+            self.assertGreater(len(data.held), 10)
+        allowed = set().union(*(set(d.matrices[c][0].columns) for d in self.result["prepared"] for c in d.matrices))
+        self.assertEqual(allowed, {*dataset.FEATURE_COLUMNS, strategies.B_STAR})
+        self.assertFalse(allowed & set(dataset.OUTCOME_COLUMNS))
 
-    def test_models_see_training_rows_and_publish_time_features_only(self):
-        train = set(self.rows.index[self.rows["part"] == "train"])
-        self.assertGreater(len(self.fit.calls), 3)
-        for X, y, _ in self.fit.calls:
-            self.assertLessEqual(set(X.index), train)
-            np.testing.assert_array_equal(y, self.rows.loc[X.index, LABEL])
-            self.assertLessEqual(set(X.columns), {*dataset.FEATURE_COLUMNS, strategies.B_STAR})
-            self.assertFalse(set(X.columns) & set(dataset.OUTCOME_COLUMNS))
+    def test_training_inputs_need_nothing_observed_after_the_fold_starts(self):
+        """Truncation: each fold's training rows, labels, B* and profiles are the same if the data ends at its start."""
+        for data in self.result["prepared"]:
+            known = self.obs[self.obs["observed_at"] < data.fold.start]
+            table, _ = dataset.build_dataset(known, data.fold.start)
+            ages = dataset.labels.views_at_age(known, data.fold.start)
+            again = tuning.prepare(known, table, ages, data.fold)
+            pd.testing.assert_frame_equal(again.profiles, data.profiles)
+            columns = [*dataset.FEATURE_COLUMNS, strategies.B_STAR, LABEL]
+            pd.testing.assert_frame_equal(again.train.set_index("video_id")[columns],
+                                          data.train.set_index("video_id")[columns])
 
-    def test_test_labels_change_neither_scores_nor_thresholds(self):
-        other = self.run_with_flipped_labels("test")
-        self.assertEqual(other["thresholds"], self.result["thresholds"])
-        pd.testing.assert_frame_equal(other["predictions"].drop(columns=LABEL),
-                                      self.result["predictions"].drop(columns=LABEL))
-        self.assertFalse(other["metrics"]["roc_auc"].equals(self.result["metrics"]["roc_auc"]))
+    def test_validation_labels_do_not_change_the_settings_behind_the_validation_table(self):
+        grid = self.result["grid"].copy()
+        last = grid["fold"] == grid["fold"].max()
+        rng = np.random.default_rng(0)
+        grid["roc_auc"] = rng.random(len(grid))
+        other = grid.copy()
+        other.loc[last, "roc_auc"] = rng.random(int(last.sum()))
+        pd.testing.assert_frame_equal(tuning.choose(grid, [1, 2]), tuning.choose(other, [1, 2]))
+        self.assertFalse(tuning.choose(grid, [1, 2, 3]).equals(tuning.choose(other, [1, 2, 3])))
+        best = tuning.choose(grid, [1, 2])
+        for strategy in tuning.COLUMNS:
+            means = grid[(grid["strategy"] == strategy) & ~last].groupby("setting")["roc_auc"].mean()
+            self.assertEqual(best.at[strategy, "setting"], means.idxmax())
 
-    def test_validation_labels_change_thresholds_but_not_scores(self):
-        other = self.run_with_flipped_labels("validation")
-        self.assertNotEqual(other["thresholds"], self.result["thresholds"])
-        pd.testing.assert_series_equal(other["predictions"]["score"], self.result["predictions"]["score"])
+    def test_run_reports_settings_from_the_earlier_folds_and_reads_nothing_from_the_test_start_on(self):
+        rng = np.random.default_rng(1)
+        grid = self.result["grid"].assign(roc_auc=rng.random(len(self.result["grid"])))
+        rows = self.result["predictions"].query("strategy == 'channel_only'").drop(columns="strategy")
+        with patch.object(tuning, "tune", return_value=(grid, defaultdict(lambda: rows))), \
+                patch.object(dataset, "build_dataset", wraps=dataset.build_dataset) as build:
+            result = tuning.run(self.obs, self.periods, self.fit.fit_for)
+        pd.testing.assert_frame_equal(result["reported"], tuning.choose(grid, [1, 2]))
+        pd.testing.assert_frame_equal(result["final"], tuning.choose(grid, [1, 2, 3]))
+        self.assertFalse(result["reported"]["setting"].equals(result["final"]["setting"]))
+        self.assertLess(build.call_args.args[0]["observed_at"].max(), self.periods.test_start)
 
-    def test_training_inputs_need_nothing_observed_after_validation_starts(self):
-        """Truncation: training rows, their labels and B* are the same when the data ends at validation start."""
-        start = self.result["split"].validation_start
-        known = self.obs[self.obs["observed_at"] < start]
-        table, _ = dataset.build_dataset(known, start)
-        rows = dataset.labelled(table)
-        ages = dataset.labels.views_at_age(known, start)
-        rows[strategies.B_STAR] = strategies.shrinkage_baseline(
-            rows, ages, self.result["neighbours"], dataset.labels.prior_baselines, dataset.HORIZON)
-        columns = [*dataset.FEATURE_COLUMNS, strategies.B_STAR, LABEL]
-        train = self.rows[self.rows["part"] == "train"].set_index("video_id")[columns]
-        pd.testing.assert_frame_equal(rows.set_index("video_id").loc[train.index, columns], train)
+    def test_ties_keep_the_first_and_simplest_setting(self):
+        grid = self.result["grid"].assign(roc_auc=0.5)
+        self.assertTrue((tuning.choose(grid, [1, 2])["setting"] == 0).all())
+        self.assertEqual(tuning.settings("channel_only")[0], {"num_leaves": 7, "min_child_samples": 20})
+
+    def test_every_validation_video_is_scored_and_the_summary_is_complete(self):
+        held = set(self.result["prepared"][-1].held["video_id"])
+        for _, own in self.result["predictions"].groupby("strategy"):
+            self.assertEqual(set(own["video_id"]), held)
+            self.assertEqual(len(own), len(held))
+        self.assertTrue(self.result["predictions"]["score"].notna().all())
+        overall = self.result["metrics"].query("scope == 'overall'")
+        self.assertEqual(list(overall["strategy"]), list(tuning.COLUMNS))
+        text = tuning.summary_markdown(self.result, "synthetic", {"UCsynA": "Synthetic | A"})
+        for expected in ("Synthetic \\| A", "neighbour 3", "per size band", "mean_channel_roc_auc", "No test video"):
+            self.assertIn(expected, text)
 
     @unittest.skipUnless(HAS_LIGHTGBM, "lightgbm is not installed")
-    def test_lightgbm_run_is_repeatable(self):
-        first, second = (evaluate.run(self.obs, syn.CUTOFF) for _ in range(2))
-        pd.testing.assert_frame_equal(first["predictions"], second["predictions"])
-        self.assertIn("model", set(first["predictions"]["source"]))
+    def test_lightgbm_is_repeatable(self):
+        data, setting = self.result["prepared"][-1], {"num_leaves": 7, "min_child_samples": 5, "alpha": 0.5, "k": 3}
+        first, second = (tuning.score("similarity_weighted_bstar", setting, data, strategies.lightgbm_fit) for _ in range(2))
+        pd.testing.assert_frame_equal(first, second)
+        self.assertIn("model", set(first["source"]))
 
-    def test_summary_covers_dataset_split_and_metrics(self):
-        manifest = {"freeze_id": "synthetic"}
-        text = evaluate.summary_markdown(self.result, manifest, {"UCsynA": "Synthetic | A"})
-        for expected in ("Synthetic \\| A","per size band", "insufficient_history", "embargo", "traditional_pooled"):
-            self.assertIn(expected, text)
-        info = dataset.summarize(self.result["table"], self.result["report"])
+    @unittest.skipUnless(HAS_LIGHTGBM, "lightgbm is not installed")  # its version is recorded
+    def test_written_settings_match_the_chosen_ones(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "run2"
+            tuning.write_results(self.result, {"freeze_id": "synthetic", "content_sha256": "0"}, out, {})
+            saved = json.loads((out / "settings.json").read_text(encoding="utf-8"))
+            self.assertEqual({p.name for p in out.iterdir()}, {
+                "tuning_grid.csv", "validation_metrics.csv", "validation_predictions.csv", "channel_similarity.csv",
+                "settings.json", "summary.md"})
+        for name, best in (("validation_table_settings", "reported"), ("final_run_settings", "final")):
+            for strategy in tuning.COLUMNS:
+                expected = tuning.settings(strategy)[self.result[best].at[strategy, "setting"]]
+                self.assertEqual({k: v for k, v in saved[name][strategy].items() if k != "mean_roc_auc"}, expected)
+        self.assertFalse(saved["test_period_used"])
+
+    def test_dataset_summary_counts(self):
+        table, report = dataset.build_dataset(self.obs, syn.CUTOFF)
+        info = dataset.summarize(table, report)
         self.assertEqual(info["total"]["videos"], self.obs["video_id"].nunique())
         self.assertEqual(sum(v["labelled"] for v in info["per_channel"].values()), info["exclusion_report"]["7"]["ok"])
 
@@ -305,9 +410,18 @@ class MetricTests(unittest.TestCase):
 
     def test_one_class_groups_are_not_scored(self):
         negative = evaluate.compute_metrics(np.zeros(3), np.array([0.1, 0.2, 0.3]), 0.5)
-        self.assertTrue(all(np.isnan(negative[k]) for k in evaluate.METRICS))
+        self.assertTrue(all(np.isnan(negative[k]) for k in ("roc_auc", "pr_auc", "f1", "balanced_accuracy")))
         positive = evaluate.compute_metrics(np.ones(3), np.array([0.1, 0.2, 0.9]), 0.5)
         self.assertTrue(np.isnan(positive["roc_auc"]) and np.isnan(positive["balanced_accuracy"]))
+
+    def test_mean_channel_auc_counts_channels_with_ten_rows_and_both_classes(self):
+        def rows(channel, y, score):
+            return pd.DataFrame({"channel_id": channel, LABEL: y, "score": score})
+        data = pd.concat([rows("perfect", [0] * 5 + [1] * 5, np.arange(10)), rows("random", [0, 1] * 5, 0.5),
+                          rows("nine", [1] * 4 + [0] * 5, np.arange(9)), rows("one_class", [1] * 12, np.arange(12))])
+        self.assertEqual(evaluate.mean_channel_auc(data, LABEL), 0.75)
+        counted = evaluate.channel_metrics(data, LABEL).set_index("group")["counted"]
+        self.assertEqual(counted.to_dict(), {"nine": False, "one_class": False, "perfect": True, "random": True})
 
 
 if __name__ == "__main__":
