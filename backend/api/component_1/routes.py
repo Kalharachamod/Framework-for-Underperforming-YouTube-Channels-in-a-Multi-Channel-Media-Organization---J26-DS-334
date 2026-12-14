@@ -1,19 +1,28 @@
 """Component 1 API routes (read-only). Mounted under /api/v1/component-1.
 
-Both endpoints read the owned-channel c1.dashboard_* views through
+/collection and /channels read the owned-channel c1.dashboard_* views through
 Component1Service. Without C1_DASHBOARD_DB_URL they answer 200 with
 `configured: false`; a database failure is a 503 with a generic message.
-No model results are served: none exist yet.
+
+/predictions* serve the exported results of the final run (PredictionStore): files
+only, no database. /predictions/plan also needs the optional xgboost package.
 """
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from backend import errors
 from backend.api.component_1 import schemas as sc
+from backend.services.component_1.predictions import (
+    InvalidPlan,
+    PlanUnavailable,
+    PredictionStore,
+    PredictionsUnavailable,
+    UnknownChannel,
+)
 from backend.services.component_1.service import Component1Service, DashboardUnavailable
 
 router = APIRouter(prefix="/api/v1/component-1", tags=["Component 1: Channel Growth Prediction"])
@@ -21,6 +30,12 @@ router = APIRouter(prefix="/api/v1/component-1", tags=["Component 1: Channel Gro
 ERRORS = {503: {"model": sc.ErrorResponse,
                 "description": "Component 1 data could not be read (`storage_unavailable`)."}}
 UNAVAILABLE = "Component 1 data is temporarily unavailable. Try again later."
+PREDICTION_ERRORS = {
+    404: {"model": sc.ErrorResponse, "description": "The channel has no predictions (`not_found`)."},
+    503: {"model": sc.ErrorResponse, "description": "The exported files cannot be read, or xgboost is not installed "
+                                                    "(`storage_unavailable`)."},
+}
+PREDICTIONS_UNAVAILABLE = "The Component 1 predictions could not be read on this server."
 
 
 def service(request: Request) -> Component1Service:
@@ -28,6 +43,16 @@ def service(request: Request) -> Component1Service:
 
 
 Service = Annotated[Component1Service, Depends(service)]
+
+_store = PredictionStore()  # reads its files at first use
+
+
+def predictions() -> PredictionStore:
+    return _store
+
+
+Predictions = Annotated[PredictionStore, Depends(predictions)]
+ChannelId = Annotated[str, Query(min_length=1, max_length=64)]
 
 
 @router.get("/collection", response_model=sc.CollectionResponse, responses=ERRORS,
@@ -50,3 +75,48 @@ def get_channels(svc: Service):
         return svc.channels()
     except DashboardUnavailable:
         return errors.error(503, "storage_unavailable", UNAVAILABLE)
+
+
+@router.get("/predictions", response_model=sc.PredictionsResponse, responses=PREDICTION_ERRORS,
+            summary="Saved results of the final run, and the options of Plan a video")
+def get_predictions(store: Predictions):
+    """Summary metrics, SHAP importance, how often each range of probabilities came true, and the channels."""
+    try:
+        return store.overview()
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
+@router.get("/predictions/videos", response_model=sc.PredictedVideosResponse, responses=PREDICTION_ERRORS,
+            summary="Test videos of one channel with probability, result and top reasons")
+def get_predicted_videos(store: Predictions, channel_id: ChannelId):
+    try:
+        return store.videos(channel_id)
+    except UnknownChannel as exc:
+        return errors.error(404, "not_found", str(exc))
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
+@router.get("/predictions/plan", response_model=sc.PlanResponse, responses=PREDICTION_ERRORS,
+            summary="Estimate for one planned video of a channel")
+def get_plan(store: Predictions, channel_id: ChannelId,
+             duration_seconds: Annotated[int, Query(ge=1, le=43_200)],
+             category_id: Annotated[str, Query(pattern=r"^\d{1,3}$")],
+             publish_weekday: Annotated[int, Query(ge=0, le=6, description="0 = Monday, Asia/Colombo")],
+             publish_hour: Annotated[int, Query(ge=0, le=23, description="Asia/Colombo")],
+             days_since_previous_upload: Annotated[float | None, Query(
+                 ge=0, le=365, description="the channel's typical gap if left out")] = None):
+    """The channel's saved model on the user's choices and the channel's state at the data freeze. The counts
+    of earlier videos are capped at the channel's training maximum. Nothing is stored."""
+    try:
+        return store.plan(channel_id, duration_seconds, category_id, publish_weekday, publish_hour,
+                          days_since_previous_upload)
+    except UnknownChannel as exc:
+        return errors.error(404, "not_found", str(exc))
+    except InvalidPlan as exc:
+        return errors.error(422, "invalid_parameter", str(exc))
+    except PlanUnavailable as exc:
+        return errors.error(503, "storage_unavailable", str(exc))
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)

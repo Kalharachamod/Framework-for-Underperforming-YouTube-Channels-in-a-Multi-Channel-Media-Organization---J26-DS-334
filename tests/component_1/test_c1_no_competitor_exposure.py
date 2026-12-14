@@ -15,6 +15,8 @@ SOURCES = [
     *sorted((ROOT / 'backend/services/component_1').glob('*.py')),
     ROOT / 'frontend/tests/component1.test.tsx',
     ROOT / 'tests/component_1/test_c1_dashboard_api.py',
+    ROOT / 'tests/component_1/test_c1_predictions_api.py',
+    ROOT / 'research/component_1/modeling/export_dashboard.py',  # its output is checked in test_c1_export_dashboard.py
 ]
 
 

@@ -1,0 +1,214 @@
+"""Predictions API with small synthetic files and, where needed, a tiny model trained here.
+
+No database, no network: psycopg.connect is refused and the service reads only a temporary folder.
+"""
+import hashlib
+import importlib.util
+import json
+import sys
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.api.component_1 import routes
+from backend.main import create_app
+from backend.services.component_1 import predictions as page
+
+API = "/api/v1/component-1/predictions"
+HAS_XGBOOST = importlib.util.find_spec("xgboost") is not None
+needs_xgboost = pytest.mark.skipif(not HAS_XGBOOST, reason="xgboost is not installed")
+A, B = "UC_synthetic_owned_A", "UC_synthetic_owned_B"
+COLUMNS = ["duration_seconds", "publish_hour", "publish_weekday", "days_since_previous_upload", "is_first_in_data",
+           "size_band_backfilled", "baseline_7", "n_prior_7", "baseline_14", "n_prior_14", "baseline_30", "n_prior_30",
+           "duration_bucket_long", "duration_bucket_short", "category_id_24", "category_id_25", "size_band_large", "size_band_small"]
+CHANNEL = {"channel_id": A, "channel_name": "Owned Channel A", "model": f"models/{A}.json", "training_videos": 60,
+           "baselines": {"7": 3.0, "14": 3.1, "30": 3.2}, "n_prior": {"7": 50, "14": 45, "30": 30}, "size_band": "small",
+           "typical_gap_days": 0.25, "longest_usual_gap_days": 2.0, "typical_length": 120, "usual_length": [30, 600],
+           "typical_hour": 18, "videos_per_hour": [0] * 17 + [3, 40, 17, 0, 0, 0, 0],
+           "categories": [{"category_id": "25", "name": "News & Politics", "videos": 60}]}
+REASON = {"reason": "length", "kind": "choice", "push": 0.5, "text": "A length of 2 min 0 s raised the estimate."}
+VIDEO = {"video_id": "synthetic01", "channel_id": A, "published_at": "2026-12-01T10:00:00Z", "duration_seconds": 120,
+         "probability": 0.7, "above_baseline": True, "views_7_days": 2000, "usual_views_7_days": 999, "reasons": [REASON]}
+RESULTS = {
+    "freeze_id": "synthetic", "data_up_to": "2026-12-13",
+    "summary": {"strategies": [{"strategy": "similarity_weighted", "test": 0.7, "cold_start": 0.6}],
+                "comparisons": [{"evaluation": "test", "against": "channel_only", "difference": 0.1, "low": -0.1, "high": 0.3}],
+                "test_period": {"first_day": "2026-11-30", "last_day": "2026-12-05", "videos": 2, "above_baseline": 1,
+                                "channels": 2, "channels_in_metric": 1}},
+    "importance": [{"reason": "length", "label": "Video length", "value": 0.6}],
+    "track_record": [{"low": i / 5, "high": (i + 1) / 5, "videos": 10 * (i + 1), "above_baseline": i} for i in range(5)],
+    "channels": [{"channel_id": c, "channel_name": f"Owned Channel {c[-1]}", "test_videos": 1, "above_baseline": 1, "roc_auc": None}
+                 for c in (A, B)],
+    "videos": [VIDEO, {**VIDEO, "video_id": "synthetic02", "channel_id": B, "duration_seconds": None}],
+}
+PLAN = {"columns": COLUMNS, "channels": [CHANNEL],
+        "not_enough_history": [{"channel_id": B, "channel_name": "Owned Channel B", "training_videos": 3}]}
+QUERY = {"channel_id": A, "duration_seconds": 120, "category_id": "25", "publish_weekday": 2, "publish_hour": 18}
+
+
+@pytest.fixture(autouse=True)
+def no_real_connections(monkeypatch):
+    def refuse(*_a, **_k):
+        raise AssertionError("a test tried to open a real database connection")
+    monkeypatch.setattr(psycopg, "connect", refuse)
+
+
+def tiny_model(path):
+    """Longer videos and evening hours do better."""
+    import numpy as np
+    import xgboost
+    rng = np.random.default_rng(0)
+    X = rng.uniform(0, 1, (400, len(COLUMNS)))
+    X[:, 0] *= 1200
+    X[:, 1] = rng.integers(0, 24, 400)
+    y = (X[:, 0] / 1200 + (X[:, 1] >= 17) * 0.5 + rng.normal(0, 0.2, 400) > 0.8).astype(int)
+    model = xgboost.train({"objective": "binary:logistic", "max_depth": 2, "nthread": 1, "seed": 0},
+                          xgboost.DMatrix(X, y, feature_names=COLUMNS), 20)
+    model.save_model(path)
+
+
+@pytest.fixture
+def folder(tmp_path):
+    (tmp_path / "models").mkdir()
+    (tmp_path / "predictions.json").write_text(json.dumps(RESULTS), encoding="utf-8")
+    (tmp_path / "plan.json").write_text(json.dumps(PLAN), encoding="utf-8")
+    model = tmp_path / CHANNEL["model"]
+    tiny_model(model) if HAS_XGBOOST else model.write_text("{}")
+    names = ("predictions.json", "plan.json", CHANNEL["model"])
+    (tmp_path / "manifest.json").write_text(json.dumps(
+        {"files": {n: hashlib.sha256((tmp_path / n).read_bytes()).hexdigest() for n in names}}), encoding="utf-8")
+    return tmp_path
+
+
+def client_for(store):
+    app = create_app()
+    app.dependency_overrides[routes.predictions] = lambda: store
+    return TestClient(app)
+
+
+@pytest.fixture
+def client(folder):
+    return client_for(page.PredictionStore(folder))
+
+
+def test_overview_has_the_results_and_plan_options_but_no_videos_or_model_internals(client):
+    body = client.get(API).json()
+    assert body["summary"] == RESULTS["summary"] and body["track_record"] == RESULTS["track_record"]
+    assert "videos" not in body
+    channel = body["plan"]["channels"][0]
+    assert channel["views_to_beat"] == 999 and channel["typical_gap_days"] == 0.25
+    assert {"model", "baselines", "n_prior", "size_band"}.isdisjoint(channel)
+    assert body["plan"]["not_enough_history"] == PLAN["not_enough_history"]
+
+
+def test_videos_of_one_channel_only(client):
+    body = client.get(f"{API}/videos", params={"channel_id": A}).json()
+    assert [v["video_id"] for v in body["videos"]] == ["synthetic01"]
+    assert body["videos"][0]["reasons"] == [REASON]
+    missing = client.get(f"{API}/videos", params={"channel_id": "UCnobody"})
+    assert missing.status_code == 404 and missing.json()["error"]["code"] == "not_found"
+
+
+@needs_xgboost
+def test_plan_is_the_score_of_the_saved_model(client, folder):
+    import numpy as np
+    import xgboost
+    body = client.get(f"{API}/plan", params=QUERY).json()
+    row = [120, 18, 2, 0.25, 0, 0, 3.0, 50, 3.1, 45, 3.2, 30, 1, 0, 0, 1, 0, 1]  # the capped counts of earlier videos
+    model = xgboost.Booster()
+    model.load_model(folder / CHANNEL["model"])
+    expected = float(model.predict(xgboost.DMatrix(np.array([row], dtype=float), feature_names=COLUMNS))[0])
+    assert body["probability"] == pytest.approx(expected, abs=1e-4)
+    assert body["views_to_beat"] == 999 and body["days_since_previous_upload"] == 0.25
+    assert body["track_record"]["low"] <= body["probability"] < body["track_record"]["high"]
+    assert body["reasons"] and all(r["text"].endswith(" the estimate.") for r in body["reasons"])
+    sizes = [abs(r["push"]) for r in body["reasons"]]
+    assert sizes == sorted(sizes, reverse=True) and len(sizes) <= page.TOP_PLAN
+    assert body["warnings"] == []
+
+
+@needs_xgboost
+def test_choices_change_the_estimate_and_the_gap_is_used(client):
+    ask = lambda **changes: client.get(f"{API}/plan", params={**QUERY, **changes}).json()
+    assert ask(duration_seconds=590)["probability"] > ask(duration_seconds=70)["probability"]
+    assert ask(publish_hour=18)["probability"] > ask(publish_hour=3)["probability"]
+    assert ask(days_since_previous_upload=1.5)["days_since_previous_upload"] == 1.5
+
+
+def test_short_and_long_videos_set_the_right_columns():
+    short, long = (page.plan_row(COLUMNS, CHANNEL, seconds, "25", 0, 0, 0.1) for seconds in (60, 61))
+    assert (short["duration_bucket_short"], short["duration_bucket_long"]) == (1.0, 0.0)
+    assert (long["duration_bucket_short"], long["duration_bucket_long"]) == (0.0, 1.0)
+    assert list(short) == COLUMNS  # nothing the model does not know
+    assert (short["category_id_25"], short["category_id_24"], short["size_band_small"]) == (1.0, 0.0, 1.0)
+
+
+def test_warnings_outside_what_the_channel_has_done():
+    assert page.warnings(CHANNEL, 120, 18, 0.25) == []
+    texts = page.warnings(CHANNEL, 601, 17, 2.5)
+    assert len(texts) == 3
+    assert "30 s to 10 min 0 s" in texts[0] and "Only 3 of this channel's 60" in texts[1] and "2.0 days" in texts[2]
+    assert page.warnings(CHANNEL, 120, 3, 0.25) == ["This channel has no past videos published at this hour."]
+
+
+@pytest.mark.parametrize("change", [{"duration_seconds": 0}, {"duration_seconds": 43_201}, {"publish_hour": 24}, {"publish_weekday": 7},
+                                    {"category_id": "x"}, {"days_since_previous_upload": -1}, {"category_id": "24"}])
+def test_invalid_plans_are_refused(client, change):  # 24 exists in the model, but this channel has not used it
+    res = client.get(f"{API}/plan", params={**QUERY, **change})
+    assert res.status_code == 422 and res.json()["error"]["code"] == "invalid_parameter"
+
+
+def test_channel_without_enough_history_has_no_estimate(client):
+    assert client.get(f"{API}/plan", params={**QUERY, "channel_id": B}).status_code == 404
+
+
+def test_without_xgboost_only_the_plan_is_unavailable(client, monkeypatch):
+    monkeypatch.setitem(sys.modules, "xgboost", None)  # import xgboost now fails
+    message = "unavailable: install research/component_1/requirements-modeling.txt"
+    body = client.get(API).json()
+    assert body["plan"]["available"] is False and message in body["plan"]["message"]
+    assert body["summary"] == RESULTS["summary"]
+    assert client.get(f"{API}/videos", params={"channel_id": A}).status_code == 200
+    res = client.get(f"{API}/plan", params=QUERY)
+    assert res.status_code == 503 and message in res.json()["error"]["message"]
+
+
+@pytest.mark.parametrize("damage", ["missing", "changed", "not json"])
+def test_missing_or_damaged_files_are_a_503_without_paths(folder, damage):
+    target = folder / "predictions.json"
+    if damage == "missing":
+        target.unlink()
+    elif damage == "changed":
+        target.write_text(target.read_text(encoding="utf-8").replace("0.7", "0.9"), encoding="utf-8")
+    else:
+        (folder / "manifest.json").write_text("{", encoding="utf-8")
+    client = client_for(page.PredictionStore(folder))
+    for path in ("", "/videos?channel_id=" + A, "/plan?" + "&".join(f"{k}={v}" for k, v in QUERY.items())):
+        res = client.get(API + path)
+        assert res.status_code == 503 and res.json()["error"]["code"] == "storage_unavailable"
+        assert str(folder) not in res.text and "predictions.json" not in res.text
+
+
+def test_the_committed_files_are_served():
+    client = TestClient(create_app())
+    body = client.get(API).json()
+    assert len(body["channels"]) == 10 and len(body["plan"]["channels"]) == 8
+    total = 0
+    for channel in body["channels"]:
+        videos = client.get(f"{API}/videos", params={"channel_id": channel["channel_id"]}).json()["videos"]
+        assert len(videos) == channel["test_videos"]
+        assert sum(v["above_baseline"] for v in videos) == channel["above_baseline"]
+        total += len(videos)
+    assert total == body["summary"]["test_period"]["videos"]
+
+
+@needs_xgboost
+def test_every_offered_channel_gives_an_estimate_for_its_typical_video():
+    client = TestClient(create_app())
+    for c in client.get(API).json()["plan"]["channels"]:
+        res = client.get(f"{API}/plan", params={
+            "channel_id": c["channel_id"], "duration_seconds": c["typical_length"], "publish_weekday": 0,
+            "category_id": c["categories"][0]["category_id"], "publish_hour": c["typical_hour"]})
+        assert res.status_code == 200, res.text
+        assert 0 < res.json()["probability"] < 1 and res.json()["warnings"] == []
