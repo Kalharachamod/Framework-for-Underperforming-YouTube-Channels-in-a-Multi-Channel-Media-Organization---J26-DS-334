@@ -202,13 +202,16 @@ data. It reads only `load_frozen()` and writes to
 | Run 1 | `run1_exploratory/` | Exploratory only. It scored the test period once, with default LightGBM settings, and only the similarity strategy had B\*. Code: commit `ba60cae`. Its test scores are not used for any design choice and are not the final result |
 | Run 2 | `run2_validation/` | LightGBM design and tuning on the validation period only. Every observation from the test start on is dropped before the dataset is built. Code: commit `9e2255b` |
 | Run 3 | `run3_algorithms/` | The run 2 setup, also on the validation period only, with four algorithms, plus the cold-start evaluation and the bootstrap intervals |
-| Final run | — | Not done. The test period is scored once, with the settings in `run3_algorithms/settings.json`, only when the component owner asks for it |
+| Run 4 | `run4_final/` | The final run. It scores the test period once, with `final_run_settings` of `run3_algorithms/settings.json` |
 
-Because run 1 has shown the test scores, the final run must report that the test
-period was seen once before the strategies were redesigned.
+**The test period was seen once before the final run:** run 1 scored it before the
+strategies were redesigned. Runs 2 and 3 did not read it, but the redesign was made
+by people who had seen run 1's test scores. Every report of the run 4 results must
+say so.
 
 ```powershell
 .venv\Scripts\python.exe -I -B research/component_1/modeling/tuning.py   # run 3, about 30 minutes
+.venv\Scripts\python.exe -I -B research/component_1/modeling/final.py    # run 4, once; refuses if run4_final/ exists
 ```
 
 ### Primary metric (fixed on 14 December 2026)
@@ -223,6 +226,18 @@ It was fixed after the run 2 validation results were known and before the final
 run. In run 2 the two ROC-AUC measures ranked the strategies differently, so the
 final report must say when this choice was made. It does not change again.
 
+### Decisions before the final run (fixed on 14 December 2026)
+
+Both were fixed after the run 3 validation results and before run 4 scored the
+test period.
+
+1. The main algorithm is **XGBoost**, because it has the highest validation
+   average of the primary metric across the three main strategies
+   (`channel_only`, `traditional_pooled`, `similarity_weighted`). LightGBM,
+   Random Forest and logistic regression are secondary.
+2. Settings are still chosen by the run 2 rule, overall ROC-AUC averaged over
+   the folds.
+
 ### Periods
 
 By `published_at`, not shuffled; Asia/Colombo midnights; first day included,
@@ -230,12 +245,16 @@ last day excluded. They are the run 1 periods, chosen from publish dates only.
 
 | Period | From | Before |
 |---|---|---|
-| Training | — | 7 Nov 2026 |
+| Training (runs 2 and 3, validation table) | — | 7 Nov 2026 |
 | Validation | 15 Nov 2026 | 22 Nov 2026 |
-| Test (not read in runs 2 and 3) | 30 Nov 2026 | — |
+| Training (run 4) | — | 22 Nov 2026 |
+| Test (read in runs 1 and 4 only) | 30 Nov 2026 | — |
 
 A label window closes 8 days after publication, so the gaps keep every training
-label known before the next period starts. Tuning uses three rolling folds, each
+label known before the next period starts. The final models train on every
+labelled video whose window closes before the test start: training, validation and
+the gap between them. A test video is scored if its own window closed before the
+freeze cutoff. Tuning uses three rolling folds, each
 trained on the videos published at least 8 days before the fold starts:
 
 | Fold | Trained on videos before | Scored on |
@@ -338,6 +357,29 @@ the validation table's settings do not depend on the validation labels. For cold
 start it checks that no video or label of the hidden channel reaches training,
 that new view counts for the hidden channel change no input or score, and that
 its B\* equals the neighbour baseline.
+
+### Final run (`modeling/final.py`)
+
+- All four algorithms and all five strategies, with the saved settings. Nothing
+  is chosen on the test period.
+- The similarity profiles and B\* use the final training period (videos published
+  before 22 Nov 2026). As always, the baselines of a video use only windows
+  closed before its publication.
+- The cold start is repeated on the test period, for channels with at least 10
+  test videos.
+
+| File in `run4_final/` | Content |
+|---|---|
+| `summary.md`, `test_metrics.csv`, `cold_start_metrics.csv`, `bootstrap_intervals.csv` | results |
+| `test_predictions.csv`, `cold_start_predictions.csv` | one score per video, algorithm and strategy |
+| `run.json` | settings, periods, versions, commit and the note on run 1 |
+| `models/index.csv`, `models/*.json` | the trained XGBoost models: one for all channels (`traditional_pooled*`) or one per channel |
+| `models/inputs_{base,bstar}_{train,test}.parquet` | the exact model inputs by `video_id`, for SHAP; `index.csv` says which one a model uses |
+
+`test_c1_final.py` (synthetic data only) checks the training rows, that training
+needs nothing observed from the test start on, that the test labels do not reach
+the scores, that a second run is refused, and that the saved models reproduce the
+scores from the saved inputs.
 
 ## Collection run health
 

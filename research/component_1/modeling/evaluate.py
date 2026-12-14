@@ -1,8 +1,7 @@
 """Metrics for the Component 1 models. This module scores whatever rows it is given; it reads no data.
 
-The test period was scored once, in run 1 (commit ba60cae, exploratory). Until the
-final run every design choice uses the validation period only (tuning.py), and no
-code here or there scores the test period.
+Every design choice uses the validation period only (tuning.py). The test period was
+scored in run 1 (commit ba60cae, exploratory) and is scored once more by final.py.
 
 Primary metric: PRIMARY, the mean per-channel ROC-AUC. Fixed on 14 Dec 2026, after
 the run 2 validation results and before the final run, because the research question

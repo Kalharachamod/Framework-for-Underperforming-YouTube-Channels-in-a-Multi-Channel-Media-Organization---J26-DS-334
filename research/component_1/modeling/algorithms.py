@@ -38,7 +38,10 @@ def one_column_per_category(X: pd.DataFrame) -> pd.DataFrame:
 
 
 def _probability(model, encode: Callable[[pd.DataFrame], pd.DataFrame]) -> Callable[[pd.DataFrame], np.ndarray]:
-    return lambda rows: model.predict_proba(encode(rows))[:, 1].astype("float64")
+    def score(rows):
+        return model.predict_proba(encode(rows))[:, 1].astype("float64")
+    score.model = model  # final.py saves the main algorithm's models
+    return score
 
 
 def lightgbm_fit(min_child_samples: int, num_leaves: int):

@@ -166,8 +166,8 @@ def choose(grid: pd.DataFrame, folds: list[int]) -> pd.DataFrame:
 
 def cold_start(obs: pd.DataFrame, table: pd.DataFrame, ages: pd.DataFrame, fold, chosen: pd.DataFrame,
                models: Mapping[str, Any]) -> pd.DataFrame:
-    """Scores of each channel with at least 10 validation videos, with its labelled history hidden. The
-    settings are the validation table's, so they were chosen with all channels on the earlier folds."""
+    """Scores of each channel with at least 10 held videos in the fold, with its labelled history hidden. The
+    chosen settings are those of the main table, so they were tuned with all channels present."""
     rows = dataset.labelled(table)
     counts = rows.loc[(rows["published_at"] >= fold.start) & (rows["published_at"] < fold.end), "channel_id"].value_counts()
     out = []
