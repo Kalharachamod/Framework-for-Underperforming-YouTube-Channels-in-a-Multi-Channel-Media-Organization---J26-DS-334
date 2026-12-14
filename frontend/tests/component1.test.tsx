@@ -141,16 +141,19 @@ describe("Component 1 Model & Methodology", () => {
     const timeline = screen.getByRole("list", { name: "Project timeline" });
     const items = within(timeline).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual([
-      "21 Oct 2026Nightly data collection starteddone",
-      "Early Dec 2026Data loader, freeze code, channel-relative labels, featuresdone",
-      "13 Dec 2026Data freezeplanned",
-      "14–20 Dec 2026Random Forest / XGBoost / LightGBM baselinesplanned",
-      "21–27 Dec 2026Similarity-weighted pooled model and SHAP explanationsplanned",
-      "28 Dec 2026 – 3 Jan 2027Time-based and holdout evaluationplanned",
-      "Jan 2027Final reportplanned",
+      "21 Oct 2026Nightly data collection started (54 nights, none missed)done",
+      "6 Dec 2026Data loader, freeze code, channel-relative labels and featuresdone",
+      "14 Dec 2026Data freeze (cutoff 13 Dec 23:59)done",
+      "14 Dec 20263 strategies x 4 models, tuned on validation; final test run oncedone",
+      "14 Dec 2026Cold-start test, SHAP explanations, manipulation resilience testdone",
+      "15–19 Dec 2026Research paperin progress",
+      "22 Dec 2026Capital Maharaja holdout testplanned",
+      "24–26 Dec 2026Predictions page on the dashboardplanned",
+      "Jan 2027Final report and presentationplanned",
     ]);
-    expect(within(timeline).getAllByText("done")).toHaveLength(2);
-    expect(within(timeline).getAllByText("planned")).toHaveLength(5);
+    expect(within(timeline).getAllByText("done")).toHaveLength(5);
+    expect(within(timeline).getAllByText("in progress")).toHaveLength(1);
+    expect(within(timeline).getAllByText("planned")).toHaveLength(3);
     expect(within(timeline).queryByText(/catalogue/i)).not.toBeInTheDocument();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/%/);

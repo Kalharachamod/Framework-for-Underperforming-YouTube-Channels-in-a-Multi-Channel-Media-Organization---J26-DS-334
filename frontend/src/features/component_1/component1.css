@@ -21,6 +21,7 @@
 .c1-timeline__when { font-weight: 650; color: var(--c1-accent); }
 .c1-timeline__status { font-size: 0.75rem; color: var(--muted); }
 .c1-timeline__status--done { color: var(--ok); font-weight: 650; }
+.c1-timeline__status--in-progress { color: var(--c1-accent); font-weight: 650; }
 @media (max-width: 640px) {
   .c1-timeline li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
