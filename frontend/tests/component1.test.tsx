@@ -149,7 +149,7 @@ describe("Component 1 Model & Methodology", () => {
       "14 Dec 20263 strategies x 4 models, tuned on validation; final test run oncedone",
       "14 Dec 2026Cold-start test, SHAP explanations, manipulation resilience testdone",
       "15–19 Dec 2026Research paperin progress",
-      "22 Dec 2026Capital Maharaja holdout testplanned",
+      "22 Dec 2026Holdout test on unseen channelsplanned",
       "24–26 Dec 2026Predictions page on the dashboardplanned",
       "Jan 2027Final report and presentationplanned",
     ]);

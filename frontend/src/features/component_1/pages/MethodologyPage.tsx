@@ -36,7 +36,7 @@ const TIMELINE: { when: string; what: string; status: "done" | "in progress" | "
   { when: "14 Dec 2026", what: "3 strategies x 4 models, tuned on validation; final test run once", status: "done" },
   { when: "14 Dec 2026", what: "Cold-start test, SHAP explanations, manipulation resilience test", status: "done" },
   { when: "15–19 Dec 2026", what: "Research paper", status: "in progress" },
-  { when: "22 Dec 2026", what: "Capital Maharaja holdout test", status: "planned" },
+  { when: "22 Dec 2026", what: "Holdout test on unseen channels", status: "planned" },
   { when: "24–26 Dec 2026", what: "Predictions page on the dashboard", status: "planned" },
   { when: "Jan 2027", what: "Final report and presentation", status: "planned" },
 ];
