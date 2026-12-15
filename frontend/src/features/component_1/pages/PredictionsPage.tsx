@@ -7,10 +7,14 @@ import { DASH, int, num, pct } from "../../../utils/format";
 import { getPredictedVideos, getPredictions, type PredictedVideo, type PredictionsResponse, type TestedChannel, type TrackRecord } from "../api";
 import { colomboTime } from "../components/AsOfLabel";
 import { C1_EYEBROW } from "../components/C1States";
+import { ChannelIndicatorTable, INDICATOR_HEADERS, IndicatorCells, IndicatorNote } from "../components/Indicators";
+import { Opportunities } from "../components/Opportunities";
 import { PlanVideo } from "../components/PlanVideo";
 import { lengthText, ReasonList } from "../components/ReasonList";
+import { ClassBadge, ConfidenceBadge, HowToRead } from "../components/Verdict";
 
 const PAGE = 20;
+const VIEWS = [{ value: "reasons", label: "Top 3 reasons" }, { value: "indicators", label: "Normalized indicators" }];
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const signed = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(3)}`;
 
@@ -45,7 +49,7 @@ function Summary({ data }: { data: PredictionsResponse }) {
   );
 }
 
-function VideoTable({ videos, name }: { videos: PredictedVideo[]; name: string }) {
+function VideoTable({ videos, name, view }: { videos: PredictedVideo[]; name: string; view: string }) {
   const [offset, setOffset] = useState(0);
   return (
     <>
@@ -56,9 +60,12 @@ function VideoTable({ videos, name }: { videos: PredictedVideo[]; name: string }
               <th scope="col">Published</th>
               <th scope="col">Length</th>
               <th scope="col" className="c1-num">Chance</th>
+              <th scope="col">Predicted</th>
+              <th scope="col">Confidence</th>
               <th scope="col">Actual result</th>
               <th scope="col" className="c1-num">7-day views</th>
-              <th scope="col">Top 3 reasons</th>
+              {view === "reasons" ? <th scope="col">Top 3 reasons</th>
+                : INDICATOR_HEADERS.map((h) => <th scope="col" className="c1-num" key={h}>{h}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -69,20 +76,23 @@ function VideoTable({ videos, name }: { videos: PredictedVideo[]; name: string }
                 </th>
                 <td className="c1-nowrap">{v.duration_seconds === null ? DASH : lengthText(v.duration_seconds)}</td>
                 <td className="c1-num">{pct(v.probability)}</td>
+                <td className="c1-nowrap"><ClassBadge above={v.predicted_above} short /></td>
+                <td><ConfidenceBadge level={v.confidence} /></td>
                 <td>{v.above_baseline ? <Badge tone="ok">Above baseline</Badge> : <Badge tone="neutral">Not above</Badge>}</td>
                 <td className="c1-num">{int(v.views_7_days)}<span className="c1-change__since">usual: {int(v.usual_views_7_days)}</span></td>
-                <td className="c1-reason-cell"><ReasonList reasons={v.reasons} /></td>
+                {view === "reasons" ? <td className="c1-reason-cell"><ReasonList reasons={v.reasons} /></td> : <IndicatorCells values={v.indicators} />}
               </tr>
             ))}
           </tbody>
         </table>
       </TableWrap>
       <Pager total={videos.length} limit={PAGE} offset={offset} onChange={setOffset} />
+      {view === "indicators" && <IndicatorNote />}
     </>
   );
 }
 
-function ChannelVideos({ channel }: { channel: TestedChannel }) {
+function ChannelVideos({ channel, view }: { channel: TestedChannel; view: string }) {
   const state = useApi((signal) => getPredictedVideos(channel.channel_id, signal), [channel.channel_id]);
   return (
     <>
@@ -91,20 +101,24 @@ function ChannelVideos({ channel }: { channel: TestedChannel }) {
           : <>ROC-AUC on this channel: <strong>{num(channel.roc_auc)}</strong>.</>}</p>
       {(state.status === "idle" || state.status === "loading") && <Loading variant="table" rows={6} label="Loading test videos…" />}
       {state.status === "error" && <ErrorState error={state.error} onRetry={state.reload} what="Test videos" />}
-      {state.status === "success" && <VideoTable videos={state.data.videos} name={channel.channel_name} />}
+      {state.status === "success" && <VideoTable videos={state.data.videos} name={channel.channel_name} view={view} />}
     </>
   );
 }
 
 function ChannelResults({ channels }: { channels: TestedChannel[] }) {
   const [selected, setSelected] = useState(channels[0]?.channel_id ?? "");
+  const [view, setView] = useState("reasons");
   const channel = channels.find((c) => c.channel_id === selected);
   return (
     <Card title="Test videos per channel"
       info="Every video was scored from what was known when it was published. The result is its views after 7 days against its usual level, the median of the channel's earlier videos. Times are Asia/Colombo; each one links to the video.">
-      <Select id="c1-results-channel" label="Channel with test videos" value={selected} onChange={setSelected}
-        options={channels.map((c) => ({ value: c.channel_id, label: `${c.channel_name} (${c.test_videos})` }))} />
-      {channel && <ChannelVideos key={channel.channel_id} channel={channel} />}
+      <div className="c1-selects">
+        <Select id="c1-results-channel" label="Channel with test videos" value={selected} onChange={setSelected}
+          options={channels.map((c) => ({ value: c.channel_id, label: `${c.channel_name} (${c.test_videos})` }))} />
+        <Select id="c1-results-view" label="Show per video" value={view} onChange={setView} options={VIEWS} />
+      </div>
+      {channel && <ChannelVideos key={channel.channel_id} channel={channel} view={view} />}
     </Card>
   );
 }
@@ -148,7 +162,7 @@ export function PredictionsPage() {
   return (
     <div className="c1-page">
       <PageHeader eyebrow={C1_EYEBROW} title="Predictions"
-        description="Will a video beat its own channel's usual views after 7 days? Results of the final test, and an estimate for a video you are planning." />
+        description="Will a video beat its own channel's usual views after 7 days? Results of the final test, the top opportunities per channel, and an estimate for a video you are planning." />
       {(state.status === "idle" || state.status === "loading") && <Loading variant="cards" rows={5} label="Loading predictions…" />}
       {state.status === "error" && <ErrorState error={state.error} onRetry={state.reload} what="Component 1 predictions" />}
       {state.status === "success" && (
@@ -160,7 +174,10 @@ export function PredictionsPage() {
             <Importance data={state.data} />
             <Trust rows={state.data.track_record} />
           </div>
+          <HowToRead data={state.data} />
+          <Opportunities channels={state.data.plan.channels} />
           <PlanVideo options={state.data.plan} />
+          <ChannelIndicatorTable channels={state.data.indicators} />
         </>
       )}
     </div>

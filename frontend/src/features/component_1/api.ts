@@ -113,6 +113,22 @@ export interface TrackRecord {
   above_baseline: number;
 }
 
+export type Level = "High" | "Medium" | "Low";
+
+/** At the 7-day snapshot: known only after publishing, not model inputs. Null where a count is missing. */
+export interface Indicators {
+  views_per_subscriber: number | null;
+  views_per_day: number | null;
+  likes_per_1000_views: number | null;
+  comments_per_1000_views: number | null;
+}
+
+export interface ChannelIndicators extends Indicators {
+  channel_id: string;
+  channel_name: string;
+  videos: number;
+}
+
 export interface TestedChannel {
   channel_id: string;
   channel_name: string;
@@ -147,6 +163,11 @@ export interface PredictionsResponse {
     comparisons: { evaluation: "test" | "cold_start"; against: string; difference: number; low: number; high: number }[];
     test_period: { first_day: string; last_day: string; videos: number; above_baseline: number; channels: number; channels_in_metric: number };
   };
+  /** The threshold was chosen on the validation period; the metrics are of the test period. */
+  classification: { threshold: number; accuracy: number; balanced_accuracy: number; precision: number; recall: number; f1: number; majority_accuracy: number };
+  /** Validation videos per confidence level, and how many got the right class. */
+  confidence_check: { level: Level; videos: number; correct: number }[];
+  indicators: ChannelIndicators[];
   importance: { reason: string; label: string; value: number }[];
   track_record: TrackRecord[];
   channels: TestedChannel[];
@@ -158,10 +179,35 @@ export interface PredictedVideo {
   published_at: string;
   duration_seconds: number | null;
   probability: number;
+  predicted_above: boolean;
+  confidence: Level;
   above_baseline: boolean;
   views_7_days: number;
   usual_views_7_days: number;
+  indicators: Indicators;
   reasons: Reason[];
+}
+
+/** A planned video at its best weekday. `warnings` says why it is outside the channel's usual range. */
+export interface Opportunity {
+  duration_seconds: number;
+  publish_weekday: number;
+  publish_hour: number;
+  category_id: string;
+  category: string;
+  probability: number;
+  confidence: Level;
+  warnings: string[];
+  reasons: Reason[];
+}
+
+export interface OpportunitiesResponse {
+  channel_id: string;
+  channel_name: string;
+  plans_scored: number;
+  days_since_previous_upload: number;
+  inside: Opportunity[];
+  outside: Opportunity[];
 }
 
 export interface PlanQuery {
@@ -177,6 +223,8 @@ export interface PlanQuery {
 export interface PlanResponse {
   channel_id: string;
   probability: number;
+  predicted_above: boolean;
+  confidence: Level;
   views_to_beat: number;
   days_since_previous_upload: number;
   reasons: Reason[];
@@ -185,19 +233,26 @@ export interface PlanResponse {
 }
 
 function isPredictions(data: unknown): data is PredictionsResponse {
-  return hasKeys(data, ["data_up_to", "summary", "importance", "track_record", "channels", "plan"])
+  return hasKeys(data, ["data_up_to", "summary", "classification", "confidence_check", "indicators", "importance", "track_record", "channels", "plan"])
     && hasKeys(data.summary, ["strategies", "comparisons", "test_period"])
-    && isList(data.importance) && isList(data.track_record) && isList(data.channels)
+    && hasKeys(data.classification, ["threshold", "accuracy", "majority_accuracy"])
+    && isList(data.confidence_check) && isList(data.indicators) && isList(data.importance) && isList(data.track_record) && isList(data.channels)
     && hasKeys(data.plan, ["available", "channels", "not_enough_history"]);
 }
 
 function isVideos(data: unknown): data is { channel_id: string; videos: PredictedVideo[] } {
   return hasKeys(data, ["channel_id", "videos"]) && isList(data.videos)
-    && data.videos.every((v) => hasKeys(v, ["video_id", "probability", "above_baseline", "reasons"]) && isList(v.reasons));
+    && data.videos.every((v) => hasKeys(v, ["video_id", "probability", "predicted_above", "confidence", "above_baseline", "indicators", "reasons"]) && isList(v.reasons));
+}
+
+function isOpportunities(data: unknown): data is OpportunitiesResponse {
+  const rows = (list: unknown) => isList(list)
+    && list.every((o) => hasKeys(o, ["duration_seconds", "probability", "confidence", "warnings", "reasons"]) && isList(o.reasons));
+  return hasKeys(data, ["channel_id", "plans_scored", "inside", "outside"]) && rows(data.inside) && rows(data.outside);
 }
 
 function isPlan(data: unknown): data is PlanResponse {
-  return hasKeys(data, ["probability", "views_to_beat", "reasons", "track_record", "warnings"])
+  return hasKeys(data, ["probability", "predicted_above", "confidence", "views_to_beat", "reasons", "track_record", "warnings"])
     && typeof data.probability === "number" && isList(data.reasons) && isList(data.warnings);
 }
 
@@ -207,6 +262,10 @@ export function getPredictions(signal?: AbortSignal): Promise<PredictionsRespons
 
 export function getPredictedVideos(channelId: string, signal?: AbortSignal) {
   return getJson(`${BASE}/predictions/videos`, { channel_id: channelId }, isVideos, signal);
+}
+
+export function getOpportunities(channelId: string, signal?: AbortSignal): Promise<OpportunitiesResponse> {
+  return getJson(`${BASE}/predictions/opportunities`, { channel_id: channelId }, isOpportunities, signal);
 }
 
 export function getPlan(query: PlanQuery, signal?: AbortSignal): Promise<PlanResponse> {

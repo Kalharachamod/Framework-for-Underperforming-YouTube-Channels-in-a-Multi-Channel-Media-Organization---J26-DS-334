@@ -43,9 +43,10 @@ const collection = {
 const notConfigured = { configured: false, message: "Component 1 dashboard data access is not configured on this server.", as_of: null, source: SOURCE };
 
 const reason = (text: string, kind = "choice", push = 0.5) => ({ reason: text, kind, push, text });
+const INDICATORS = { views_per_subscriber: 0.00102, views_per_day: 574.25, likes_per_1000_views: 4.94, comments_per_1000_views: null };
 const video = (i: number, overrides = {}) => ({
-  video_id: `synthetic-${i}`, published_at: "2026-12-01T10:00:00Z", duration_seconds: 1132, probability: 0.62, above_baseline: true,
-  views_7_days: 2000, usual_views_7_days: 999, reasons: [reason("A length of 18 min 52 s raised the estimate.")], ...overrides,
+  video_id: `synthetic-${i}`, published_at: "2026-12-01T10:00:00Z", duration_seconds: 1132, probability: 0.62, predicted_above: true, confidence: "Medium", above_baseline: true,
+  views_7_days: 2000, usual_views_7_days: 999, indicators: INDICATORS, reasons: [reason("A length of 18 min 52 s raised the estimate.")], ...overrides,
 });
 const planChannel = (id: string, name: string, overrides = {}) => ({
   channel_id: id, channel_name: name, training_videos: 60, views_to_beat: 999, typical_gap_days: 0.25, typical_length: 125, typical_hour: 18,
@@ -60,6 +61,10 @@ const predictions = {
       { evaluation: "test", against: "channel_only", difference: 0.042, low: -0.030527, high: 0.118572 }],
     test_period: { first_day: "2026-11-30", last_day: "2026-12-05", videos: 27, above_baseline: 9, channels: 2, channels_in_metric: 1 },
   },
+  classification: { threshold: 0.4321, accuracy: 0.6719, balanced_accuracy: 0.639, precision: 0.5845, recall: 0.4979, f1: 0.5378, majority_accuracy: 0.6167 },
+  confidence_check: [{ level: "High", videos: 390, correct: 271 }, { level: "Medium", videos: 80, correct: 53 }, { level: "Low", videos: 171, correct: 113 }],
+  indicators: [{ channel_id: "UC_synthetic_owned_A", channel_name: "Owned Channel A", videos: 3968, ...INDICATORS },
+    { channel_id: "UC_synthetic_owned_B", channel_name: "Owned Channel B", videos: 12, ...INDICATORS, views_per_day: 11.99, comments_per_1000_views: 0.8124 }],
   importance: [{ reason: "length", label: "Video length", value: 0.6213 }, { reason: "category", label: "Category", value: 0.009 }],
   track_record: [{ low: 0.4, high: 0.6, videos: 104, above_baseline: 40 }, { low: 0.6, high: 0.8, videos: 66, above_baseline: 36 }],
   channels: [{ channel_id: "UC_synthetic_owned_A", channel_name: "Owned Channel A", test_videos: 25, above_baseline: 8, roc_auc: 0.7707 },
@@ -72,12 +77,22 @@ const predictions = {
   },
 };
 const planned = {
-  channel_id: "UC_synthetic_owned_A", probability: 0.7234, views_to_beat: 999, days_since_previous_upload: 0.25,
+  channel_id: "UC_synthetic_owned_A", probability: 0.7234, predicted_above: true, confidence: "Low", views_to_beat: 999, days_since_previous_upload: 0.25,
   reasons: [reason("A length of 2 min 5 s raised the estimate."), reason("The channel's size (small) lowered the estimate.", "history", -0.2)],
   track_record: { low: 0.6, high: 0.8, videos: 66, above_baseline: 36 }, warnings: ["This channel has no past videos published at this hour."],
 };
 
-type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/plan", { status?: number; body: unknown }>>;
+const slot = (hour: number, overrides = {}) => ({
+  duration_seconds: 1350, publish_weekday: 0, publish_hour: hour, category_id: "25", category: "News & Politics", probability: 0.768,
+  confidence: "High", warnings: [], reasons: [reason("A length of 22 min 30 s raised the estimate.")], ...overrides,
+});
+const best = {
+  channel_id: "UC_synthetic_owned_A", channel_name: "Owned Channel A", plans_scored: 840, days_since_previous_upload: 0.25,
+  inside: [slot(19), slot(20)],
+  outside: [slot(3, { probability: 0.886, confidence: "Low", warnings: ["This channel has no past videos published at this hour."] })],
+};
+
+type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/opportunities" | "predictions/plan", { status?: number; body: unknown }>>;
 
 function api(routes: Routes1) {
   return mockFetch((url) => {
@@ -205,7 +220,8 @@ describe("Component 1 Predictions", () => {
   const A_VIDEOS = Array.from({ length: 25 }, (_, i) => video(i, i === 0 ? { above_baseline: false, views_7_days: 500 } : {}));
 
   function predictionsApi(overrides: Routes1 = {}) {
-    const all: Routes1 = { predictions: { body: predictions }, "predictions/plan": { body: planned }, ...overrides };
+    const all: Routes1 = { predictions: { body: predictions }, "predictions/plan": { body: planned },
+      "predictions/opportunities": { body: best }, ...overrides };
     return mockFetch((url) => {
       const key = url.pathname.replace("/api/v1/component-1/", "") as keyof Routes1;
       if (key === "predictions/videos" && !all[key]) {
@@ -250,18 +266,83 @@ describe("Component 1 Predictions", () => {
     expect(table.getAllByRole("row")).toHaveLength(21);
     const first = table.getAllByRole("row")[1];
     expect(first).toHaveTextContent("18 min 52 s62%");
-    expect(first).toHaveTextContent("Not above500usual: 999");
+    expect(first).toHaveTextContent(/62%.*Above.*Medium.*Not above500usual: 999/);
     expect(first).toHaveTextContent("A length of 18 min 52 s raised the estimate.");
     expect(within(first).getByRole("link")).toHaveAttribute("href", "https://www.youtube.com/watch?v=synthetic-0");
     expect(table.getAllByText("Above baseline")).toHaveLength(19);
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(table.getAllByRole("row")).toHaveLength(6);
 
+    await user.selectOptions(screen.getByLabelText("Show per video"), "Normalized indicators");
+    expect(table.getByRole("columnheader", { name: "Views per subscriber" })).toBeInTheDocument();
+    expect(table.queryByRole("columnheader", { name: "Top 3 reasons" })).not.toBeInTheDocument();
+    expect(table.getAllByRole("row")[1]).toHaveTextContent("0.00105744.9—"); // hidden comments are a dash, not 0
+    expect(screen.getAllByText(/known only after publishing, 7 days later, and the model\s+does not use them/)).toHaveLength(2);
+
     await user.selectOptions(screen.getByLabelText("Channel with test videos"), "UC_synthetic_owned_B");
     const other = within(await screen.findByRole("region", { name: "Test videos of Owned Channel B" }));
     expect(other.getAllByRole("row")).toHaveLength(3);
     expect(screen.getByText("Too few test videos to judge the model on this channel.")).toBeInTheDocument();
     expect(asked(fetchMock, "/videos").map((u) => u.searchParams.get("channel_id"))).toEqual(["UC_synthetic_owned_A", "UC_synthetic_owned_B"]);
+  });
+
+  it("explains the class and the confidence with the validation check", async () => {
+    predictionsApi();
+    renderAt("/c1/predictions");
+    const card = await screen.findByRole("region", { name: "How to read the class and the confidence" });
+    expect(card).toHaveTextContent("its chance is at least 43.2%");
+    expect(card).toHaveTextContent('the class was right for 67.2%; always saying "not above" is right for 61.7%');
+    expect(card).toHaveTextContent("not how likely it is to be right. On the validation videos the levels were right almost equally often.");
+    const rows = within(within(card).getByRole("table")).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent(/High.*At least 100 training videos.*39069%/);
+    expect(rows[3]).toHaveTextContent(/Low.*Fewer than 20 training videos, or outside its usual range.*17166%/);
+  });
+
+  it("does not call the levels equally right when they are not", async () => {
+    const [high, ...rest] = predictions.confidence_check;
+    predictionsApi({ predictions: { body: { ...predictions, confidence_check: [{ ...high, correct: 380 }, ...rest] } } });
+    renderAt("/c1/predictions");
+    expect(await screen.findByRole("region", { name: "How to read the class and the confidence" })).not.toHaveTextContent("almost equally often");
+  });
+
+  it("lists the top opportunities inside and outside usual practice, per channel", async () => {
+    const user = userEvent.setup();
+    const fetchMock = predictionsApi();
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Top opportunities" }));
+    const inside = within(await card.findByRole("region", { name: "Opportunities inside usual practice" })).getAllByRole("row");
+    expect(inside).toHaveLength(3);
+    expect(inside[1]).toHaveTextContent(/22 min 30 sMonday19:00–19:59News & Politics77%.*High/);
+    expect(inside[1]).toHaveTextContent("A length of 22 min 30 s raised the estimate.");
+    const outside = within(card.getByRole("region", { name: "Opportunities outside usual practice" })).getAllByRole("row");
+    expect(outside[1]).toHaveTextContent(/89%.*Low.*This channel has no past videos published at this hour\./);
+    expect(card.getByText("Outside usual practice")).toBeInTheDocument();
+    expect(card.getByText(/Best of 840 made-up videos/)).toHaveTextContent(/not proof/);
+
+    await user.selectOptions(card.getByLabelText("Channel for opportunities"), "UC_synthetic_owned_C");
+    await waitFor(() => expect(asked(fetchMock, "/opportunities").map((u) => u.searchParams.get("channel_id")))
+      .toEqual(["UC_synthetic_owned_A", "UC_synthetic_owned_C"]));
+  });
+
+  it("says so when a channel has no opportunity inside its usual practice, and shows its errors", async () => {
+    predictionsApi({ "predictions/opportunities": { body: { ...best, inside: [] } } });
+    const { unmount } = renderAt("/c1/predictions");
+    expect(await screen.findByText("No opportunity inside usual practice")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Opportunities outside usual practice" })).toBeInTheDocument();
+    unmount();
+    predictionsApi({ "predictions/opportunities": { status: 503, body: { error: { code: "storage_unavailable", message: "Broken." } } } });
+    renderAt("/c1/predictions");
+    expect(await screen.findByText(/Opportunities could not be loaded/)).toBeInTheDocument();
+  });
+
+  it("shows the median indicators per channel as descriptive numbers", async () => {
+    predictionsApi();
+    renderAt("/c1/predictions");
+    const card = await screen.findByRole("region", { name: "Normalized indicators per channel" });
+    const rows = within(within(card).getByRole("table")).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("Owned Channel A3,9680.00105744.9—");
+    expect(rows[2]).toHaveTextContent("Owned Channel B120.001012.04.90.81");
+    expect(card).toHaveTextContent("Descriptive only:");
   });
 
   it("estimates a planned video from the channel's typical values and the user's changes", async () => {
@@ -279,6 +360,7 @@ describe("Component 1 Predictions", () => {
 
     await user.click(card.getByRole("button", { name: "Estimate" }));
     expect(await card.findByText("72%")).toBeInTheDocument();
+    expect(card.getByText("Predicted above").parentElement).toHaveTextContent(/Predicted above Confidence: .*Low/);
     expect(Object.fromEntries(asked(fetchMock, "/plan")[0].searchParams)).toEqual({
       channel_id: "UC_synthetic_owned_A", duration_seconds: "125", category_id: "25", publish_weekday: "0", publish_hour: "18" });
     expect(card.getByText(/of the 66 test videos with an estimate of 60% to 80%, 36 \(55%\) really were above/)).toBeInTheDocument();

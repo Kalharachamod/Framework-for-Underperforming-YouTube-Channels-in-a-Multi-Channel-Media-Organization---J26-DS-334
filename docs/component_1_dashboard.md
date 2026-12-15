@@ -9,7 +9,7 @@ XGBoost, `similarity_weighted`) and needs no database.
 |---|---|---|
 | Data Collection | `/c1/collection` | Last nightly run (start, end, status), next run "02:00 Asia/Colombo (planned)", Derana channels and videos tracked, snapshots per collection day |
 | Channel Portfolio | `/c1/portfolio` | Per Derana channel: latest subscribers, total views, video count, views per subscriber, change since the previous snapshot, 60-day trend line |
-| Predictions | `/c1/predictions` | Final test results, test videos with their reasons, SHAP importance, and "Plan a video". Exported files, see below |
+| Predictions | `/c1/predictions` | Final test results, test videos with class, confidence, reasons and normalized indicators, SHAP importance, top opportunities, and "Plan a video". Exported files, see below |
 | Model & Methodology | `/c1/methodology` | Static description of the method and the project timeline, with a link to Predictions |
 
 Every number on the first two pages carries "As of <time> Asia/Colombo · YouTube Data API v3 · collected
@@ -72,6 +72,49 @@ would change the checksums.
   features' bars in the SHAP figures.
 - The freeze holds no video titles, so a video is shown by its publish time, with a
   link to YouTube.
+
+### Class and confidence
+
+- **Predicted class:** "predicted above" if the chance is at least 0.432, the threshold
+  with the highest F1 on the validation period (`classification_metrics.csv`). The page
+  shows its test accuracy next to that of always saying "not above".
+- **Confidence:** High, Medium or Low by the channel's number of training videos and
+  whether the video is inside its usual range. The rule, its check on the validation
+  period and its limits are in `component_1_model_data.md`, "Confidence level". The level
+  says how much evidence there is, not how likely the prediction is to be right; the page
+  says so and shows the validation accuracy per level.
+- The track record line and table stay on the test videos and are labelled so.
+
+### Top opportunities
+
+The export scores a fixed grid for each offered channel with its saved model: lengths
+45 s, 3 min, 10 min, 22 min 30 s and 45 min (one per band), every hour and weekday, the
+channel's own categories, its typical gap, and its state at the freeze cutoff. That is
+840 plans per category.
+
+- Listed are plans predicted above baseline, one row per length, hour and category with
+  its best weekday: up to 10 inside the channel's usual range and up to 5 marked as
+  outside it. Plans outside are always Low confidence.
+- Reasons name the three strongest choices among length, hour, weekday and category.
+- A list can be short: Ada Derana Education has 3 plans inside its usual range, Ada
+  Derana News Channel 8 and Pulse.lk none.
+- The lists repeat themselves, because the models mostly prefer longer videos and evening
+  hours, and several hours can get the same chance. The chance also varies within a
+  length band, so the exact length is shown.
+- "Topic" means only the YouTube category: no title or subject is a model input. These
+  are patterns in past videos, not causes.
+
+### Normalized indicators
+
+Views per subscriber, views per day, likes and comments per 1,000 views, at the same 7-day
+snapshot as the result (views per day divides by the snapshot's exact age). Per test video,
+and as medians per channel over all 6,070 videos with a 7-day snapshot (13 channels).
+
+- **Descriptive only:** they are known only after publication and are not model inputs.
+- A missing count is a dash, never 0: Ada Derana News Channel | English has no comment
+  counts. Likes and comments per 1,000 views of a video without views are a dash too.
+- YouTube rounds subscriber counts, rates of videos with few views are unstable, and five
+  channels have fewer than 20 videos here.
 
 ### Plan a video
 
@@ -168,8 +211,8 @@ browser ──VITE_API_URL──▶ FastAPI /api/v1/component-1/{collection,chan
 ```
 
 `GET /api/v1/component-1/predictions`: summary, class threshold and its test metrics,
-accuracy by confidence level on the validation period, median indicators per channel, importance, track record, channels,
-and the options of "Plan a video" (`plan.available`, `plan.message`).
+accuracy by confidence level on the validation period, median indicators per channel,
+importance, track record, channels, and the options of "Plan a video" (`plan.available`, `plan.message`).
 
 `GET /api/v1/component-1/predictions/videos?channel_id=UC…`: the channel's test
 videos, newest first.
@@ -286,7 +329,7 @@ State on 2026-10-21: 000–004 applied in Supabase on 20 Oct 2026, cohort
   only. `006_verify_dashboard_reader.sql` listed exactly the three views as
   selectable and nothing writable. The container was removed.
 
-## Validation of the Predictions page (2026-12-14)
+## Validation of the Predictions page (2026-12-14, extended 2026-12-15)
 
 - `test_c1_export_dashboard.py`: the export on a synthetic run (saved scores, reasons,
   the cap, the offered channels, identical second export) and the committed files

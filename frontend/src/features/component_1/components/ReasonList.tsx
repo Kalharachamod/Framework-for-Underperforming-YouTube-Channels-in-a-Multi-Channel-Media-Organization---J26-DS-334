@@ -1,5 +1,13 @@
 import type { Reason } from "../api";
 
+export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** "18:00–18:59" */
+export function hourText(hour: number): string {
+  const h = String(hour).padStart(2, "0");
+  return `${h}:00–${h}:59`;
+}
+
 /** "18 min 52 s", the same form as in the API's reasons. */
 export function lengthText(seconds: number): string {
   const minutes = Math.floor(seconds / 60);

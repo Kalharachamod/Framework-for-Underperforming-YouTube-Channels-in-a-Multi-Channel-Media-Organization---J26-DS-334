@@ -4,10 +4,10 @@ import { Badge, Card, Select } from "../../../components/common/ui";
 import { useApi } from "../../../hooks/useApi";
 import { int, pct } from "../../../utils/format";
 import { getPlan, type PlanChannel, type PlanOptions, type PlanQuery, type PlanResponse } from "../api";
-import { ReasonList } from "./ReasonList";
+import { DAYS, hourText, ReasonList } from "./ReasonList";
+import { ClassBadge, ConfidenceBadge } from "./Verdict";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${String(h).padStart(2, "0")}:00–${String(h).padStart(2, "0")}:59` }));
+const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourText(h) }));
 const MAX_SECONDS = 43_200;
 const MAX_GAP_DAYS = 365;
 
@@ -32,6 +32,7 @@ function Estimate({ plan }: { plan: PlanResponse }) {
     <div className="c1-estimate" role="status">
       <p><strong className="c1-estimate__value">{pct(plan.probability)}</strong> estimated chance of more
         than {int(plan.views_to_beat)} views after 7 days, the channel's usual level.</p>
+      <p><ClassBadge above={plan.predicted_above} /> Confidence: <ConfidenceBadge level={plan.confidence} /></p>
       {record.videos > 0 && (
         <p className="muted">Track record: of the {int(record.videos)} test videos with an estimate of {pct(record.low)} to {pct(record.high)},{" "}
           {int(record.above_baseline)} ({pct(record.above_baseline / record.videos)}) really were above their channel's baseline.</p>
