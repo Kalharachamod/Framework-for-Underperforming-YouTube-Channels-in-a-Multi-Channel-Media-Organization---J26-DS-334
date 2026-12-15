@@ -11,7 +11,8 @@ The test scores are those saved by run 4 (test_predictions.csv); nothing is scor
 again and nothing is chosen on the test period. The baseline always predicts "not
 above baseline", the majority class; its precision is undefined.
 
-Writes run4_final/classification_metrics.csv (git-ignored).
+Writes run4_final/classification_metrics.csv and run4_final/validation_scores.csv (git-ignored).
+The second holds the validation scores, so confidence.py and top_quartile.py need no refit.
 
 Usage (packages: research/component_1/requirements-modeling.txt; under a minute):
     .venv/Scripts/python.exe -I -B research/component_1/modeling/classification.py
@@ -70,6 +71,7 @@ def main() -> int:
     test = pd.read_csv(folder / final.RUN_NAME / "test_predictions.csv").query("algorithm == @MAIN")
     out = metrics(validation, test)
     out.to_csv(folder / final.RUN_NAME / "classification_metrics.csv", index=False)
+    validation.to_csv(folder / final.RUN_NAME / "validation_scores.csv", index=False)
     print(evaluate.markdown(out))
     return 0
 

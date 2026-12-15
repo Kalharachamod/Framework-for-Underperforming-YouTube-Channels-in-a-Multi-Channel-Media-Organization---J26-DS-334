@@ -30,6 +30,7 @@ ARTIFACTS = Path(__file__).with_name("artifacts")
 PLAN_UNAVAILABLE = "Plan a video is unavailable: install research/component_1/requirements-modeling.txt on the server."
 TOP_RESULT, TOP_PLAN = 3, 5
 MIN_VIDEOS_AT_HOUR = 5
+MIN_MEDIUM, MIN_HIGH = 20, 100  # training videos of the channel, see confidence()
 
 CATEGORIES = {"17": "Sports", "19": "Travel & Events", "22": "People & Blogs", "24": "Entertainment",
               "25": "News & Politics", "27": "Education"}
@@ -245,17 +246,35 @@ def plan_row(columns: Sequence[str], channel: Mapping[str, Any], duration_second
     return row
 
 
-def warnings(channel: Mapping[str, Any], duration_seconds: int, publish_hour: int, gap: float) -> list[str]:
-    """Where the plan differs from most of the channel's training videos."""
-    out = []
+def outside_usual(channel: Mapping[str, Any], duration_seconds: float, publish_hour: int, gap: float) -> list[str]:
+    """The choices outside what the channel's training videos usually look like; empty means inside its usual range.
+    An unknown length is outside. An unknown gap (the channel's first video) is not counted."""
     low, high = channel["usual_length"]
-    if not low <= duration_seconds <= high:
+    checks = {"length": not low <= duration_seconds <= high,
+              "hour": channel["videos_per_hour"][int(publish_hour)] < MIN_VIDEOS_AT_HOUR,
+              "gap": gap > channel["longest_usual_gap_days"]}
+    return [name for name, outside in checks.items() if outside]
+
+
+def confidence(training_videos: int, inside: bool) -> str:
+    """How much evidence is behind an estimate, not how likely it is to be right. Rule and its check on the
+    validation period: docs/component_1_model_data.md, "Confidence level"."""
+    if training_videos < MIN_MEDIUM or not inside:
+        return "Low"
+    return "High" if training_videos >= MIN_HIGH else "Medium"
+
+
+def warnings(channel: Mapping[str, Any], duration_seconds: int, publish_hour: int, gap: float) -> list[str]:
+    """Where the plan differs from most of the channel's training videos, in words."""
+    out, outside = [], outside_usual(channel, duration_seconds, publish_hour, gap)
+    low, high = channel["usual_length"]
+    if "length" in outside:
         out.append(f"Most of this channel's past videos are {length_text(low)} to {length_text(high)} long. "
                    "The estimate is less reliable outside that range.")
     n = channel["videos_per_hour"][publish_hour]
-    if n < MIN_VIDEOS_AT_HOUR:
+    if "hour" in outside:
         out.append(f"Only {n} of this channel's {channel['training_videos']:,} past videos {'was' if n == 1 else 'were'} published at this hour."
                    if n else "This channel has no past videos published at this hour.")
-    if gap > channel["longest_usual_gap_days"]:
+    if "gap" in outside:
         out.append(f"This channel rarely waits longer than {gap_text(channel['longest_usual_gap_days'])} between uploads.")
     return out

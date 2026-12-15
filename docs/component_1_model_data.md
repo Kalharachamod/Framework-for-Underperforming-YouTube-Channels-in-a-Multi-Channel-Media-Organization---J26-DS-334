@@ -484,6 +484,82 @@ The table, with the validation F1 and the share of positive predictions, is in
 only) checks the metrics by hand, that the threshold ignores the test rows, and that
 the validation scores need nothing observed from the test start on.
 
+### Confidence level (`modeling/confidence.py`)
+
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/confidence.py   # after classification.py; under a minute
+```
+
+Every prediction on the dashboard gets a level that says **how much evidence is behind
+it**, not how likely it is to be right.
+
+| Training videos of the channel | Inside its usual range | Outside its usual range |
+|---|---|---|
+| 100 or more | High | Low |
+| 20 to 99 | Medium | Low |
+| fewer than 20 | Low | Low |
+
+Inside the usual range means all three, measured on the channel's training videos: the
+length is between their 5th and 95th percentile, at least 5 of them were published at
+that hour, and the time since the previous upload is at most their 95th percentile.
+Weekday and category are not checked. The code is `confidence()` and `outside_usual()`
+in `backend/services/component_1/predictions.py`.
+
+**The rule was set on 15 December 2026, after the test results were known.** It was
+chosen with validation scores and reasoning only, and its check below uses only the
+validation period, but it is not blind to the test.
+
+**Class accuracy by level, validation period only** (641 videos, 15 to 21 Nov 2026, at the
+threshold 0.432; training videos counted before 7 Nov 2026):
+
+| Level | Videos | Class right | Accuracy | Always guessing the commoner result |
+|---|---|---|---|---|
+| High | 390 | 271 | 69.5% | 66.4% |
+| Medium | 80 | 53 | 66.2% | 52.5% |
+| Low | 171 | 113 | 66.1% | 53.2% |
+
+- **The levels hardly differ in accuracy.** High is about 3 points above Medium and Low,
+  and Medium and Low are equal. High videos are also easier to guess: 66.4% of them are
+  not above baseline. Against that guess the model gains 3 points for High and about 13
+  for Medium and Low. So the level must be read as the amount of evidence, never as the
+  chance of being right.
+- Only Ada Derana and TV Derana had 100 training videos at that time, so every High
+  video is theirs.
+- The threshold was chosen on the same videos, so these accuracies are slightly
+  optimistic. The level is not checked on the test period.
+
+**Calibration, validation period.** Final settings, the same 641 videos, ROC-AUC 0.723:
+
+| Predicted chance | Videos | Mean predicted | Really above baseline | Difference |
+|---|---|---|---|---|
+| 0% to 20% | 78 | 15.6% | 20.5% | -4.9 points |
+| 20% to 40% | 236 | 29.9% | 26.3% | +3.6 points |
+| 40% to 60% | 178 | 49.7% | 43.8% | +5.9 points |
+| 60% to 80% | 70 | 69.5% | 61.4% | +8.1 points |
+| 80% to 100% | 79 | 90.8% | 77.2% | +13.6 points |
+
+High chances are too high, by 14 points in the top range. The probabilities are not
+corrected for this, and the level does not include it. The dashboard's track record
+shows the same comparison on the test videos and is labelled as test results.
+
+The validation scores are those that `classification.py` makes: the validation models
+refitted with the final settings on videos published before 7 Nov 2026. It now saves them
+as `run4_final/validation_scores.csv`; the refit gave the same threshold (0.432139) and
+the same metrics file as before. The final models are unchanged. `test_c1_confidence.py`
+(synthetic data only) checks the rule, its edges and both tables.
+
+### Secondary outcome: top quartile at 7 days (`modeling/top_quartile.py`)
+
+This is a **secondary** outcome, added on 15 December 2026 after the final run. A video is
+in the top quartile if its 7-day views are above the 75th percentile of its channel's
+earlier videos (`top_quartile` in the label table). There is no model for it: the check
+asks how well the existing `similarity_weighted` score, trained for "above baseline",
+also ranks top-quartile videos.
+
+Fixed before it was computed: overall ROC-AUC and mean per-channel ROC-AUC (channels with
+at least 10 videos and both classes), on the validation scores above and once on the
+saved run 4 test scores. Nothing is trained, tuned or scored again.
+
 ### SHAP explanations (`modeling/explain.py`)
 
 ```powershell
