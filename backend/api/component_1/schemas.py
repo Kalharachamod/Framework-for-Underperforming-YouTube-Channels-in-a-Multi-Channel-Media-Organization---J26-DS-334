@@ -129,6 +129,42 @@ class TrackRecord(_Strict):
     above_baseline: int
 
 
+class Classification(_Strict):
+    """The class "above baseline" is given from the threshold on (chosen on the validation period); test metrics."""
+    threshold: float
+    accuracy: float
+    balanced_accuracy: float
+    precision: float
+    recall: float
+    f1: float
+    majority_accuracy: float
+
+
+Level = Literal["High", "Medium", "Low"]
+
+
+class LevelCheck(_Strict):
+    """Validation videos of a confidence level, and how many of them got the right class."""
+    level: Level
+    videos: int
+    correct: int
+
+
+class Indicators(_Strict):
+    """At the 7-day snapshot. Known only after publication; not model inputs."""
+    views_per_subscriber: float | None
+    views_per_day: float | None
+    likes_per_1000_views: float | None
+    comments_per_1000_views: float | None
+
+
+class ChannelIndicators(Indicators):
+    """Medians over the channel's videos with a 7-day snapshot."""
+    channel_id: str
+    channel_name: str
+    videos: int
+
+
 class TestedChannel(_Strict):
     __test__ = False  # not a pytest class
 
@@ -176,6 +212,9 @@ class PredictionsResponse(_Strict):
     freeze_id: str
     data_up_to: date
     summary: ResultSummary
+    classification: Classification
+    confidence_check: list[LevelCheck]
+    indicators: list[ChannelIndicators]
     importance: list[Importance]
     track_record: list[TrackRecord]
     channels: list[TestedChannel]
@@ -194,9 +233,12 @@ class PredictedVideo(_Strict):
     published_at: datetime
     duration_seconds: int | None
     probability: float
+    predicted_above: bool
+    confidence: Level
     above_baseline: bool
     views_7_days: int
     usual_views_7_days: int
+    indicators: Indicators
     reasons: list[Reason]
 
 

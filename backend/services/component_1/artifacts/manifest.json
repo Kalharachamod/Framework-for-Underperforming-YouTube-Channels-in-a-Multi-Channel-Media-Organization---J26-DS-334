@@ -3,8 +3,9 @@
   "run": "run4_final, xgboost, similarity_weighted",
   "run_git_commit": "925d52435030313d92277fb14b5166142247762b",
   "files": {
-    "predictions.json": "39076b21b242313df9901bff0247634721ee8751bd1081e9b1b707916bcead9c",
+    "predictions.json": "a53420293e3e806bd8ac1afec816bfddae417d004557064f332a60415eb786e1",
     "plan.json": "bb507c318f4a0e4874501f3789d5c1567253f7ba06dfb1ee5fae6fa6134b42cd",
+    "opportunities.json": "89fa449b6c7583364488daa1e0b3b319c77ea13f3cf31382a73875759e80cbc8",
     "models/UCCK3OZi788Ok44K97WAhLKQ.json": "3ed69d569db41aee749869a2bf5f6b273b2d6486e62d56b2071667ade48801f1",
     "models/UCRDDfbYPHX_GUJ4lcQYTc8A.json": "906fec206847976d2b81e54dba47e2ad94b686a9c4a9df1ada47a8fd45db7017",
     "models/UC11bd3xGXwzf_naIePO1n4g.json": "cebd6ee8ffd44e7fae2ca395335230091e50db0cbc636a7f780d76715f982013",

@@ -35,8 +35,9 @@ backend/services/component_1/artifacts/ (committed) ── PredictionStore ─�
 
 | File in `artifacts/` | Content |
 |---|---|
-| `predictions.json` | summary metrics and intervals, SHAP importance, track record of the probabilities, and the 634 test videos with probability, result, views and top 3 reasons |
+| `predictions.json` | summary metrics and intervals, SHAP importance, track record of the probabilities, class threshold with its test metrics, median indicators per channel, and the 634 test videos with probability, class, confidence, result, views, indicators and top 3 reasons |
 | `plan.json` | per offered channel: its state at the freeze cutoff and what its training videos look like |
+| `opportunities.json` | per offered channel: the best of a fixed grid of planned videos |
 | `models/<channel_id>.json` | the 8 saved `similarity_weighted` XGBoost models |
 | `manifest.json` | freeze id, run and SHA-256 checksums; the backend refuses files that do not match |
 
@@ -48,6 +49,8 @@ scores.
 and final run:
 
 ```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/classification.py     # threshold and validation scores
+.venv\Scripts\python.exe -I -B research/component_1/modeling/confidence.py         # accuracy by confidence level
 .venv\Scripts\python.exe -I -B research/component_1/modeling/export_dashboard.py   # under a minute
 ```
 

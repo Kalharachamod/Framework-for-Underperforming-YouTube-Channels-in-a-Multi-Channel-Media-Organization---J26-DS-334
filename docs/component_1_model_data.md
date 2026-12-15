@@ -560,6 +560,71 @@ Fixed before it was computed: overall ROC-AUC and mean per-channel ROC-AUC (chan
 at least 10 videos and both classes), on the validation scores above and once on the
 saved run 4 test scores. Nothing is trained, tuned or scored again.
 
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/top_quartile.py   # once; refuses if its result exists
+```
+
+| Period | Videos | Top quartile | ROC-AUC | Mean per-channel ROC-AUC |
+|---|---|---|---|---|
+| Validation, 15 to 21 Nov 2026 | 641 | 123 (19.2%) | 0.756 | 0.701 (7 channels) |
+| Test, 30 Nov to 5 Dec 2026 | 634 | 124 (19.6%) | 0.750 | 0.736 (6 channels) |
+
+- The score ranks top-quartile videos about as well on the test period as on the
+  validation period, although it was not trained for them.
+- The other strategies were not checked, so this does not show that
+  `similarity_weighted` is better than a baseline at this. There are no intervals.
+- The outcome was added after the main test results were known, and run 1 had already
+  seen the test period. It supports the main result and does not replace it.
+- `test_c1_top_quartile.py` (synthetic data only) checks both measures by hand.
+
+### Proposal criteria and what was found
+
+The proposal measures success by accuracy, precision, recall, F1 and ROC-AUC against
+both baselines, read here as `channel_only` and `traditional_pooled`. Final XGBoost
+models, 634 test videos, classes at each strategy's validation threshold:
+
+| Criterion | `similarity_weighted` | `channel_only` | `traditional_pooled` | Better than both? |
+|---|---|---|---|---|
+| Accuracy | 0.672 | 0.620 | 0.661 | Yes |
+| Precision | 0.585 | 0.503 | 0.569 | Yes |
+| Recall | 0.498 | 0.741 | 0.473 | No: below `channel_only` |
+| F1 | 0.538 | 0.599 | 0.517 | No: below `channel_only` |
+| ROC-AUC, all test videos | 0.705 | 0.706 | 0.703 | No: practically equal |
+| ROC-AUC, mean per channel (primary) | 0.702 | 0.660 | 0.650 | Higher, but both 95% intervals include 0 |
+
+- **The proposal's criteria are not met as a whole.** `similarity_weighted` is ahead of
+  both baselines on accuracy and precision, behind `channel_only` on recall and F1, and
+  equal on overall ROC-AUC. On the primary metric it is highest, but the test does not
+  show a real difference: +0.042 (-0.031 to 0.119) against `channel_only` and +0.052
+  (-0.029 to 0.141) against `traditional_pooled`.
+- The first four rows depend on the threshold and have no intervals, so small
+  differences in them, such as 0.011 in accuracy, must not be read as a win.
+- Accuracy is 0.672 against 0.617 for always predicting "not above baseline". F1 is
+  below the 0.554 of always predicting "above baseline".
+- The mean per-channel ROC-AUC was not in the proposal's list. It was made primary
+  before the final run, because the research question is channel-specific.
+- The clearest gain is for a channel without history (cold start): 0.586 against 0.500
+  for `channel_only` (+0.086, 0.005 to 0.163). Against `traditional_pooled` it is not
+  clear (+0.013, -0.068 to 0.095).
+
+**Why rolling time-based folds instead of stratified k-fold.** Stratified k-fold
+shuffles the videos and keeps the class share equal in every fold. That does not fit
+this data:
+
+- **It would train on the future.** A shuffled fold trains on videos published after the
+  ones it scores. In use, the model only ever predicts videos that come later.
+- **The videos are linked through time.** A video's inputs and its label both use the
+  channel's earlier videos (the baseline), so neighbours in time share information. With
+  shuffling, that information would leak between training and scoring and the scores
+  would look too good.
+- **Labels need time to close.** A 7-day label is known only 8 days after publication.
+  The rolling folds leave that gap before each fold; shuffled folds cannot.
+
+Each of the three folds trains only on earlier videos (see Periods). The price: there are
+only three folds, the first has little training data (365 videos against 1,771 in the third), and the class share is
+not held equal. It is 45.6%, 41.2% and 40.6% in folds 1 to 3. ROC-AUC, used for tuning and as the primary
+metric, does not depend on the class share; accuracy, precision and F1 do.
+
 ### SHAP explanations (`modeling/explain.py`)
 
 ```powershell

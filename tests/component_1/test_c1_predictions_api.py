@@ -29,13 +29,19 @@ CHANNEL = {"channel_id": A, "channel_name": "Owned Channel A", "model": f"models
            "categories": [{"category_id": "25", "name": "News & Politics", "videos": 60}]}
 REASON = {"reason": "length", "kind": "choice", "push": 0.5, "text": "A length of 2 min 0 s raised the estimate."}
 VIDEO = {"video_id": "synthetic01", "channel_id": A, "published_at": "2026-12-01T10:00:00Z", "duration_seconds": 120,
-         "probability": 0.7, "above_baseline": True, "views_7_days": 2000, "usual_views_7_days": 999, "reasons": [REASON]}
+         "probability": 0.7, "predicted_above": True, "confidence": "Medium", "above_baseline": True, "views_7_days": 2000,
+         "usual_views_7_days": 999, "reasons": [REASON],
+         "indicators": {"views_per_subscriber": 0.02, "views_per_day": 285.7, "likes_per_1000_views": 12.5, "comments_per_1000_views": None}}
 RESULTS = {
     "freeze_id": "synthetic", "data_up_to": "2026-12-13",
     "summary": {"strategies": [{"strategy": "similarity_weighted", "test": 0.7, "cold_start": 0.6}],
                 "comparisons": [{"evaluation": "test", "against": "channel_only", "difference": 0.1, "low": -0.1, "high": 0.3}],
                 "test_period": {"first_day": "2026-11-30", "last_day": "2026-12-05", "videos": 2, "above_baseline": 1,
                                 "channels": 2, "channels_in_metric": 1}},
+    "classification": {"threshold": 0.43, "accuracy": 0.67, "balanced_accuracy": 0.64, "precision": 0.58, "recall": 0.5, "f1": 0.54,
+                       "majority_accuracy": 0.62},
+    "confidence_check": [{"level": level, "videos": 10, "correct": 7} for level in ("High", "Medium", "Low")],
+    "indicators": [{"channel_id": A, "channel_name": "Owned Channel A", "videos": 50, **VIDEO["indicators"]}],
     "importance": [{"reason": "length", "label": "Video length", "value": 0.6}],
     "track_record": [{"low": i / 5, "high": (i + 1) / 5, "videos": 10 * (i + 1), "above_baseline": i} for i in range(5)],
     "channels": [{"channel_id": c, "channel_name": f"Owned Channel {c[-1]}", "test_videos": 1, "above_baseline": 1, "roc_auc": None}
@@ -96,6 +102,7 @@ def test_overview_has_the_results_and_plan_options_but_no_videos_or_model_intern
     body = client.get(API).json()
     assert body["summary"] == RESULTS["summary"] and body["track_record"] == RESULTS["track_record"]
     assert "videos" not in body
+    assert all(body[name] == RESULTS[name] for name in ("classification", "confidence_check", "indicators"))
     channel = body["plan"]["channels"][0]
     assert channel["views_to_beat"] == 999 and channel["typical_gap_days"] == 0.25
     assert {"model", "baselines", "n_prior", "size_band"}.isdisjoint(channel)
@@ -106,6 +113,8 @@ def test_videos_of_one_channel_only(client):
     body = client.get(f"{API}/videos", params={"channel_id": A}).json()
     assert [v["video_id"] for v in body["videos"]] == ["synthetic01"]
     assert body["videos"][0]["reasons"] == [REASON]
+    assert (body["videos"][0]["predicted_above"], body["videos"][0]["confidence"]) == (True, "Medium")
+    assert body["videos"][0]["indicators"] == VIDEO["indicators"]
     missing = client.get(f"{API}/videos", params={"channel_id": "UCnobody"})
     assert missing.status_code == 404 and missing.json()["error"]["code"] == "not_found"
 

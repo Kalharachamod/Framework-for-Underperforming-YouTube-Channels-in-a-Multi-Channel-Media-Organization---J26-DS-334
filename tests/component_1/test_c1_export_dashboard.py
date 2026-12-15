@@ -25,8 +25,11 @@ runs = load("c1_final_tests", Path(__file__).with_name("test_c1_final.py"))
 page = export.page
 PLAN_FIELDS = {"channel_id", "channel_name", "model", "training_videos", "baselines", "n_prior", "size_band", "typical_gap_days",
                "longest_usual_gap_days", "typical_length", "usual_length", "typical_hour", "videos_per_hour", "categories"}
-VIDEO_FIELDS = {"video_id", "channel_id", "published_at", "duration_seconds", "probability", "above_baseline", "views_7_days",
-                "usual_views_7_days", "reasons"}
+VIDEO_FIELDS = {"video_id", "channel_id", "published_at", "duration_seconds", "probability", "predicted_above", "confidence",
+                "above_baseline", "views_7_days", "usual_views_7_days", "indicators", "reasons"}
+OPPORTUNITY_FIELDS = {"duration_seconds", "publish_weekday", "publish_hour", "category_id", "category", "probability",
+                      "confidence", "warnings", "reasons"}
+THRESHOLD = 0.4
 
 
 class WordingTests(unittest.TestCase):
@@ -67,6 +70,30 @@ class WordingTests(unittest.TestCase):
         self.assertEqual((page.CATEGORIES, page.DAYS), (explain.CATEGORIES, explain.DAYS))
 
 
+class IndicatorTests(unittest.TestCase):
+    def test_by_hand_at_the_seven_day_snapshot(self):
+        syn = runs.helpers.syn
+        published = syn.FIRST_NIGHT - pd.Timedelta(hours=12)
+        times = syn.nights(count=20)
+        obs = syn.frame(syn.video_rows("v1", "UCsyn", published, times, lambda age: 1000 * age, subscribers=2000)
+                        + syn.video_rows("v2", "UCsyn", published, times, lambda age: 0, subscribers=0)
+                        + syn.video_rows("late", "UCsyn", times[-1], times, lambda age: 5))
+        obs["like_count"], obs["comment_count"] = obs["view_count"] * 0.02, np.nan
+        got = export.indicators(obs, syn.CUTOFF)
+        self.assertEqual(set(got.index), {"v1", "v2"})  # "late" has no 7-day snapshot
+        # the snapshot nearest to 7 days is the earlier of those at 6.5 and 7.5 days
+        self.assertAlmostEqual(got.at["v1", "views_per_subscriber"], 3.25)
+        self.assertAlmostEqual(got.at["v1", "views_per_day"], 1000)
+        self.assertAlmostEqual(got.at["v1", "likes_per_1000_views"], 20)
+        self.assertEqual(export._values(got.loc["v1"])["comments_per_1000_views"], None)  # hidden comments are not 0
+        self.assertEqual(export._values(got.loc["v2"]), {"views_per_subscriber": None, "views_per_day": 0.0,
+                                                         "likes_per_1000_views": None, "comments_per_1000_views": None})
+
+    def test_indicators_are_not_model_inputs(self):
+        for name in export.INDICATORS:
+            self.assertFalse([c for c in export.tuning.BASE if name in c or "like" in c or "comment" in c], name)
+
+
 @unittest.skipUnless(runs.helpers.HAS_MODELS, "modeling packages are not installed")
 class ExportTests(unittest.TestCase):
     @classmethod
@@ -77,9 +104,14 @@ class ExportTests(unittest.TestCase):
         cls.addClassCleanup(cls.folder.cleanup)
         cls.run_dir = Path(cls.folder.name) / "run4_final"
         runs.final.write_results(runs.FinalRunTests.result, runs.MANIFEST, cls.run_dir, {})
+        pd.DataFrame({"strategy": ["similarity_weighted", "majority_class"], "threshold": [THRESHOLD, np.nan],
+                      **{m: 0.5 for m in ("accuracy", "balanced_accuracy", "precision", "recall", "f1")}}
+                     ).to_csv(cls.run_dir / "classification_metrics.csv", index=False)
+        pd.DataFrame({"level": ["High", "Medium", "Low"], "videos": [3, 2, 0], "correct": [2, 1, 0]}
+                     ).to_csv(cls.run_dir / "confidence_validation.csv", index=False)
         cls.names = {c: f"Channel {c}" for c in sorted(cls.obs["channel_id"].unique())} | {"UCnone": "Channel without videos"}
         cls.files = export.build(cls.run_dir, cls.obs, runs.CUTOFF, cls.names)
-        cls.results, cls.plan = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan"))
+        cls.results, cls.plan, cls.best = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan", "opportunities"))
         cls.rows = pd.read_csv(cls.run_dir / "test_predictions.csv").query(
             "algorithm == 'xgboost' and strategy == 'similarity_weighted'").set_index("video_id")
 
@@ -94,6 +126,65 @@ class ExportTests(unittest.TestCase):
             self.assertGreaterEqual(v["views_7_days"] - v["usual_views_7_days"], 0 if v["above_baseline"] else -1e12)
         days = [v["published_at"] for v in self.results["videos"]]
         self.assertEqual(days, sorted(days, reverse=True))
+
+    def test_class_from_the_saved_threshold_and_confidence_from_the_training_videos(self):
+        self.assertEqual(self.results["classification"]["threshold"], THRESHOLD)
+        self.assertEqual(self.results["confidence_check"][0], {"level": "High", "videos": 3, "correct": 2})
+        counts = runs.FinalRunTests.result["data"].train["channel_id"].value_counts()
+        plans = {c["channel_id"]: c for c in self.plan["channels"]}
+        local = lambda v: int(pd.Timestamp(v["published_at"]).tz_convert("+05:30").hour)
+        for v in self.results["videos"]:
+            self.assertEqual(v["predicted_above"], self.rows.at[v["video_id"], "score"] >= THRESHOLD)
+            n, usual = counts.get(v["channel_id"], 0), plans.get(v["channel_id"])
+            if usual is None or not usual["usual_length"][0] <= v["duration_seconds"] <= usual["usual_length"][1] \
+                    or usual["videos_per_hour"][local(v)] < 5:
+                self.assertEqual(v["confidence"], "Low")
+            else:  # inside, unless the gap is unusual
+                self.assertIn(v["confidence"], {"High" if n >= 100 else "Medium", "Low"})
+        self.assertGreater(len({v["confidence"] for v in self.results["videos"]}), 1)
+
+    def test_channel_medians_of_the_indicators(self):
+        measured = export.indicators(self.obs, runs.CUTOFF)
+        self.assertEqual(sum(c["videos"] for c in self.results["indicators"]), len(measured))
+        for c in self.results["indicators"]:
+            own = measured[measured["channel_id"] == c["channel_id"]]
+            self.assertAlmostEqual(c["views_per_day"], own["views_per_day"].median(), places=5)
+            self.assertIsNone(c["comments_per_1000_views"])  # the synthetic data has no comment counts
+        video = self.results["videos"][0]
+        self.assertAlmostEqual(video["indicators"]["views_per_day"], measured.at[video["video_id"], "views_per_day"], places=5)
+
+    def test_opportunities_are_the_best_predicted_above_plans_once_per_slot(self):
+        listed = 0
+        self.assertEqual([c["channel_id"] for c in self.best["channels"]], [c["channel_id"] for c in self.plan["channels"]])
+        for c, usual in zip(self.best["channels"], self.plan["channels"]):
+            self.assertEqual(c["plans_scored"], len(export.LENGTHS) * 24 * 7 * len(usual["categories"]))
+            self.assertLessEqual(len(c["inside"]), 10)
+            self.assertLessEqual(len(c["outside"]), 5)
+            for group, inside in (("inside", True), ("outside", False)):
+                rows = c[group]
+                chances = [r["probability"] for r in rows]
+                self.assertEqual(chances, sorted(chances, reverse=True))
+                slots = [(r["duration_seconds"], r["publish_hour"], r["category_id"]) for r in rows]
+                self.assertEqual(len(slots), len(set(slots)))
+                for r in rows:
+                    listed += 1
+                    self.assertEqual(set(r), OPPORTUNITY_FIELDS)
+                    self.assertGreaterEqual(r["probability"], THRESHOLD - 1e-4)
+                    self.assertEqual(r["warnings"] == [], inside)
+                    self.assertEqual(r["confidence"], page.confidence(usual["training_videos"], inside))
+                    self.assertTrue({x["reason"] for x in r["reasons"]} <= {"length", "hour", "weekday", "category"})
+        self.assertGreater(listed, 0)
+
+    def test_an_opportunity_is_the_best_weekday_of_its_slot(self):
+        c, usual = next((b, p) for b, p in zip(self.best["channels"], self.plan["channels"]) if b["inside"] + b["outside"])
+        row, columns = (c["inside"] + c["outside"])[0], self.plan["columns"]
+        out = Path(self.folder.name) / "one.json"
+        out.write_bytes(self.files[usual["model"]])
+        week = [page.plan_row(columns, usual, row["duration_seconds"], row["category_id"], d, row["publish_hour"], usual["typical_gap_days"])
+                for d in range(7)]
+        chances, _ = page.score(page.load_model(out), columns, [[r[n] for n in columns] for r in week])
+        self.assertAlmostEqual(row["probability"], max(chances), places=4)
+        self.assertEqual(row["publish_weekday"], int(np.argmax(chances)))
 
     def test_grouped_pushes_still_add_up_to_the_score(self):
         index = pd.read_csv(self.run_dir / "models/index.csv").query("strategy == 'similarity_weighted'")
@@ -166,7 +257,12 @@ class CommittedFilesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.files = {p.relative_to(page.ARTIFACTS).as_posix(): p.read_bytes() for p in page.ARTIFACTS.rglob("*.json")}
-        cls.results, cls.plan = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan"))
+        cls.results, cls.plan, cls.best = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan", "opportunities"))
+
+    def test_the_classes_give_the_documented_test_metrics(self):
+        videos, saved = self.results["videos"], self.results["classification"]
+        self.assertAlmostEqual(saved["threshold"], 0.432139, places=6)
+        self.assertAlmostEqual(sum(v["predicted_above"] == v["above_baseline"] for v in videos) / len(videos), saved["accuracy"], places=6)
 
     def test_checksums_match_and_nothing_else_is_there(self):
         files = json.loads(self.files["manifest.json"])["files"]
@@ -179,7 +275,12 @@ class CommittedFilesTests(unittest.TestCase):
             self.assertEqual(set(v), VIDEO_FIELDS)
         for c in self.plan["channels"]:
             self.assertEqual(set(c), PLAN_FIELDS)
-        self.assertEqual(set(self.results), {"freeze_id", "data_up_to", "summary", "importance", "track_record", "channels", "videos"})
+        self.assertEqual(set(self.results), {"freeze_id", "data_up_to", "summary", "classification", "confidence_check", "indicators",
+                                             "importance", "track_record", "channels", "videos"})
+        for c in self.best["channels"]:
+            for row in c["inside"] + c["outside"]:
+                self.assertEqual(set(row), OPPORTUNITY_FIELDS)
+        self.assertEqual(len(self.best["channels"]), 8)
         self.assertEqual(len(self.plan["channels"]), 8)
 
     def test_no_other_organisation_and_no_secrets(self):
