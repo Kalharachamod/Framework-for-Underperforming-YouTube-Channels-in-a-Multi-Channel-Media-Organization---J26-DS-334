@@ -98,6 +98,18 @@ def get_predicted_videos(store: Predictions, channel_id: ChannelId):
         return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
 
 
+@router.get("/predictions/opportunities", response_model=sc.OpportunitiesResponse, responses=PREDICTION_ERRORS,
+            summary="Best planned videos of one channel from a fixed grid")
+def get_opportunities(store: Predictions, channel_id: ChannelId):
+    """Scored in the export, so this does not need xgboost. Patterns in past videos, not proof of cause."""
+    try:
+        return store.opportunities(channel_id)
+    except UnknownChannel as exc:
+        return errors.error(404, "not_found", str(exc))
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
 @router.get("/predictions/plan", response_model=sc.PlanResponse, responses=PREDICTION_ERRORS,
             summary="Estimate for one planned video of a channel")
 def get_plan(store: Predictions, channel_id: ChannelId,

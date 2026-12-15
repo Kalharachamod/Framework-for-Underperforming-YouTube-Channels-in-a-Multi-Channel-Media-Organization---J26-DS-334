@@ -4,7 +4,7 @@ Reads only the files in artifacts/, written by
 research/component_1/modeling/export_dashboard.py and checked against the checksums
 in manifest.json. It uses no database, no environment variable and no network.
 
-The results need nothing but the standard library. "Plan a video" scores one
+The results and the opportunities need nothing but the standard library. "Plan a video" scores one
 made-up video with the channel's saved XGBoost model; xgboost is optional, and
 without it only that part is unavailable. SHAP values come from xgboost itself
 (pred_contribs), so the shap package is not needed.
@@ -189,6 +189,13 @@ class PredictionStore:
         return {"channel_id": channel_id, "videos": [{k: v for k, v in row.items() if k != "channel_id"}
                                                      for row in results["videos"] if row["channel_id"] == channel_id]}
 
+    def opportunities(self, channel_id: str) -> dict[str, Any]:
+        """The channel's best planned videos, scored in the export: inside and outside its usual range."""
+        channel = next((c for c in self._read()["opportunities.json"]["channels"] if c["channel_id"] == channel_id), None)
+        if channel is None:
+            raise UnknownChannel("no opportunities are offered for this channel")
+        return channel
+
     def plan(self, channel_id: str, duration_seconds: int, category_id: str, publish_weekday: int, publish_hour: int,
              days_since_previous_upload: float | None = None) -> dict[str, Any]:
         """The estimate for a planned video. Without a gap, the channel's typical one is used."""
@@ -203,11 +210,14 @@ class PredictionStore:
         row = plan_row(plan["columns"], channel, duration_seconds, category_id, publish_weekday, publish_hour, gap)
         probabilities, pushes = score(self._model(channel), plan["columns"], [[row[c] for c in plan["columns"]]])
         bands = data["predictions.json"]["track_record"]
+        notes = warnings(channel, duration_seconds, publish_hour, gap)
         return {"channel_id": channel_id, "probability": round(probabilities[0], 4),
+                "predicted_above": probabilities[0] >= data["predictions.json"]["classification"]["threshold"],
+                "confidence": confidence(channel["training_videos"], not notes),
                 "views_to_beat": views(channel["baselines"]["7"]), "days_since_previous_upload": gap,
                 "reasons": reasons(row, pushes[0], TOP_PLAN),
                 "track_record": next(b for b in reversed(bands) if probabilities[0] >= b["low"]),
-                "warnings": warnings(channel, duration_seconds, publish_hour, gap)}
+                "warnings": notes}
 
     def _model(self, channel: Mapping[str, Any]):
         with self._lock:
@@ -224,7 +234,7 @@ class PredictionStore:
                         if hashlib.sha256((self._folder / name).read_bytes()).hexdigest() != expected:
                             raise ValueError("a file does not match its checksum")
                     self._data = {name: json.loads((self._folder / name).read_bytes())
-                                  for name in ("predictions.json", "plan.json")}
+                                  for name in ("predictions.json", "plan.json", "opportunities.json")}
                 except (OSError, ValueError, KeyError) as exc:
                     logger.warning("Component 1 predictions could not be read: %s", type(exc).__name__)
                     raise PredictionsUnavailable("the exported predictions could not be read") from None

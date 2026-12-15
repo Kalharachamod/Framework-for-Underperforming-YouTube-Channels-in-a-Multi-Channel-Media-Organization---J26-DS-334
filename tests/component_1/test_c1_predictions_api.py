@@ -50,6 +50,11 @@ RESULTS = {
 }
 PLAN = {"columns": COLUMNS, "channels": [CHANNEL],
         "not_enough_history": [{"channel_id": B, "channel_name": "Owned Channel B", "training_videos": 3}]}
+SLOT = {"duration_seconds": 180, "publish_weekday": 0, "publish_hour": 18, "category_id": "25", "category": "News & Politics",
+        "probability": 0.8, "confidence": "Medium", "warnings": [], "reasons": [REASON]}
+BEST = {"lengths": [180], "channels": [{"channel_id": A, "channel_name": "Owned Channel A", "plans_scored": 168,
+                                        "days_since_previous_upload": 0.25, "inside": [SLOT],
+                                        "outside": [{**SLOT, "publish_hour": 3, "confidence": "Low", "warnings": ["Never at this hour."]}]}]}
 QUERY = {"channel_id": A, "duration_seconds": 120, "category_id": "25", "publish_weekday": 2, "publish_hour": 18}
 
 
@@ -79,9 +84,10 @@ def folder(tmp_path):
     (tmp_path / "models").mkdir()
     (tmp_path / "predictions.json").write_text(json.dumps(RESULTS), encoding="utf-8")
     (tmp_path / "plan.json").write_text(json.dumps(PLAN), encoding="utf-8")
+    (tmp_path / "opportunities.json").write_text(json.dumps(BEST), encoding="utf-8")
     model = tmp_path / CHANNEL["model"]
     tiny_model(model) if HAS_XGBOOST else model.write_text("{}")
-    names = ("predictions.json", "plan.json", CHANNEL["model"])
+    names = ("predictions.json", "plan.json", "opportunities.json", CHANNEL["model"])
     (tmp_path / "manifest.json").write_text(json.dumps(
         {"files": {n: hashlib.sha256((tmp_path / n).read_bytes()).hexdigest() for n in names}}), encoding="utf-8")
     return tmp_path
@@ -117,6 +123,24 @@ def test_videos_of_one_channel_only(client):
     assert body["videos"][0]["indicators"] == VIDEO["indicators"]
     missing = client.get(f"{API}/videos", params={"channel_id": "UCnobody"})
     assert missing.status_code == 404 and missing.json()["error"]["code"] == "not_found"
+
+
+def test_opportunities_of_one_channel(client):
+    body = client.get(f"{API}/opportunities", params={"channel_id": A}).json()
+    assert body == BEST["channels"][0]
+    missing = client.get(f"{API}/opportunities", params={"channel_id": B})
+    assert missing.status_code == 404 and missing.json()["error"]["code"] == "not_found"
+
+
+@needs_xgboost
+def test_plan_class_and_confidence(client, folder):
+    ask = lambda **changes: client.get(f"{API}/plan", params={**QUERY, **changes}).json()
+    usual, odd = ask(), ask(publish_hour=3, duration_seconds=31)
+    assert usual["confidence"] == "Medium" and usual["warnings"] == []  # 60 training videos, inside the usual range
+    assert odd["confidence"] == "Low" and odd["warnings"]
+    for body in (usual, odd, ask(duration_seconds=600)):
+        assert body["predicted_above"] is (body["probability"] >= 0.43)
+    assert {ask(duration_seconds=s)["predicted_above"] for s in (31, 600)} == {True, False}
 
 
 @needs_xgboost
@@ -179,6 +203,7 @@ def test_without_xgboost_only_the_plan_is_unavailable(client, monkeypatch):
     assert body["plan"]["available"] is False and message in body["plan"]["message"]
     assert body["summary"] == RESULTS["summary"]
     assert client.get(f"{API}/videos", params={"channel_id": A}).status_code == 200
+    assert client.get(f"{API}/opportunities", params={"channel_id": A}).status_code == 200
     res = client.get(f"{API}/plan", params=QUERY)
     assert res.status_code == 503 and message in res.json()["error"]["message"]
 
@@ -193,7 +218,7 @@ def test_missing_or_damaged_files_are_a_503_without_paths(folder, damage):
     else:
         (folder / "manifest.json").write_text("{", encoding="utf-8")
     client = client_for(page.PredictionStore(folder))
-    for path in ("", "/videos?channel_id=" + A, "/plan?" + "&".join(f"{k}={v}" for k, v in QUERY.items())):
+    for path in ("", "/videos?channel_id=" + A, "/opportunities?channel_id=" + A, "/plan?" + "&".join(f"{k}={v}" for k, v in QUERY.items())):
         res = client.get(API + path)
         assert res.status_code == 503 and res.json()["error"]["code"] == "storage_unavailable"
         assert str(folder) not in res.text and "predictions.json" not in res.text
@@ -210,6 +235,22 @@ def test_the_committed_files_are_served():
         assert sum(v["above_baseline"] for v in videos) == channel["above_baseline"]
         total += len(videos)
     assert total == body["summary"]["test_period"]["videos"]
+    for channel in body["plan"]["channels"]:
+        best = client.get(f"{API}/opportunities", params={"channel_id": channel["channel_id"]}).json()
+        assert all(not o["warnings"] for o in best["inside"]) and all(o["warnings"] and o["confidence"] == "Low" for o in best["outside"])
+
+
+@needs_xgboost
+def test_an_exported_opportunity_gives_the_same_answer_in_plan_a_video():
+    client = TestClient(create_app())
+    for c in client.get(API).json()["plan"]["channels"]:
+        best = client.get(f"{API}/opportunities", params={"channel_id": c["channel_id"]}).json()
+        for row in (best["inside"][:1] + best["outside"][:1]):
+            plan = client.get(f"{API}/plan", params={"channel_id": c["channel_id"], **{k: row[k] for k in (
+                "duration_seconds", "publish_weekday", "publish_hour", "category_id")}}).json()
+            assert plan["predicted_above"] is True
+            assert (plan["confidence"], plan["warnings"]) == (row["confidence"], row["warnings"])
+            assert plan["probability"] == pytest.approx(row["probability"], abs=2e-4)
 
 
 @needs_xgboost

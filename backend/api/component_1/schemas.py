@@ -247,9 +247,34 @@ class PredictedVideosResponse(_Strict):
     videos: list[PredictedVideo]
 
 
+class Opportunity(_Strict):
+    """One planned video at its best weekday. `warnings` says why it is outside the channel's usual range."""
+    duration_seconds: int
+    publish_weekday: int
+    publish_hour: int
+    category_id: str
+    category: str
+    probability: float
+    confidence: Level
+    warnings: list[str]
+    reasons: list[Reason]
+
+
+class OpportunitiesResponse(_Strict):
+    """Best first, all predicted above baseline; one row per length, hour and category."""
+    channel_id: str
+    channel_name: str
+    plans_scored: int
+    days_since_previous_upload: float
+    inside: list[Opportunity]
+    outside: list[Opportunity]
+
+
 class PlanResponse(_Strict):
     channel_id: str
     probability: float
+    predicted_above: bool
+    confidence: Level
     views_to_beat: int
     days_since_previous_upload: float
     reasons: list[Reason]

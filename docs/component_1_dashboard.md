@@ -167,15 +167,20 @@ browser ──VITE_API_URL──▶ FastAPI /api/v1/component-1/{collection,chan
                "trend": [{"day": "<date>", "subscribers": 0, "views": 0}]}]}
 ```
 
-`GET /api/v1/component-1/predictions`: summary, importance, track record, channels,
+`GET /api/v1/component-1/predictions`: summary, class threshold and its test metrics,
+accuracy by confidence level on the validation period, median indicators per channel, importance, track record, channels,
 and the options of "Plan a video" (`plan.available`, `plan.message`).
 
 `GET /api/v1/component-1/predictions/videos?channel_id=UC…`: the channel's test
 videos, newest first.
 
+`GET /api/v1/component-1/predictions/opportunities?channel_id=UC…`: the channel's best
+planned videos, `inside` (up to 10) and `outside` (up to 5) its usual range. 404 for a
+channel without an estimate. Scored in the export, so XGBoost is not needed.
+
 `GET /api/v1/component-1/predictions/plan?channel_id=UC…&duration_seconds=600&category_id=25&publish_weekday=0&publish_hour=18`
 (0 = Monday; optional `days_since_previous_upload`): probability, views to beat, top
-5 reasons, track record and warnings. 404 for a channel without an estimate, 422 for
+5 reasons, class, confidence, track record and warnings. 404 for a channel without an estimate, 422 for
 an invalid choice, 503 if the files cannot be read or XGBoost is missing.
 
 The next run time is computed from the planned 02:00 Asia/Colombo schedule
