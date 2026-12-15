@@ -36,9 +36,10 @@ const TIMELINE: { when: string; what: string; status: "done" | "in progress" | "
   { when: "14 Dec 2026", what: "Data freeze (cutoff 13 Dec 23:59)", status: "done" },
   { when: "14 Dec 2026", what: "3 strategies x 4 models, tuned on validation; final test run once", status: "done" },
   { when: "14 Dec 2026", what: "Cold-start test, SHAP explanations, manipulation resilience test", status: "done" },
+  { when: "14–15 Dec 2026", what: "Predictions page on the dashboard", status: "done" },
+  { when: "15 Dec 2026", what: "Top opportunities, confidence levels, predicted class, normalized indicators", status: "done" },
   { when: "15–19 Dec 2026", what: "Research paper", status: "in progress" },
   { when: "22 Dec 2026", what: "Holdout test on unseen channels", status: "planned" },
-  { when: "24–26 Dec 2026", what: "Predictions page on the dashboard", status: "planned" },
   { when: "Jan 2027", what: "Final report and presentation", status: "planned" },
 ];
 

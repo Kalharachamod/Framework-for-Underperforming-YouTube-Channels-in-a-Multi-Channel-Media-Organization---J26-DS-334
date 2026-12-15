@@ -200,14 +200,15 @@ describe("Component 1 Model & Methodology", () => {
       "14 Dec 2026Data freeze (cutoff 13 Dec 23:59)done",
       "14 Dec 20263 strategies x 4 models, tuned on validation; final test run oncedone",
       "14 Dec 2026Cold-start test, SHAP explanations, manipulation resilience testdone",
+      "14–15 Dec 2026Predictions page on the dashboarddone",
+      "15 Dec 2026Top opportunities, confidence levels, predicted class, normalized indicatorsdone",
       "15–19 Dec 2026Research paperin progress",
       "22 Dec 2026Holdout test on unseen channelsplanned",
-      "24–26 Dec 2026Predictions page on the dashboardplanned",
       "Jan 2027Final report and presentationplanned",
     ]);
-    expect(within(timeline).getAllByText("done")).toHaveLength(5);
+    expect(within(timeline).getAllByText("done")).toHaveLength(7);
     expect(within(timeline).getAllByText("in progress")).toHaveLength(1);
-    expect(within(timeline).getAllByText("planned")).toHaveLength(3);
+    expect(within(timeline).getAllByText("planned")).toHaveLength(2);
     expect(within(timeline).queryByText(/catalogue/i)).not.toBeInTheDocument();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/%/);
