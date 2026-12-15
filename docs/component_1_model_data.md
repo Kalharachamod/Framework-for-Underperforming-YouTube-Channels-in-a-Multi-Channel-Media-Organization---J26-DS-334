@@ -580,7 +580,8 @@ saved run 4 test scores. Nothing is trained, tuned or scored again.
 ### Proposal criteria and what was found
 
 The proposal measures success by accuracy, precision, recall, F1 and ROC-AUC against
-both baselines, read here as `channel_only` and `traditional_pooled`. Final XGBoost
+both baselines. Its Section 3.3 (Baseline / Benchmark) names them: channel-only learning
+(`channel_only`) and traditional pooled learning (`traditional_pooled`). Final XGBoost
 models, 634 test videos, classes at each strategy's validation threshold:
 
 | Criterion | `similarity_weighted` | `channel_only` | `traditional_pooled` | Better than both? |
