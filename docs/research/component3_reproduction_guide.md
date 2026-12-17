@@ -112,6 +112,38 @@ Check that the graph output reports `topic 10` and `has_topic` > 0. Without `--t
 - Results are write-once: re-running with identical inputs reproduces the same experiment ID.
 - Keep the machine awake during a full evaluation (Finding 1).
 
+## 12a. Trust experiments and forward tests (the paper's results)
+
+Always pass `--snapshot`. The paper uses `rs-20261210T171708Z`. Run the commands **one at a time**: the scenario experiments need about 1 GB of memory each and take hours. An interrupted run continues from `data/cache/component_3_scenarios/` when the same command is started again.
+
+```powershell
+$S = "rs-20261210T171708Z"
+.venv\Scripts\python.exe -m research.component_3.evaluation.significance --snapshot $S              # about 30 s
+.venv\Scripts\python.exe -m research.component_3.evaluation.significance --snapshot $S --filtered
+.venv\Scripts\python.exe -m research.component_3.evaluation.link_prediction --snapshot $S           # hours
+.venv\Scripts\python.exe -m research.component_3.evaluation.bot_injection --snapshot $S --targets 8 --bot-counts 5 20 100 --bot-shares --jobs 1
+.venv\Scripts\python.exe -m research.component_3.evaluation.forward_links --snapshot $S             # pre-registered
+.venv\Scripts\python.exe -m research.component_3.evaluation.variant_checks --snapshot $S --targets 8 --bot-counts 5 20 100 --bot-shares
+.venv\Scripts\python.exe -m research.component_3.evaluation.pair_growth --snapshot $S               # pre-registered
+```
+
+The two pre-registrations are [component3_preregistration.md](component3_preregistration.md) and [component3_preregistration_pair_growth.md](component3_preregistration_pair_growth.md). Results and their meaning are in [trust_experiments.md](../architecture/trust_experiments.md).
+
+**What to expect.** Every run is deterministic: fixed seeds and write-once storage. With the same snapshot, code and library versions, you get the same experiment id and the same tables. If a run already exists with different tables, saving it is refused. Each `run.json` records the git commit, whether there were uncommitted changes, and the Python and library versions (`provenance`; runs made before 2026-12-16 do not have it).
+
+## 12b. Paper tables
+
+```powershell
+.venv\Scripts\python.exe -m research.component_3.reproduce              # all paper tables from the stored runs
+.venv\Scripts\python.exe -m research.component_3.reproduce --commands   # the command behind each run
+```
+
+- The script loads the runs listed in `PAPER_RUNS` in `research/component_3/reproduce.py`, checks every table against its checksum in `run.json`, and writes `research/component_3/results/<snapshot>/tables.md` plus one CSV per table.
+- Copy numbers into the thesis or paper from `tables.md`, never by hand from a terminal.
+- When a run is redone, change its id in `PAPER_RUNS`.
+
+**Data access.** The raw comments are not published. They are personal data under the YouTube API terms and the project's ethics rules. A researcher outside the team can reproduce the method on a newly collected snapshot (sections 5–12a), but not the exact numbers.
+
 ## 13. Backend
 
 ```powershell
@@ -134,3 +166,5 @@ cd frontend; npx tsc -b; npx vitest run
 ```
 
 Tests use synthetic data and never call the YouTube API or production Supabase. One pilot preflight test requires at least 1 GB of free disk space.
+
+On GitHub, `.github/workflows/component3-tests.yml` runs the Component 3 Python tests and the dashboard type check, build and tests on every push and pull request that touches Component 3.
