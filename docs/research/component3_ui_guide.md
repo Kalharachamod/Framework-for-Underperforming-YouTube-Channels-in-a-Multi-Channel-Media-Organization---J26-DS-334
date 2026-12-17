@@ -43,7 +43,7 @@ Related documents:
 | Logo (top) | the system logo; click it to go back to the Welcome page |
 | **Results**: Overview, Audience Bridges, Explainability, Channel Explorer | the answers |
 | **Method**: Pipeline Graph, Graph Intelligence, Topic Intelligence, Neural Models | how the answers are produced |
-| **Validation**: Baselines & Evaluation | how the method is tested |
+| **Validation**: Baselines & Evaluation, Trust & Robustness | how the method is tested |
 | **Live system**: Live Results, Analyze Organization | the extensions: nightly updates and any organization |
 | **System**: System Status | health of the API and the data |
 
@@ -119,7 +119,7 @@ The menu groups follow the order of the presentation: **results → method → v
 - **Buttons:** "Open in bridge graph" and "Why this score?".
 
 **Say:**
-> "Here is the strongest bridge. Its score is the base score from three signals multiplied by the confidence from shared commenters."
+> "Here is the strongest bridge. Its score is the base score from two signals, diffusion and topic, multiplied by the confidence from shared commenters."
 
 ### Top bridges · Channels by audience · Score distribution · Research pipeline
 - **Top bridges:** the 7 highest-scoring pairs.
@@ -154,11 +154,11 @@ It **opens on the strongest bridge** automatically. You can pick any source and 
 |---|---|---|
 | Header | "Why this score?" | — |
 | Pair card | logos, the **score ring**, rank (for example #1 of 24), confidence, shared commenters | — |
-| **How the score is built** | a flow: Diffusion, Embedding and Topic (each w × normalised value) → **Base score** → × **Confidence** (evidence × topic coverage) → **Audience Bridge Score** | "This is the equation live: ⅓ diffusion + ⅓ embedding + ⅓ topic, times n/(n+3) × coverage." |
+| **How the score is built** | a flow: Diffusion and Topic (each w × normalised value; version 2.0 runs also show Embedding) → **Base score** → × **Confidence** (evidence × topic coverage) → **Audience Bridge Score** | "This is the equation live: half diffusion plus half topic, times n/(n+3) × coverage." |
 | What it means | generated sentences that describe the result | "These are generated from the stored values only, with no causal language." |
 | Ranking context | where this destination sits among the source's destinations (next higher and lower) | — |
 | Exact values | the contributions, raw PPR, raw embedding cosine, raw topic cosine, and the formula line | "Every score is rebuilt from these parts with zero error." |
-| Explanation reasons | for example strong structural connectivity, strong embedding similarity, high topic similarity, strong shared-commenter evidence, each with its rule | "Each reason has an explicit rule, for example the top 25% of destinations, or n ≥ 3." |
+| Explanation reasons | for example strong structural connectivity, high topic similarity, strong shared-commenter evidence, each with its rule | "Each reason has an explicit rule, for example the top 25% of destinations, or n ≥ 3." |
 | Aggregate evidence | shared commenters, Jaccard, directional overlap, coverage, active days, first and last shared comment, each with a state | "States separate a real zero from missing data. No commenter is ever identified." |
 | Uncertainty | the caveats recorded with the explanation | — |
 
@@ -188,7 +188,7 @@ It **opens on the strongest bridge** automatically. You can pick any source and 
 |---|---|
 | Header facts | pipeline steps, % with a stored run, number of stored runs; a progress bar (validated / stored / not run / failed) |
 | Run timeline | every stored run of the snapshot, in order |
-| **Pipeline graph** | cards for each stage: Research snapshot → Heterogeneous graph → Graph features → metapath2vec (primary) / HGT (alternative) / Personalized PageRank / Topic similarity → **Audience Bridge Score** → Explainability; Louvain and node2vec baselines → Evaluation. Each card shows its run ID and settings (for example α 0.85, dim 64, weights 0.333) |
+| **Pipeline graph** | cards for each stage: Research snapshot → Heterogeneous graph → Graph features → metapath2vec and HGT (compared with the score) / Personalized PageRank / Topic similarity → **Audience Bridge Score** → Explainability; Louvain and node2vec baselines → Evaluation. Each card shows its run ID and settings (for example α 0.85, dim 64, weights 0.333) |
 
 **Say:**
 > "This is the frozen method as a graph of stored runs. Every card is a real saved result with its ID and settings, so the whole pipeline can be traced and reproduced."
@@ -227,7 +227,7 @@ It **opens on the strongest bridge** automatically. You can pick any source and 
 | Element | What it shows |
 |---|---|
 | Header facts | HGT layers × heads, final validation ROC-AUC, metapath2vec walk count |
-| Model map | Graph → metapath2vec (primary) / HGT (alternative) → 64-dim embeddings → cosine → bridge score |
+| Model map | Graph → metapath2vec / HGT → 64-dim embeddings → cosine → compared with the bridge score |
 | **HGT neural network** | a drawing of the 14 input features by node type, 64 hidden units, 2 layers × 2 heads, the 64-dim channel embedding |
 | **metapath2vec neural network** | the metapath walks (with walk counts and shares), sliding window, skip-gram network with negative samples |
 | Training and validation loss | HGT loss per epoch |
@@ -236,7 +236,7 @@ It **opens on the strongest bridge** automatically. You can pick any source and 
 | HGT input features | the features of each node type |
 
 **Say:**
-> "metapath2vec is primary and HGT is the alternative. HGT learned the link task (ROC-AUC around 0.86), but its channel vectors collapsed: cosine 0.90–1.00 between every pair. metapath2vec separated the channels well, at 0.20–0.56. I report the HGT collapse as a negative result."
+> "I compare both embeddings with the score; neither is inside it now. HGT learned the link task (ROC-AUC around 0.86), but its channel vectors collapsed: cosine 0.90–1.00 between every pair. metapath2vec separated the channels well, at 0.20–0.56. I report the HGT collapse as a negative result."
 
 ---
 
@@ -262,6 +262,44 @@ It **opens on the strongest bridge** automatically. You can pick any source and 
 
 **If they ask "Is it just counting shared commenters?":**
 > "Mostly, on this sparse data: Spearman about 0.84 among pairs with evidence. But it chooses a different top bridge for 3–4 of 13 channels and explains why. I report that as a limitation."
+
+**Numbers on the current Derana snapshot** (`rs-20261210T171708Z`). The page shows the method 2.1 run, `eval-b8ca8d394075`; the figures quoted above are from the earlier thesis run with method 2.0.
+
+| Compared with the score | Thesis run (2.0) | Current snapshot (2.0) | Current snapshot (2.1) |
+|---|---|---|---|
+| PageRank (Spearman) | 0.81 | 0.83 | 0.82 |
+| Louvain | 0.33 | 0.34 | 0.34 |
+| node2vec | −0.29 | −0.20 | −0.25 |
+| Shared commenters, pairs with evidence | 0.84 | 0.89 | 0.91 |
+
+Method 2.1 picks the same top destination as the shared-commenter count for 13 of the 16 channels with evidence (12 under 2.0), and the same as PageRank for 15. The sparse-data test was not run on this snapshot.
+
+---
+
+## 10b. Trust & Robustness (`/trust`)
+
+Select the **Derana** snapshot first: the page opens on the newest snapshot.
+
+| Element | What it shows |
+|---|---|
+| Header facts | significant pairs, best rank a fake bridge reached, hidden-link score |
+| **Shared audience compared with chance** | the pair with the most shared commenters next to the strongest pair after the test; then shared (bar) against expected (line) for every significant pair |
+| **Fake-account test** | the rank of a fake bridge for each method and attack, with and without the filter; 1 = attack succeeded |
+| Manipulation filter | comments and commenters removed, and comments per rule |
+| **Hidden-link test** | how well each method finds a channel that was hidden from it |
+
+**Say:**
+> "Ada Derana and TV Derana share the most commenters, 751, but 941 are expected from their size alone, so the pair is not significant. Eleven of the 70 connected pairs are.
+>
+> My filter stops simple bots and the largest disguised attack. Twenty disguised accounts can still put a fake bridge in first place. That is a known limit. The significance test does not fix it: it corrects for channel size, not for fake accounts, and it stops only a single fake account."
+
+**If they ask "Is your score better than the baselines?":**
+> "It beats Jaccard, Louvain, topic similarity and metapath2vec at guessing a commenter's hidden channel: 0.671. Counting shared commenters is still slightly better, at 0.695. That test favours large channels. One fake account puts a fake bridge first under PageRank; under my score it reaches fifth or sixth place."
+
+**If they ask "Why did you remove metapath2vec?":**
+> "It lowered the hidden-link result from 0.671 to 0.527. The cost is that the score favours large channels more: 5 of 16 top bridges pass the significance test, against 9 before. I saw this on the same data, so I will confirm it on new data."
+
+Method and full results: [trust_experiments.md](../architecture/trust_experiments.md).
 
 ---
 
@@ -334,8 +372,8 @@ Show this only if asked how the system checks its own health.
 | a score of 0.000 / "No bridge evidence" | "The pair shares no commenters, so confidence is 0 and the score is 0. Content similarity alone can't create a bridge." |
 | a dashed line | "Confidence below 0.5, which means fewer than 3 shared commenters." |
 | two scores for the same pair | "The score is directional: per-source PageRank and normalisation." |
-| ⅓ weights | "Equal, documented defaults. Without labels there was nothing to tune them on." |
-| the HGT numbers | "A negative result: good link prediction, but collapsed channel vectors. metapath2vec stays primary." |
+| ½ weights | "Equal, documented defaults. I left metapath2vec out because it made hidden-link prediction worse. I saw that on this data, so I will confirm it on new data." |
+| the HGT numbers | "A negative result: good link prediction, but collapsed channel vectors. Neither embedding is in the score now; I compare them with it." |
 | "evaluation: none labels" | "No ground truth exists, so I report agreement, stability and robustness, not accuracy." |
 | the live trend | "Nightly monitoring; consecutive windows overlap by 89 days, so changes aren't evidence of audience movement." |
 | the 25-channel snapshot | "That's a quick organization analysis. The thesis uses the 18 confirmed Derana channels in `rs-20261010T081534Z`." |
