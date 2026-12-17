@@ -485,7 +485,7 @@ def run_pipeline(snapshot_id: str, config: PilotConfig, *, encoder=None, m2v_con
 
     def bridge():
         inp = bl.load_input(snapshot_id)
-        r = ab.score(inp, st["ppr"], st["topic"], ab.BridgeConfig(), st["m2v"])
+        r = ab.score(inp, st["ppr"], st["topic"], ab.BridgeConfig())
         ab.save(r)
         st["bridge"] = r
         return r.experiment_id, {"pairs": r.metadata["coverage"]["pairs"], "scored": r.metadata["coverage"]["scored"],
@@ -528,7 +528,7 @@ def run_pipeline(snapshot_id: str, config: PilotConfig, *, encoder=None, m2v_con
         "louvain": louvain, "node2vec": node2vec, "explainability": explainability, "evaluation": evaluation,
     }
     needs = {"features": ["graph"], "metapath2vec": ["graph"], "hgt": ["graph"], "ppr_diffusion": ["graph"],
-             "audience_bridge": ["topics", "metapath2vec", "ppr_diffusion"], "explainability": ["audience_bridge"],
+             "audience_bridge": ["topics", "ppr_diffusion"], "explainability": ["audience_bridge"],
              "graph": ["research_data"]}
     results: list[StageResult] = []
     failed = False
