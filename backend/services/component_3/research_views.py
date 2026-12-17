@@ -361,7 +361,8 @@ class ResearchViewsService:
                    "coverage_ratio": (m2v_meta.get("coverage", {}) or {}).get("coverage_ratio"),
                    "validation_passed": _passed(m2v_meta)}
         return _clean({"snapshot_id": sid, "hgt": hgt, "metapath2vec": m2v,
-                       "note": "Graph representation models of the score's embedding component. Records are read from "
+                       "note": "Graph representation models, compared with the bridge score. Only method 2.0 "
+                               "used them inside the score. Records are read from "
                                "the stored runs; nothing is retrained. Embedding similarity reflects graph structure only."})
 
     # --- snapshot comparison ----------------------------------------------------------------------------
