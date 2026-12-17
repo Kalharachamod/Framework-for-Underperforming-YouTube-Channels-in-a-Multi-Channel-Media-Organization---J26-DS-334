@@ -422,7 +422,7 @@ export function DashboardPage() {
                 </div>
               </dl>
               <div className="spotlight__parts" aria-label="Score components of the strongest bridge">
-                {([["Diffusion", top.diffusion_component, "#2563eb"], ["Embedding", top.embedding_component, "#6366f1"], ["Topic", top.topic_component, "#94a3b8"]] as [string, number | null, string][]).map(([k, v, col]) => (
+                {([["Diffusion", top.diffusion_component, "#2563eb"], ["Embedding", top.embedding_component, "#6366f1"], ["Topic", top.topic_component, "#94a3b8"]] as [string, number | null, string][]).filter(([k, v]) => k !== "Embedding" || v !== 0).map(([k, v, col]) => (
                   <div key={k}>
                     <span>{k}</span>
                     <span className="spotlight__track"><i style={{ width: `${Math.max(0, Math.min(1, (v ?? 0) / Math.max(1e-9, top.base_score ?? 1))) * 100}%`, background: col }} /></span>
