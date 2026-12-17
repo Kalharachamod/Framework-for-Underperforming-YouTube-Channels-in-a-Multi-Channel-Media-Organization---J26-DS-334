@@ -1,8 +1,8 @@
 """Component 3 STEP 19: confidence weighting and the Audience Bridge Score (proposed method).
 
     python -m research.component_3.model.audience_bridge                    # latest research snapshot
-    python -m research.component_3.model.audience_bridge --embedding-source hgt
-    python -m research.component_3.model.audience_bridge --weights 0.5 0 0.5 --embedding-source none
+    python -m research.component_3.model.audience_bridge --method-2-0       # the previous method version
+    python -m research.component_3.model.audience_bridge --weights 0.5 0.25 0.25 --embedding-source hgt
 
 For every ordered channel pair (source -> destination, no self pairs) of one research snapshot:
 
@@ -11,7 +11,7 @@ For every ordered channel pair (source -> destination, no self pairs) of one res
                             primary; STEP 16 HGT, alternative)
     normalized_topic      = per-source min-max of the STEP 18 topic_similarity
     base_score            = w_d * normalized_diffusion + w_e * normalized_embedding + w_t * normalized_topic
-                            (w_d + w_e + w_t = 1)
+                            (w_d + w_e + w_t = 1; method 2.1: 1/2, 0, 1/2)
     evidence_confidence   = n / (n + k)        n = shared commenters of the pair (STEP 14)
     topic_coverage_conf   = min(coverage_ratio(source), coverage_ratio(destination))   (STEP 18)
     confidence            = evidence_confidence * topic_coverage_conf
@@ -19,8 +19,11 @@ For every ordered channel pair (source -> destination, no self pairs) of one res
 
 PROVISIONAL: the normalization, the confidence components, k and the weights are documented,
 configurable defaults chosen for this implementation; they await supervisor confirmation.
-The embedding component was added by the team's decision (option 1: embedding similarity as a
-third, separately weighted component, so its contribution can be measured by ablation).
+
+Method versions:
+  2.1  diffusion and topic at 1/2 each, no embedding (default). An exploratory ablation on one snapshot showed
+       better hidden-link recovery without the embedding (docs/architecture/trust_experiments.md).
+  2.0  diffusion, metapath2vec embedding and topic at 1/3 each (``METHOD_2_0``). Its experiment ids are unchanged.
 
 A pair whose components cannot be computed gets NULL scores and a ``score_status`` saying why
 (never a fabricated 0). The score is a potential audience bridge signal: it does not show
@@ -50,7 +53,8 @@ from research.component_3.preprocessing import hetero_graph as hg
 from shared.utils import snapshots
 from shared.utils.parquet_io import read_dataset, write_dataset
 
-METHOD_VERSION = "2.0-provisional"
+METHOD_VERSION = "2.1-provisional"            # no embedding component
+EMBEDDING_METHOD_VERSION = "2.0-provisional"  # any configuration with an embedding component
 BRIDGE_DIR = "bridge"
 RUN_FILE = "bridge_run.json"
 SCORES_FILE = "audience_bridge_scores.parquet"
@@ -93,10 +97,10 @@ class BridgeError(ValueError):
 
 @dataclass(frozen=True)
 class BridgeConfig:
-    w_diffusion: float = THIRD
-    w_embedding: float = THIRD
-    w_topic: float = THIRD
-    embedding_source: str = "metapath2vec"   # "metapath2vec" (primary) | "hgt" (alternative) | "none"
+    w_diffusion: float = 0.5
+    w_embedding: float = 0.0
+    w_topic: float = 0.5
+    embedding_source: str = "none"           # "none" | "metapath2vec" | "hgt"; needed when w_embedding > 0
     normalization: str = "per_source_minmax"
     confidence_k: float = 3.0                # shared commenters at which evidence_confidence = 0.5
 
@@ -111,6 +115,8 @@ class BridgeConfig:
             raise BridgeError(f"embedding_source must be one of {[*EMBEDDING_SOURCES, 'none']}")
         if self.w_embedding > 0 and self.embedding_source == "none":
             raise BridgeError("w_embedding > 0 needs an embedding_source (metapath2vec or hgt)")
+        if self.w_embedding == 0 and self.embedding_source != "none":
+            raise BridgeError("embedding_source has no effect when w_embedding = 0; set w_embedding or use 'none'")
         if self.normalization not in NORMALIZATIONS:
             raise BridgeError(f"normalization must be one of {NORMALIZATIONS}")
         if not np.isfinite(self.confidence_k) or self.confidence_k <= 0:
@@ -120,8 +126,15 @@ class BridgeConfig:
     def uses_embeddings(self) -> bool:
         return self.w_embedding > 0
 
+    @property
+    def method_version(self) -> str:
+        return EMBEDDING_METHOD_VERSION if self.uses_embeddings else METHOD_VERSION
+
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+METHOD_2_0 = BridgeConfig(w_diffusion=THIRD, w_embedding=THIRD, w_topic=THIRD, embedding_source="metapath2vec")
 
 
 @dataclass
@@ -226,7 +239,7 @@ def score(inp: bl.BaselineInput, diffusion: ppr.DiffusionRun, topic: ts.TopicRes
 
     result = BridgeResult(sid, experiment_id, df)
     result.metadata = {
-        "method": "audience_bridge_score", "method_version": METHOD_VERSION, "role": "proposed method",
+        "method": "audience_bridge_score", "method_version": config.method_version, "role": "proposed method",
         "experiment_id": experiment_id, "snapshot_id": sid, "graph_fingerprint": fingerprint,
         "as_of": inp.as_of.isoformat().replace("+00:00", "Z"), "channels": ch, "config": config.to_dict(),
         "formula": FORMULA, "provisional": "normalization, confidence components, confidence_k and weights are "
@@ -265,7 +278,7 @@ def make_experiment_id(inp, diffusion, topic, embeddings, config: BridgeConfig) 
     payload = json.dumps({"snapshot": inp.snapshot_id, "graph": inp.graph.fingerprint(), "config": config.to_dict(),
                           "diffusion": diffusion.experiment_id, "topic": topic.experiment_id,
                           "embeddings": embeddings.experiment_id if config.uses_embeddings else None,
-                          "version": METHOD_VERSION}, sort_keys=True)
+                          "version": config.method_version}, sort_keys=True)
     return f"abs-{hashlib.sha256(payload.encode()).hexdigest()[:12]}"
 
 
@@ -414,16 +427,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="audience_bridge", description="Component 3 Audience Bridge Score (STEP 19).")
     ap.add_argument("--snapshot", help="research snapshot id (default: latest)")
     ap.add_argument("--weights", nargs=3, type=float, metavar=("W_DIFFUSION", "W_EMBEDDING", "W_TOPIC"),
-                    default=[THIRD, THIRD, THIRD], help="component weights, summing to 1 (default: 1/3 each)")
-    ap.add_argument("--embedding-source", choices=[*EMBEDDING_SOURCES, "none"], default="metapath2vec",
-                    help="metapath2vec (primary) or hgt (alternative); saved embeddings of the same graph are "
-                         "reused, otherwise they are trained")
+                    default=[0.5, 0.0, 0.5], help="component weights, summing to 1 (default: 0.5 0 0.5)")
+    ap.add_argument("--method-2-0", action="store_true", help="previous method: 1/3 each with metapath2vec")
+    ap.add_argument("--embedding-source", choices=[*EMBEDDING_SOURCES, "none"], default=None,
+                    help="used when the embedding weight is above 0 (default then: metapath2vec); saved embeddings "
+                         "of the same graph are reused, otherwise they are trained")
     ap.add_argument("--confidence-k", type=float, default=BridgeConfig.confidence_k)
     ap.add_argument("--topic-backend", choices=["e5", "char_lsa"], default="e5")
     args = ap.parse_args(argv)
     try:
-        wd, we, wt = args.weights
-        config = BridgeConfig(w_diffusion=wd, w_embedding=we, w_topic=wt, embedding_source=args.embedding_source,
+        wd, we, wt = [THIRD] * 3 if args.method_2_0 else args.weights
+        source = args.embedding_source or ("metapath2vec" if we > 0 else "none")
+        config = BridgeConfig(w_diffusion=wd, w_embedding=we, w_topic=wt, embedding_source=source,
                               confidence_k=args.confidence_k)
         sid = args.snapshot or snapshots.latest_research_snapshot().snapshot_id
         inp = bl.load_input(sid)
@@ -435,7 +450,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     c = r.metadata["coverage"]
     print(f"Audience Bridge Score {r.experiment_id} on {sid} -> {out}")
-    print(f"  weights diffusion {wd:.3f} | embedding {we:.3f} ({args.embedding_source}) | topic {wt:.3f}")
+    print(f"  weights diffusion {wd:.3f} | embedding {we:.3f} ({source}) | topic {wt:.3f}")
     print(f"  pairs {c['pairs']} | scored {c['scored']} | statuses {c['status_counts']}")
     top = r.scores.dropna(subset=["audience_bridge_score"]).nlargest(5, "audience_bridge_score")
     for x in top.itertuples():
