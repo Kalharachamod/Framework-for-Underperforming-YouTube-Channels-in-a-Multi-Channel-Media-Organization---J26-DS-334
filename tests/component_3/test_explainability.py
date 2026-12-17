@@ -261,10 +261,10 @@ def test_cli(sid, bridge, capsys):
     assert "not empirical validation" in out and "rank 1" in out
 
 
-# --- three-component score (default configuration) -------------------------------------------
+# --- three-component score (method 2.0) -------------------------------------------
 
 def test_explanations_with_embedding_component(sid):
-    r = ex.explain(ab.run(sid, encoder=FakeEncoder()))
+    r = ex.explain(ab.run(sid, ab.METHOD_2_0, encoder=FakeEncoder()))
     x = row(r.tables["bridge_score_explanations"], "A", "C")
     assert x.explanation_status == "complete" and x.reconstruction_error <= 1e-12
     assert x.w_embedding == pytest.approx(1 / 3) and x.embedding_source == "metapath2vec"
@@ -282,7 +282,7 @@ def test_explanations_with_embedding_component(sid):
 
 
 def test_embedding_reason_is_relative_and_configurable(sid):
-    r = ex.explain(ab.run(sid, encoder=FakeEncoder()))
+    r = ex.explain(ab.run(sid, ab.METHOD_2_0, encoder=FakeEncoder()))
     reasons = r.tables["bridge_explanation_reasons"]
     emb = reasons[reasons.reason_code == "strong_embedding_similarity"]
     assert len(emb) > 0 and (emb.criterion.str.contains("per-source rank")).all()
