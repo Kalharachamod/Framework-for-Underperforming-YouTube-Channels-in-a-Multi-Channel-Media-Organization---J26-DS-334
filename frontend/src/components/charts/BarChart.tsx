@@ -66,7 +66,7 @@ export function ComponentBar({ diffusion, embedding, topic }: { diffusion: numbe
   return (
     <figure
       className="chart"
-      aria-label={`Base score ${(diffusion + embedding + topic).toFixed(3)}: diffusion ${diffusion.toFixed(3)} plus embedding ${embedding.toFixed(3)} plus topic ${topic.toFixed(3)}, axis 0 to 1`}
+      aria-label={`Base score ${(diffusion + embedding + topic).toFixed(3)}: diffusion ${diffusion.toFixed(3)}${embedding !== 0 ? ` plus embedding ${embedding.toFixed(3)}` : ""} plus topic ${topic.toFixed(3)}, axis 0 to 1`}
     >
       <figcaption className="chart__caption">
         Base score composition <span className="muted">(axis 0 to 1)</span>
@@ -78,7 +78,7 @@ export function ComponentBar({ diffusion, embedding, topic }: { diffusion: numbe
       </div>
       <p className="legend">
         <span className="legend__swatch legend__swatch--diffusion" aria-hidden="true" /> Diffusion {diffusion.toFixed(3)}
-        <span className="legend__swatch legend__swatch--embedding" aria-hidden="true" /> Embedding {embedding.toFixed(3)}
+        {embedding !== 0 && <><span className="legend__swatch legend__swatch--embedding" aria-hidden="true" /> Embedding {embedding.toFixed(3)}</>}
         <span className="legend__swatch legend__swatch--topic" aria-hidden="true" /> Topic {topic.toFixed(3)}
       </p>
     </figure>
