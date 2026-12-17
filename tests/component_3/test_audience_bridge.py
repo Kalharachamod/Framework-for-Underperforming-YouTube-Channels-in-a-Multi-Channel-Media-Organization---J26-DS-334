@@ -27,14 +27,20 @@ NO_EMB = ab.BridgeConfig(w_diffusion=0.5, w_embedding=0.0, w_topic=0.5, embeddin
 
 @pytest.fixture
 def result(sid):
-    """Default configuration: diffusion, metapath2vec embedding and topic at 1/3 each."""
-    return ab.run(sid, encoder=FakeEncoder())
+    """Method 2.0: diffusion, metapath2vec embedding and topic at 1/3 each."""
+    return ab.run(sid, ab.METHOD_2_0, encoder=FakeEncoder())
 
 
 @pytest.fixture
 def no_emb(sid):
-    """Two-component configuration (embedding weight 0): known values from STEP 19."""
-    return ab.run(sid, NO_EMB, encoder=FakeEncoder())
+    """Method 2.1, the default: diffusion and topic at 1/2 each."""
+    return ab.run(sid, encoder=FakeEncoder())
+
+
+def test_default_is_method_2_1_and_method_2_0_stays_available(result, no_emb):
+    assert ab.BridgeConfig() == NO_EMB
+    assert no_emb.metadata["method_version"] == "2.1-provisional" and no_emb.metadata["inputs"]["embedding_method"] is None
+    assert result.metadata["method_version"] == "2.0-provisional" and result.experiment_id != no_emb.experiment_id
 
 
 def pair(r, a, b):
@@ -51,7 +57,8 @@ def test_minmax_constant_and_null_handling():
 
 @pytest.mark.parametrize("kw", [{"w_diffusion": 0.7, "w_topic": 0.5}, {"w_diffusion": -0.1, "w_topic": 1.1},
                                 {"confidence_k": 0}, {"normalization": "zscore"}, {"embedding_source": "word2vec"},
-                                {"embedding_source": "none"}])
+                                {"w_diffusion": 0.5, "w_embedding": 0.5, "w_topic": 0.0},      # no source given
+                                {"embedding_source": "hgt"}])                                  # source without weight
 def test_config_validation(kw):
     with pytest.raises(ab.BridgeError):
         ab.BridgeConfig(**kw)
@@ -85,7 +92,7 @@ def test_hgt_as_alternative_embedding(sid):
 
     tiny = hgt.HGTConfig(hidden=8, layers=1, heads=2, dropout=0.0, epochs=3, negatives_per_positive=2,
                          validation_fraction=0.25, min_validation_edges=2, seed=3)
-    r = ab.run(sid, ab.BridgeConfig(embedding_source="hgt"), encoder=FakeEncoder(), hgt_config=tiny)
+    r = ab.run(sid, replace(ab.METHOD_2_0, embedding_source="hgt"), encoder=FakeEncoder(), hgt_config=tiny)
     assert r.metadata["inputs"]["embedding_method"] == "hgt"
     assert r.metadata["inputs"]["embedding_experiment_id"].startswith("hgt-")
 
@@ -99,12 +106,12 @@ def test_embeddings_must_match_source_and_graph(sid):
     diff = ppr.run_diffusion(inp.graph)
     topic = ts.run(sid, as_of=inp.as_of, encoder=FakeEncoder())
     with pytest.raises(ab.BridgeError, match="config expects"):
-        ab.score(inp, diff, topic, ab.BridgeConfig(embedding_source="hgt"), emb)
+        ab.score(inp, diff, topic, replace(ab.METHOD_2_0, embedding_source="hgt"), emb)
     with pytest.raises(ab.BridgeError, match="needs"):
-        ab.score(inp, diff, topic, ab.BridgeConfig(), None)
+        ab.score(inp, diff, topic, ab.METHOD_2_0, None)
     other = bl.load_input(build_snapshot(interactions=[("G1", "A1"), ("G1", "B1")]))
     with pytest.raises(ab.BridgeError, match="different snapshot"):
-        ab.score(inp, diff, topic, ab.BridgeConfig(), m2v.train(other.graph, m2v.Config(
+        ab.score(inp, diff, topic, ab.METHOD_2_0, m2v.train(other.graph, m2v.Config(
             walks_per_node=2, walk_length=6, dimensions=4, window=2, epochs=1, seed=1)))
 
 
@@ -173,7 +180,7 @@ def test_weights_change_scores_and_id(sid):
 
 
 def test_deterministic_and_write_once(sid, result):
-    again = ab.run(sid, encoder=FakeEncoder())
+    again = ab.run(sid, ab.METHOD_2_0, encoder=FakeEncoder())
     assert again.experiment_id == result.experiment_id and again.scores.equals(result.scores)
     out = ab.save(result)
     assert ab.save(again) == out and ab.load(out).scores.equals(result.scores)
@@ -203,6 +210,8 @@ def test_cli(sid, monkeypatch, capsys):
     assert "provisional" in capsys.readouterr().out
     assert ab.main(["--snapshot", sid, "--weights", "0.5", "0.5", "0.5"]) == 1
     assert ab.main(["--snapshot", sid, "--weights", "0.5", "0", "0.5", "--embedding-source", "none"]) == 0
+    assert ab.main(["--snapshot", sid, "--method-2-0"]) == 0
+    assert "metapath2vec" in capsys.readouterr().out
 
 
 def test_cli_cites_a_topic_run_that_exists(sid, monkeypatch):
