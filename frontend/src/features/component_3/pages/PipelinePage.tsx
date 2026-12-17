@@ -58,7 +58,7 @@ function buildSteps(status: ResearchStatusResponse, graph: GraphSummaryResponse 
     { id: "features", title: "Graph features", step: "STEP 14", icon: "F", x: 890, y: row(0), to: "/channels",
       tone: tone(avail("graph_features"), run("features")), runId: art("graph_features")?.latest_id ?? null,
       chips: graph ? [`pairs ${int(graph.channel_pairs_with_shared_commenters)}`, "as of snapshot"] : [] },
-    { id: "m2v", title: "metapath2vec", step: "STEP 15 · primary", icon: "M", x: 40, y: row(1), to: "/graph",
+    { id: "m2v", title: "metapath2vec", step: "STEP 15 · comparison", icon: "M", x: 40, y: row(1), to: "/graph",
       tone: m2v?.status === "available" ? (m2v.validation_passed ? "ok" : "stored") : "missing", runId: m2v?.experiment_id ?? null,
       chips: m2v?.status === "available" ? [`dim ${int(m2v.dimensions)}`, `cover ${pct(m2v.coverage_ratio)}`, ...(typeof m2v.config?.metapaths === "string" ? [`${m2v.config.metapaths.split(", ").length} metapaths`] : [])] : [] },
     { id: "hgt", title: "HGT", step: "STEP 16 · alternative", icon: "H", x: 330, y: row(1), to: "/graph",
@@ -87,11 +87,12 @@ function buildSteps(status: ResearchStatusResponse, graph: GraphSummaryResponse 
 
 // Only edges between neighbouring lanes are drawn, so no connector crosses a card. Inputs that skip a lane
 // (snapshot text → topic similarity, graph features → evidence, graph → baselines) are stated in the caption.
-const EDGES: FlowEdge[] = [
+const pipelineEdges = (usesEmbedding: boolean): FlowEdge[] => [
   { from: "snapshot", to: "graph", dir: "right" },
   { from: "graph", to: "features", dir: "right" },
   { from: "graph", to: "m2v" }, { from: "graph", to: "hgt" }, { from: "graph", to: "ppr" },
-  { from: "m2v", to: "abs", label: "primary" }, { from: "hgt", to: "abs", dashed: true, label: "alt." },
+  ...(usesEmbedding ? [{ from: "m2v", to: "abs", label: "primary" }, { from: "hgt", to: "abs", dashed: true, label: "alt." }]
+    : [{ from: "m2v", to: "abs", dashed: true }, { from: "hgt", to: "abs", dashed: true, label: "compared" }]),
   { from: "ppr", to: "abs" }, { from: "topic", to: "abs" },
   { from: "abs", to: "eval" }, { from: "abs", to: "xpl", dir: "right" },
   { from: "louvain", to: "eval", dashed: true }, { from: "node2vec", to: "eval", dashed: true },
@@ -182,7 +183,7 @@ export function PipelinePage() {
             { kind: "dot", tone: "missing", label: "Not run" }, { kind: "dot", tone: "failed", label: "Validation failed" },
             { kind: "line", label: "Feeds into" }, { kind: "dash", label: "Alternative model / baseline compared in evaluation" },
           ]} />
-          <FlowCanvas width={W} height={H} lanes={LANES} nodes={nodes} edges={EDGES} label="Component 3 research pipeline"
+          <FlowCanvas width={W} height={H} lanes={LANES} nodes={nodes} edges={pipelineEdges(Number(ordered.filter((r) => r.kind === "bridge").at(-1)?.config.w_embedding ?? 0) > 0)} label="Component 3 research pipeline"
             onSelect={(id) => setParams(id === selected ? {} : { step: id })} />
           <p className="xnote">Also used, not drawn: topic similarity reads video titles and descriptions from the snapshot;
             graph features supply the shared-commenter evidence behind the confidence; both baselines are built from the heterogeneous graph.</p>
