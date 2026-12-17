@@ -460,3 +460,39 @@ describe("Neural Models", () => {
     expect(within(filter).getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
   });
 });
+
+describe("Trust and robustness", () => {
+  it("shows the stored results, including those that do not favour the score", async () => {
+    mockFetch(defaultRoutes());
+    renderAt("/trust");
+    const sig = await screen.findByRole("region", { name: "Significance of shared audiences" });
+    const found = within(sig).getByRole("list", { name: "Significant channel pairs" });
+    expect(within(found).getAllByRole("listitem")).toHaveLength(1);
+    expect(found).toHaveTextContent("Test Channel A – Test Channel C");
+    const largest = within(sig).getByText("Most shared commenters").closest("article")!;
+    expect(largest).toHaveTextContent("Test Channel A – Test Channel B");
+    expect(largest).toHaveTextContent("Not significant");
+    const links = screen.getByRole("region", { name: "Hidden-link test" });
+    expect(links).toHaveTextContent("Bridge score worse");
+    expect(links).toHaveTextContent("0.520");
+  });
+
+  it("switches the fake-account ranks between no filter and filter", async () => {
+    mockFetch(defaultRoutes());
+    renderAt("/trust");
+    const bots = await screen.findByRole("region", { name: "Fake-account test" });
+    const cell = () => within(within(bots).getByRole("row", { name: /Audience Bridge Score/ })).getByRole("cell");
+    expect(cell()).toHaveTextContent("1.5");
+    await userEvent.click(within(bots).getByRole("button", { name: "With filter" }));
+    expect(cell()).toHaveTextContent(/^2$/);
+  });
+
+  it("says which experiments are missing instead of showing numbers", async () => {
+    const none = { status: "missing", items: [] };
+    mockFetch(defaultRoutes({ trust: { snapshot_id: SID, significance: none, manipulation_filter: { status: "missing", comments_per_rule: {} }, bot_injection: { ...none, targets: [] }, link_prediction: none, note: "TEST" } }));
+    renderAt("/trust");
+    expect(await screen.findByText("The significance test has not been run for this snapshot")).toBeInTheDocument();
+    expect(screen.getByText("The hidden-link test has not been run for this snapshot")).toBeInTheDocument();
+    expect(screen.queryByText(/\d+\.\d{3}/)).not.toBeInTheDocument();
+  });
+});
