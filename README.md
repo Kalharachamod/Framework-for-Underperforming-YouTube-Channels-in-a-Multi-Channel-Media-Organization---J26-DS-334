@@ -142,8 +142,8 @@ flowchart LR
 **Owner:** Koonara K M K C (IT23200760)
 
 - Commenter-video-channel-topic graph
-- metapath2vec (primary) and HGT embeddings
 - Personalized PageRank diffusion and multilingual topic similarity
+- metapath2vec and HGT embeddings, for comparison
 - Evidence-based confidence weighting
 - Louvain and node2vec baselines
 
