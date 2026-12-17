@@ -29,8 +29,9 @@ FILTER_VALUE = re.compile(r"^[a-z0-9_]{1,64}$")
 PSEUDONYM = "anon_"
 INTERPRETATION = ("Audience Bridge Scores are potential audience bridge signals from a provisional formula; they "
                   "do not show audience migration, subscriber transfer, causality or growth.")
-FORMULA = ("audience_bridge_score = (diffusion_component + embedding_component + topic_component) "
-           "x confidence_component")
+FORMULA = "audience_bridge_score = (diffusion_component + topic_component) x confidence_component"
+FORMULA_WITH_EMBEDDING = ("audience_bridge_score = (diffusion_component + embedding_component + topic_component) "
+                          "x confidence_component")
 EVAL_TABLES = {"ranking": "ranking_evaluation_results", "top_k": "top_k_evaluation_results",
                "temporal_stability": "temporal_stability_results", "sparse_robustness": "sparse_robustness_results",
                "performance": "computational_performance_results"}
@@ -299,7 +300,7 @@ class Component3Service:
             "base_score": _v(r["base_score"]), "shared_commenters": _v(r["shared_commenters"]),
             "evidence_confidence": _v(r["evidence_confidence"]),
             "topic_coverage_confidence": _v(r["topic_coverage_confidence"]), "confidence_component": _v(r["confidence"]),
-            "formula": FORMULA,
+            "formula": FORMULA_WITH_EMBEDDING if float(cfg.get("w_embedding", 0.0)) > 0 else FORMULA,
         }
         out = {"snapshot_id": snap.snapshot_id, "experiment_id": eid, "source_channel_id": _public(src),
                "source_channel_name": _v(src_meta["channel_name"]), "destination_channel_id": _public(dst),
