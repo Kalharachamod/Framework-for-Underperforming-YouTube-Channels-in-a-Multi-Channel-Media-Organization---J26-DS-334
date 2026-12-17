@@ -664,3 +664,112 @@ export interface ChannelIconsResponse {
   items: { channel_id: string; icon_url: string }[];
   note: string;
 }
+
+// --- trust experiments (backend /api/v1/component-3/trust) ---------------------------------------------
+
+type Availability = "available" | "missing";
+
+export interface SignificantPair {
+  channel_a: string;
+  channel_a_name: string | null;
+  channel_b: string;
+  channel_b_name: string | null;
+  shared_commenters: number;
+  expected_shared: number | null;
+  z_score: number | null;
+  p_value: number | null;
+  q_value: number | null;
+  significant: boolean;
+}
+
+export interface AttackResult {
+  method: string;
+  attack: string;
+  bots: number;
+  filtered: boolean;
+  rank_before: number | null;
+  rank_after: number | null;
+  best_rank: number | null;
+  score_after: number | null;
+  rank_correlation: number | null;
+  accounts_stopped: number | null;
+}
+
+export interface LinkPredictionMethod {
+  method: string;
+  queries: number;
+  mrr: number | null;
+  auc: number | null;
+  hit_at_1: number | null;
+  hit_at_3: number | null;
+  ndcg_at_5: number | null;
+  bridge_minus_method: number | null;
+  ci_low: number | null;
+  ci_high: number | null;
+}
+
+export interface SignificanceAfterFilter {
+  experiment_id: string | null;
+  significant_pairs: number;
+  same_pairs: boolean;
+}
+
+export interface AttackedPair {
+  source_channel_id: string;
+  source_name: string | null;
+  destination_channel_id: string;
+  destination_name: string | null;
+}
+
+export interface TrustSignificance {
+  status: Availability;
+  experiment_id: string | null;
+  created_at: string | null;
+  filtered: boolean | null;
+  samples: number | null;
+  fdr: number | null;
+  pairs_tested: number | null;
+  pairs_sharing: number | null;
+  significant_pairs: number | null;
+  significant_without_correction: number | null;
+  after_filter: SignificanceAfterFilter | null;
+  items: SignificantPair[];
+}
+
+export interface TrustFilter {
+  status: Availability;
+  comments_before: number | null;
+  comments_removed: number | null;
+  commenters_before: number | null;
+  commenters_removed: number | null;
+  comments_per_rule: Record<string, number>;
+}
+
+export interface TrustBotInjection {
+  status: Availability;
+  experiment_id: string | null;
+  created_at: string | null;
+  embedding_settings: string | null;
+  destinations: number | null;
+  targets: AttackedPair[];
+  items: AttackResult[];
+}
+
+export interface TrustLinkPrediction {
+  status: Availability;
+  experiment_id: string | null;
+  created_at: string | null;
+  embedding_settings: string | null;
+  hidden_links: number | null;
+  tuned: Record<string, number | null>;
+  items: LinkPredictionMethod[];
+}
+
+export interface TrustResponse {
+  snapshot_id: string;
+  significance: TrustSignificance;
+  manipulation_filter: TrustFilter;
+  bot_injection: TrustBotInjection;
+  link_prediction: TrustLinkPrediction;
+  note: string;
+}
