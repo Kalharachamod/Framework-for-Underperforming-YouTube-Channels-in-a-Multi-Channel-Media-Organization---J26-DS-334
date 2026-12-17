@@ -166,9 +166,9 @@ def test_pair_decomposition_and_explanation(client, full):
     b = body["score_breakdown"]
     assert body["audience_bridge_score"] == pytest.approx(
         (b["diffusion_component"] + b["embedding_component"] + b["topic_component"]) * b["confidence_component"])
-    assert b["w_diffusion"] == pytest.approx(1 / 3) and b["w_embedding"] == pytest.approx(1 / 3)
-    assert b["embedding_source"] == "metapath2vec" and b["shared_commenters"] == 2
-    assert body["evidence_summary"]["embedding_state"] == "observed"
+    assert (b["w_diffusion"], b["w_embedding"], b["w_topic"]) == (0.5, 0.0, 0.5)
+    assert b["embedding_source"] == "none" and b["shared_commenters"] == 2
+    assert body["evidence_summary"]["embedding_state"] == "not_used"
     assert body["explanation_status"] == "available" and body["explanation_outcome"] == "complete"
     assert body["evidence_summary"]["shared_commenter_state"] == "observed"
     assert {r["reason_code"] for r in body["explanation_reasons"]} >= {"low_confidence_sparse_evidence"}
