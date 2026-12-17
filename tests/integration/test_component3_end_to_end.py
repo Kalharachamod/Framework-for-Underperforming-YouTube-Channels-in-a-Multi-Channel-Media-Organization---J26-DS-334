@@ -168,18 +168,20 @@ def test_component3_end_to_end(db, isolated_data_dir, ticking):
     ppr.save_run(diffusion)
     topic = ts.run(sid, topic_cfg, as_of=inp.as_of, encoder=FakeEncoder())
     ts.save(topic)
-    bridge = ab.score(inp, ppr.load_run(ppr.diffusion_dir(sid, diffusion.experiment_id)),
-                      ts.load(ts.topics_dir(sid, topic.experiment_id)), ab.BridgeConfig(),
-                      m2v.load_embeddings(m2v.embeddings_dir(sid, emb.experiment_id)))
+    stored = (ppr.load_run(ppr.diffusion_dir(sid, diffusion.experiment_id)), ts.load(ts.topics_dir(sid, topic.experiment_id)))
+    previous = ab.score(inp, *stored, ab.METHOD_2_0, m2v.load_embeddings(m2v.embeddings_dir(sid, emb.experiment_id)))
+    assert previous.scores.equals(ab.run(sid, ab.METHOD_2_0, encoder=FakeEncoder(), inp=inp, topic_config=topic_cfg).scores)
+    assert previous.metadata["inputs"]["embedding_experiment_id"] == emb.experiment_id   # saved embeddings reused
+    assert (previous.scores.embedding_contribution.dropna() > 0).any()
+    bridge = ab.score(inp, *stored)                                                      # method 2.1, the default
     assert bridge.scores.equals(ab.run(sid, encoder=FakeEncoder(), inp=inp, topic_config=topic_cfg).scores)
-    assert bridge.metadata["inputs"]["embedding_experiment_id"] == emb.experiment_id   # saved embeddings reused
     ab.save(bridge)
     sc = bridge.scores
     assert (sc.source_channel_id != sc.destination_channel_id).all()
     ok = sc[sc.score_status == "ok"]
     assert ((ok.diffusion_contribution + ok.embedding_contribution + ok.topic_contribution) * ok.confidence
-            - ok.audience_bridge_score).abs().max() < 1e-12                          # three-component formula
-    assert (ok.embedding_contribution > 0).any()
+            - ok.audience_bridge_score).abs().max() < 1e-12
+    assert (ok.embedding_contribution == 0).all()
     top_a = sc[(sc.source_channel_id == f"channel:{CH['A']}") & (sc["rank"] == 1)].destination_channel_id.iloc[0]
     assert top_a in (f"channel:{CH['B']}", f"channel:{CH['C']}")
     stages.append("ppr+topic+abs")
