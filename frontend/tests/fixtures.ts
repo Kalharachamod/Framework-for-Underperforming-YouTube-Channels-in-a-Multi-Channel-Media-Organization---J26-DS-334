@@ -133,6 +133,7 @@ export function defaultRoutes(overrides: Partial<Record<string, unknown>> = {}):
     if (p === "/topics/similarity") return pick("topicSimilarity", topicSimilarity);
     if (p === "/experiments/runs") return pick("researchRuns", researchRuns);
     if (p === "/models/neural") return pick("neuralModels", neuralModels);
+    if (p === "/trust") return pick("trust", trust);
     if (p === "/evaluation/runs") return pick("evaluationRuns", evaluationRuns);
     if (p.endsWith("/metadata")) return pick("evaluationMeta", evaluationMeta);
     const table = p.match(/^\/evaluation\/[^/]+\/([a-z_]+)$/)?.[1];
@@ -309,4 +310,37 @@ export const neuralModels = {
   },
   metapath2vec: { status: "missing" },
   note: "Model records (TEST DATA).",
+};
+
+// --- trust experiments (TEST DATA ONLY) --------------------------------------------------------------
+
+const attack = (method: string, name: string, bots: number, filtered: boolean, rank_after: number) =>
+  ({ method, attack: name, bots, filtered, rank_before: 2, rank_after, best_rank: rank_after, score_after: 0.4, rank_correlation: 0.9, accounts_stopped: filtered ? 1 : 0 });
+const linkMethod = (method: string, mrr: number, ci: [number, number]) =>
+  ({ method, queries: 10, mrr, auc: 0.7, hit_at_1: 0.3, hit_at_3: 0.6, ndcg_at_5: 0.5, bridge_minus_method: 0, ci_low: ci[0], ci_high: ci[1] });
+
+export const trust = {
+  snapshot_id: SID,
+  significance: {
+    status: "available", experiment_id: "sig-111111111111", created_at: "2026-01-04T00:00:00Z", filtered: false, samples: 99, fdr: 0.05,
+    pairs_tested: 3, pairs_sharing: 2, significant_pairs: 1, significant_without_correction: 1,
+    after_filter: { experiment_id: "sig-222222222222", significant_pairs: 1, same_pairs: true },
+    items: [
+      { channel_a: A, channel_a_name: "Test Channel A", channel_b: C, channel_b_name: "Test Channel C", shared_commenters: 9, expected_shared: 2.5, z_score: 4.2, p_value: 0.01, q_value: 0.03, significant: true },
+      { channel_a: A, channel_a_name: "Test Channel A", channel_b: B, channel_b_name: "Test Channel B", shared_commenters: 20, expected_shared: 25, z_score: -2, p_value: 0.98, q_value: 1, significant: false },
+      { channel_a: B, channel_a_name: "Test Channel B", channel_b: C, channel_b_name: "Test Channel C", shared_commenters: 0, expected_shared: 0.5, z_score: -0.7, p_value: 1, q_value: 1, significant: false },
+    ],
+  },
+  manipulation_filter: { status: "available", comments_before: 400, comments_removed: 10, commenters_before: 50, commenters_removed: 1, comments_per_rule: { repeated_text: 8, burst: 2 } },
+  bot_injection: {
+    status: "available", experiment_id: "bots-333333333333", created_at: "2026-01-04T00:00:00Z", embedding_settings: "reduced", destinations: 2,
+    targets: [{ source_channel_id: B, source_name: "Test Channel B", destination_channel_id: C, destination_name: "Test Channel C" }],
+    items: [attack("audience_bridge_score", "naive", 5, false, 1.5), attack("audience_bridge_score", "naive", 5, true, 2),
+      attack("ppr_diffusion", "naive", 5, false, 1), attack("ppr_diffusion", "naive", 5, true, 2)],
+  },
+  link_prediction: {
+    status: "available", experiment_id: "links-444444444444", created_at: "2026-01-04T00:00:00Z", embedding_settings: "full", hidden_links: 20, tuned: { k: 3 },
+    items: [linkMethod("shared_commenters", 0.69, [-0.2, -0.1]), linkMethod("audience_bridge_score", 0.52, [0, 0]), linkMethod("louvain", 0.28, [0.2, 0.3])],
+  },
+  note: "TEST",
 };
