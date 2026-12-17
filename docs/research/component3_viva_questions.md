@@ -35,7 +35,7 @@ It learns type-aware embeddings guided by meaningful paths, for example CVC (co-
 ## HGT
 
 **Why include HGT?**
-As an alternative: an attention-based heterogeneous GNN, to test whether a learned message-passing model gives better channel representations. In this data it did not (see "HGT finding" below), so metapath2vec remains primary.
+As an alternative: an attention-based heterogeneous GNN, to test whether a learned message-passing model gives better channel representations. In this data it did not (see "HGT finding" below), so metapath2vec is the main embedding we compare with.
 
 ## PageRank
 
@@ -57,8 +57,10 @@ A similarity based on one shared commenter is much weaker than one based on 36. 
 **How is it calculated?**
 
 ```
-score(s → d) = [ (1/3)·norm_PPR(s→d) + (1/3)·norm_m2v(s,d) + (1/3)·norm_topic(s,d) ] × n/(n+3) × min(coverage_s, coverage_d)
+score(s → d) = ½ [ norm_PPR(s→d) + norm_topic(s,d) ] × n/(n+3) × min(coverage_s, coverage_d)
 ```
+
+This is method 2.1. Thesis results dated before 2026-12-13 used method 2.0, which had metapath2vec as a third part (1/3 each).
 
 - Normalisation is per-source min-max, and ranking is per source with deterministic ties.
 - The score lies in [0, 1).
@@ -127,7 +129,7 @@ Channel–channel cosine was 0.90–1.00 (median 0.978) on the main snapshot and
 - With 18 channel nodes and message passing through shared video and commenter nodes, the channel representations converge.
 - Validation loss (2.77) far above training loss (0.46) also suggests that it fits edges without learning channel-level structure.
 
-It is reported as a negative result. The main score uses metapath2vec.
+It is reported as a negative result. The score uses neither embedding since method 2.1.
 
 ## Computational cost
 
