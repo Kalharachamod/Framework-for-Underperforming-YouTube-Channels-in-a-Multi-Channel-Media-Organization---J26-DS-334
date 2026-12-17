@@ -114,8 +114,8 @@ function ModelMap({ hgt, m2v, selected, onSelect }: { hgt: HgtModel; m2v: Metapa
       content: <NCard icon="neural" color="#a855f7" title="HGT" value={hgt.dimensions ? `${hgt.dimensions}-dim` : ""} text={`${int(asNum(hgt.config?.layers))} layers × ${int(asNum(hgt.config?.heads))} heads · ${int(hgt.history?.length ?? null)} epochs`} tone={toneOf(hgt)} foot="alternative" /> },
     { id: "emb", x: 610, y: 112, w: 212, h: 112, tone: m2v.status === "available" || hgt.status === "available" ? "ok" : "missing", selected: selected === "emb", label: "Channel embeddings: model output",
       content: <NCard icon="channels" color="#0ea5e9" title="Embeddings" value={dims ? `${dims}-dim` : ""} text={`one vector per channel · coverage ${pct(m2v.coverage_ratio ?? hgt.coverage_ratio ?? null, 0)}`} tone={m2v.status === "available" || hgt.status === "available" ? "ok" : "missing"} /> },
-    { id: "abs", x: 896, y: 112, w: 206, h: 112, tone: "neutral", selected: selected === "abs", label: "Audience Bridge Score: embedding component",
-      content: <NCard icon="bridges" color="#16a34a" title="Bridge score" value="" text="cosine similarity → embedding component" tone="neutral" foot="STEP 19" /> },
+    { id: "abs", x: 896, y: 112, w: 206, h: 112, tone: "neutral", selected: selected === "abs", label: "Audience Bridge Score: comparison",
+      content: <NCard icon="bridges" color="#16a34a" title="Bridge score" value="" text="compared by cosine similarity" tone="neutral" foot="STEP 19" /> },
   ];
   const edges: FlowEdge[] = [
     { from: "graph", to: "m2v", dir: "right", color: "#6366f1", width: 2, label: "walks" },
@@ -165,13 +165,13 @@ function Details({ id, hgt, m2v }: { id: string; hgt: HgtModel; m2v: Metapath2Ve
   );
   if (id === "emb") return (
     <>
-      <p className="small">Each channel gets one {m2v.dimensions ?? hgt.dimensions ?? "—"}-dimensional vector. metapath2vec vectors are the primary source of the score; HGT vectors are the stored alternative.</p>
+      <p className="small">Each channel gets one {m2v.dimensions ?? hgt.dimensions ?? "—"}-dimensional vector. metapath2vec is the main embedding; HGT is the stored alternative.</p>
       <Chips rows={[["metapath2vec coverage", pct(m2v.coverage_ratio ?? null)], ["HGT coverage", pct(hgt.coverage_ratio ?? null)]]} />
     </>
   );
   if (id === "abs") return (
     <>
-      <p className="small">The cosine similarity of two channels' embeddings, weighted, is the score's embedding component (alongside diffusion and topic similarity).</p>
+      <p className="small">The cosine similarity of two channels' embeddings is compared with the bridge score. Version 2.0 also used it inside the score; version 2.1 uses diffusion and topic similarity only.</p>
       <p className="small"><Link to="/explainability">See a score decomposition →</Link></p>
     </>
   );
@@ -204,7 +204,7 @@ export function NeuralPage() {
               <span className="gx__mark" aria-hidden="true"><Icon name="neural" size={32} /></span>
               <div className="xhero__id">
                 <h1>Neural graph models</h1>
-                <p>HGT and metapath2vec learn channel embeddings from the research graph; they feed the score's embedding component.</p>
+                <p>HGT and metapath2vec learn channel embeddings from the research graph, for comparison with the bridge score.</p>
                 <ul className="gx__legend nm-status">
                   <li><span className={`gstatus gstatus--${toneOf(m2v)}`}>metapath2vec · {STATUS[toneOf(m2v)]}</span></li>
                   <li><span className={`gstatus gstatus--${toneOf(hgt)}`}>HGT · {quick && hgt.status === "missing" ? "skipped (quick analysis)" : STATUS[toneOf(hgt)]}</span></li>
@@ -222,7 +222,7 @@ export function NeuralPage() {
               <ModelMap hgt={hgt} m2v={m2v} selected={selected} onSelect={(id) => setParams(id === selected ? {} : { model: id })} />
             </Block>
 
-            <Block title="HGT neural network" hint="The trained graph neural network behind the embedding component, with our recorded input features and layer sizes."
+            <Block title="HGT neural network" hint="The trained graph neural network, with our recorded input features and layer sizes."
               action={hgt.status === "available" ? <Badge tone={hgt.validation_passed ? "ok" : "warn"}>{hgt.validation_passed ? "validated run" : "not validated"}</Badge> : undefined}>
               {hgt.status === "missing" ? <QuickSkipNotice what="HGT" fallback={<EmptyState title="No HGT run is stored for this snapshot." />} /> : (
                 <HgtRadial features={hgt.node_features ?? {}} hidden={asNum(cfg.hidden)} layers={asNum(cfg.layers) ?? 1}
@@ -230,7 +230,7 @@ export function NeuralPage() {
               )}
             </Block>
 
-            <Block title="metapath2vec neural network" hint="The skip-gram network behind the primary embedding source: metapath walks train a one-layer network whose weights are the embeddings."
+            <Block title="metapath2vec neural network" hint="The skip-gram network behind metapath2vec: metapath walks train a one-layer network whose weights are the embeddings."
               action={m2v.status === "available" ? <Badge tone={m2v.validation_passed ? "ok" : "warn"}>{m2v.validation_passed ? "validated run" : "not validated"}</Badge> : undefined}>
               {m2v.status === "missing" ? <EmptyState title="The skip-gram network appears once metapath2vec has been run." /> : (
                 <SkipGram metapaths={m2v.metapaths ?? []} window={asNum(m2v.config?.window)} negative={asNum(m2v.config?.negative)}
