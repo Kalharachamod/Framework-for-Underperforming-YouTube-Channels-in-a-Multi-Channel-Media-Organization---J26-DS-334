@@ -484,8 +484,8 @@ def render(res: dict[str, Any], figs: list[dict[str, str]], fig_rel: str) -> str
         f"channels: {p['observed_channels']}/{p['configured_channels']}. Comment counts are bounded by the collection "
         "limits and differ with channel size and content, so they are not audience sizes.", "",
         "## 4. Methodology summary", "",
-        "Heterogeneous commenter-video-channel-topic graph -> metapath2vec (primary) / HGT (alternative) channel "
-        "embeddings -> Personalized PageRank diffusion -> topic similarity -> confidence weighting -> "
+        "Heterogeneous commenter-video-channel-topic graph -> metapath2vec / HGT channel embeddings (part of the "
+        "score only when the embedding weight is above 0) -> Personalized PageRank diffusion -> topic similarity -> confidence weighting -> "
         "`score = (w_d diffusion + w_e embedding + w_t topic) x confidence` with weights "
         f"{p['bridge_config'].get('w_diffusion'):.3f} / {p['bridge_config'].get('w_embedding', 0):.3f} / "
         f"{p['bridge_config'].get('w_topic'):.3f} and k = {p['bridge_config'].get('confidence_k')} "
