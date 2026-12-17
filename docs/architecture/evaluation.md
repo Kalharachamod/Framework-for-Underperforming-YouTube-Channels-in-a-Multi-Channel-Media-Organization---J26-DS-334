@@ -16,8 +16,8 @@ python -m research.component_3.evaluation.evaluate --topic-backend char_lsa --sk
 |---|---|---|
 | `audience_bridge_score` | proposed method | STEP 19 `audience_bridge_score`, through `score_channels(ctx)` in `model/audience_bridge.py` |
 | `ppr_diffusion` | component of proposed method | STEP 17 `diffusion_score` (directional) |
-| `metapath2vec_similarity` | component of proposed method | Cosine of the two channels' STEP 15 embeddings (primary) |
-| `hgt_similarity` | component of proposed method (alternative) | Cosine of the two channels' STEP 16 embeddings |
+| `metapath2vec_similarity` | embedding comparison (a component of method 2.0 only) | Cosine of the two channels' STEP 15 embeddings |
+| `hgt_similarity` | embedding comparison | Cosine of the two channels' STEP 16 embeddings |
 | `topic_similarity` | component of proposed method | STEP 18 `topic_similarity` (symmetric) |
 | `louvain` | baseline | STEP 20 same-community indicator (binary, many ties) |
 | `node2vec` | baseline | STEP 20 raw cosine similarity |
