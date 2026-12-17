@@ -268,3 +268,23 @@ def bridge_compare(v: Views, base_snapshot_id: Annotated[str, Query(description=
     diffusion-component and topic-similarity changes. `compatible` is false (with a reason) unless both snapshots
     have a scoring run, cover the same channels, and the previous snapshot is older."""
     return v.compare(snapshot_id, base_snapshot_id)
+
+
+# --- trust experiments --------------------------------------------------------------------------------
+
+def trust(request: Request):
+    from backend.services.component_3.trust import TrustService
+
+    return TrustService(request.app.state.component3)
+
+
+Trust = Annotated[object, Depends(trust)]
+
+
+@router.get("/trust", response_model=sc.TrustResponse, tags=["Component 3: evaluation"], responses=ERRORS,
+            summary="Significance, manipulation and hidden-link results")
+def trust_results(t: Trust, snapshot_id: SnapshotQ = None):
+    """Stored trust experiments of a snapshot: significance of shared audiences against a degree-preserving null
+    model, the manipulation filter, bot injection and hidden-link prediction. Each part is reported separately
+    as `available` or `missing`; nothing is computed by this request."""
+    return t.trust(snapshot_id)
