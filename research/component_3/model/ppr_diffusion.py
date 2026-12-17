@@ -71,10 +71,13 @@ class PPRConfig:
     personalization: str = "source_channel"                 # or "source_channel_videos"
     include_source: bool = False                            # source excluded from destination ranking
     include_topic_edges: bool = False                       # has_topic edges; off: topic enters the score separately
+    comment_weighting: str = "log1p"                        # or "unweighted": every comment edge counts 1 (baseline)
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["relation_weights"] = dict(self.relation_weights)
+        if self.comment_weighting == "log1p":   # the default is left out so earlier experiment ids stay valid
+            del d["comment_weighting"]
         return d
 
 
@@ -112,6 +115,8 @@ def build_diffusion_graph(graph: hg.HeteroGraph, config: PPRConfig = PPRConfig()
         raise DiffusionError("directionality must be 'relation_aware_bidirectional' (see documentation)")
     if config.transition_rule not in ("weight_proportional", "relation_balanced"):
         raise DiffusionError("transition_rule must be 'weight_proportional' or 'relation_balanced'")
+    if config.comment_weighting not in ("log1p", "unweighted"):
+        raise DiffusionError("comment_weighting must be 'log1p' or 'unweighted'")
     multipliers = dict(config.relation_weights)
     for key, value in multipliers.items():
         rel, _, direction = key.partition(":")
@@ -126,8 +131,10 @@ def build_diffusion_graph(graph: hg.HeteroGraph, config: PPRConfig = PPRConfig()
     relations = ["comments", "belongs_to"] + (["has_topic"] if config.include_topic_edges else [])         + (["participates_in"] if config.include_derived_participation else [])
     observed = graph.edges[graph.edges["relation"].isin(relations)]
 
+    counts = observed["weight"].to_numpy(dtype=float)
     base = np.where(observed["relation"].isin(["comments", "participates_in"]),
-                    np.log1p(observed["weight"].to_numpy(dtype=float)),   # STEP 14 interaction_weight
+                    np.log1p(counts) if config.comment_weighting == "log1p"   # STEP 14 interaction_weight
+                    else np.ones_like(counts),
                     observed["weight"].to_numpy(dtype=float))              # belongs_to 1.0, has_topic topic weight
     fwd = pd.DataFrame({"source": observed["source"].to_numpy(), "target": observed["target"].to_numpy(),
                         "relation": observed["relation"].to_numpy(), "direction": "forward",
