@@ -162,7 +162,7 @@ export function HgtRadial({ features, hidden, layers, heads, dropout, dims }: {
           <path d={`M${CX + RING.emb + 4},${CY - 10} C${CX + 300},${CY - 30} ${outA.x - 170},${outA.y} ${outA.x - 6},${outA.y}`} className="hr__out" />
           <path d={`M${CX + RING.emb + 4},${CY + 10} C${CX + 300},${CY + 30} ${outB.x - 170},${outB.y} ${outB.x - 6},${outB.y}`} className="hr__out hr__out--use" />
           {[{ o: outA, icon: "flow", title: "⟨u, v⟩ → σ", sub: "training: P(comment edge)", cls: "hr__card", col: "#475569" },
-            { o: outB, icon: "bridges", title: "cos(A, B)", sub: "score: embedding component", cls: "hr__card hr__card--use", col: "#16a34a" }].map((c) => (
+            { o: outB, icon: "bridges", title: "cos(A, B)", sub: "compared with the score", cls: "hr__card hr__card--use", col: "#16a34a" }].map((c) => (
             <g key={c.title}>
               <rect x={c.o.x} y={c.o.y - 32} width={228} height={64} rx={14} className={c.cls} />
               <rect x={c.o.x + 14} y={c.o.y - 16} width={32} height={32} rx={16} fill={c.col} fillOpacity={0.1} />
