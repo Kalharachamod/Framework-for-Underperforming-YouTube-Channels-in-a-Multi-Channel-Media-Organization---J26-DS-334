@@ -12,8 +12,8 @@ Methods:
   audience_bridge_score  proposed (STEP 19 model/audience_bridge.py); "unavailable" if that module is absent
   ppr_diffusion          component of proposed (STEP 17 diffusion_score)
   topic_similarity       component of proposed (STEP 18 topic_similarity, symmetric)
-  metapath2vec_similarity component of proposed (STEP 15 channel-embedding cosine, primary)
-  hgt_similarity         component of proposed, alternative embedding (STEP 16 channel-embedding cosine)
+  metapath2vec_similarity comparison (STEP 15 channel-embedding cosine); a component of method 2.0 only
+  hgt_similarity         comparison, alternative embedding (STEP 16 channel-embedding cosine)
   louvain                baseline (STEP 20 binary same-community indicator)
   node2vec               baseline (STEP 20 raw cosine similarity)
   shared_commenters      baseline: simple overlap, the number of public commenters the pair shares (STEP 14
@@ -36,6 +36,7 @@ import pandas as pd
 
 RANKING_COLUMNS = ["method", "role", "signal_type", "source_channel_id", "destination_channel_id", "score",
                    "rank", "tied", "snapshot_id", "experiment_id"]
+EMBEDDING_ROLE = "embedding comparison"
 ABS_MODULE = "research.component_3.model.audience_bridge"   # expected STEP 19 module
 
 
@@ -158,7 +159,7 @@ def _embedding(source: str):
                              columns=["source_channel_id", "destination_channel_id"])
         pairs["embedding_similarity"] = ab.channel_cosine(emb, pairs)
         name = "metapath2vec_similarity" if source == "metapath2vec" else "hgt_similarity"
-        df = standardize(pairs, method=name, role="component of proposed method", signal_type="graded",
+        df = standardize(pairs, method=name, role=EMBEDDING_ROLE, signal_type="graded",
                          score_col="embedding_similarity", snapshot_id=inp.snapshot_id,
                          experiment_id=emb.experiment_id, channels=ch)
         return df, emb.experiment_id, {"embedded_channels": int(sum(n in set(emb.nodes["node_id"]) for n in ch))}
@@ -189,7 +190,8 @@ METHODS: dict[str, Callable[[MethodContext], tuple[pd.DataFrame, str, dict]]] = 
     "shared_commenters": _shared_commenters,
 }
 PROPOSED = ("audience_bridge_score",)
-PROPOSED_COMPONENTS = ("ppr_diffusion", "topic_similarity", "metapath2vec_similarity", "hgt_similarity")
+PROPOSED_COMPONENTS = ("ppr_diffusion", "topic_similarity")
+EMBEDDINGS = ("metapath2vec_similarity", "hgt_similarity")      # not in the score since method 2.1
 BASELINES = ("louvain", "node2vec", "shared_commenters")
 
 
