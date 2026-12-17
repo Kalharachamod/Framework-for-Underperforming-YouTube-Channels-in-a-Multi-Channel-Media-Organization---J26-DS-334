@@ -22,6 +22,7 @@ const StatusPage = lazy(() => import("../features/component_3/pages/StatusPage")
 const LivePage = lazy(() => import("../features/component_3/pages/LivePage").then((m) => ({ default: m.LivePage })));
 const AnalyzePage = lazy(() => import("../features/component_3/pages/AnalyzePage").then((m) => ({ default: m.AnalyzePage })));
 const TopicsPage = lazy(() => import("../features/component_3/pages/TopicsPage").then((m) => ({ default: m.TopicsPage })));
+const TrustPage = lazy(() => import("../features/component_3/pages/TrustPage").then((m) => ({ default: m.TrustPage })));
 
 export const NAV: NavItem[] = [
   { to: "/dashboard", label: "Overview", group: "Results", icon: "dashboard" },
@@ -33,6 +34,7 @@ export const NAV: NavItem[] = [
   { to: "/topics", label: "Topic Intelligence", group: "Method", icon: "topic" },
   { to: "/neural", label: "Neural Models", group: "Method", icon: "neural" },
   { to: "/evaluation", label: "Baselines & Evaluation", group: "Validation", icon: "evaluation" },
+  { to: "/trust", label: "Trust & Robustness", group: "Validation", icon: "shield" },
   { to: "/live", label: "Live Results", group: "Live system", icon: "ripple" },
   { to: "/analyze", label: "Analyze Organization", group: "Live system", icon: "search" },
   { to: "/status", label: "System Status", group: "System", icon: "status" },
@@ -84,6 +86,7 @@ function Workspace() {
           <Route path="/bridges" element={<BridgesPage />} />
           <Route path="/channels" element={<ChannelExplorerPage />} />
           <Route path="/evaluation" element={<EvaluationPage />} />
+          <Route path="/trust" element={<TrustPage />} />
           <Route path="/explainability" element={<ExplainabilityPage />} />
           <Route path="/pipeline" element={<PipelinePage />} />
           <Route path="/graph" element={<GraphPage />} />
