@@ -378,7 +378,8 @@ def _row(analysis: str, method: str, reference: str | None, values: dict) -> dic
 
 def _role(method: str) -> str:
     return ("proposed method" if method in me.PROPOSED else
-            "component of proposed method" if method in me.PROPOSED_COMPONENTS else "baseline")
+            "component of proposed method" if method in me.PROPOSED_COMPONENTS else
+            me.EMBEDDING_ROLE if method in me.EMBEDDINGS else "baseline")
 
 
 def _graph_size(inp) -> dict:
