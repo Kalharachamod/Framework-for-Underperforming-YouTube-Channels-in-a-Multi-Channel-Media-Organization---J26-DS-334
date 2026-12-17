@@ -17,8 +17,10 @@ This guide explains every part of the system in the order the data flows: where 
 **The formula in one line:**
 
 ```
-ABS(s → d) = [ ⅓·norm_PPR(s→d) + ⅓·norm_metapath2vec(s,d) + ⅓·norm_topic(s,d) ] × n/(n+3) × min(coverage_s, coverage_d)
+ABS(s → d) = ½ [ norm_PPR(s→d) + norm_topic(s,d) ] × n/(n+3) × min(coverage_s, coverage_d)
 ```
+
+This is **method 2.1** (since 2026-12-13). Method 2.0 also had metapath2vec, with weights of ⅓ each. The thesis results quoted in this guide for `rs-20261010T081534Z` used method 2.0.
 
 Sections 6–9 explain every term.
 
@@ -42,7 +44,7 @@ Graph features (shared commenters, Jaccard, directional overlap, …)
         ▼
 ┌───────────────┬──────────────┬────────────────────┬──────────────────┐
 │ metapath2vec  │ HGT          │ Personalized       │ Topic similarity │
-│ (primary)     │ (alternative)│ PageRank (PPR)     │ (E5 cosine)      │
+│ (comparison)  │ (comparison) │ PageRank (PPR)     │ (E5 cosine)      │
 └──────┬────────┴──────┬───────┴─────────┬──────────┴─────────┬────────┘
        └── embedding ──┘                 │ diffusion          │ topic
                         ▼                ▼                    ▼
@@ -197,9 +199,9 @@ diffusion(s → d) = r_s[d]             the stationary probability on destinatio
 
 ---
 
-## 7. Signal 2: graph embeddings, metapath2vec (primary) and HGT (alternative)
+## 7. Graph embeddings for comparison: metapath2vec and HGT (not in the score since method 2.1)
 
-### 7.1 metapath2vec (PRIMARY)
+### 7.1 metapath2vec (main embedding, compared with the score)
 
 **Idea:** turn every node into a 64-number vector, so that channels with similar audience structure get similar vectors. It learns from **random walks that follow meaningful type patterns (metapaths)**.
 
@@ -238,7 +240,7 @@ It is symmetric. Thesis: channel cosine 0.198–0.564 (median 0.411), so channel
 
 **Result:** validation ROC-AUC **0.859**, so it does learn the link task. But the channel vectors **collapse**: channel–channel cosine is 0.90–1.00 (median 0.978), so the channels are barely distinguishable.
 
-### 7.3 Why metapath2vec is primary and HGT the alternative
+### 7.3 Why metapath2vec is the main embedding and HGT the alternative
 
 | | metapath2vec | HGT |
 |---|---|---|
@@ -247,7 +249,7 @@ It is symmetric. Thesis: channel cosine 0.198–0.564 (median 0.411), so channel
 | Interpretability | walks follow named metapaths | attention is harder to explain |
 | Cost | seconds | longer training |
 
-**Viva answer:** "HGT is included to test whether a learned message-passing model gives better channel representations. On this data it did not: its training objective (commenter→video links) never pushes channels apart, and with only 18 channel nodes their representations converge. This is reported as a negative result, Finding 3. HGT can still be swapped in with `--embedding-source hgt`."
+**Viva answer:** "HGT is included to test whether a learned message-passing model gives better channel representations. On this data it did not: its training objective (commenter→video links) never pushes channels apart, and with only 18 channel nodes their representations converge. This is reported as a negative result, Finding 3. Neither embedding is part of the score since method 2.1."
 
 **Dashboard: Neural Models** shows:
 - the model map
@@ -258,7 +260,7 @@ It is symmetric. Thesis: channel cosine 0.198–0.564 (median 0.411), so channel
 
 ---
 
-## 8. Signal 3: topic similarity (content), E5 (primary) and TF-IDF (alternative)
+## 8. Signal 2: topic similarity (content), E5 (primary) and TF-IDF (alternative)
 
 **Steps:**
 1. **Text:** each video's title plus the first 1,000 characters of its description.
@@ -294,8 +296,7 @@ So for every source, its best destination on each signal gets 1 and its worst ge
 ### Step 2: base score (weighted sum)
 
 ```
-base(s → d) = w_d · norm_PPR(s→d) + w_e · norm_embedding(s,d) + w_t · norm_topic(s,d)
-              w_d = w_e = w_t = 1/3   (equal, documented defaults)
+base(s → d) = ½ · norm_PPR(s→d) + ½ · norm_topic(s,d)      (equal, documented defaults)
 ```
 
 ### Step 3: confidence (how much to trust the evidence)
@@ -324,17 +325,16 @@ Rank destinations per source by descending score. Ties are broken by channel ID,
 ### Worked example (shown in the dashboard: eTunes → TV Derana)
 
 ```
-norm PPR = 1.000  → ⅓ × 1.000 = 0.333
-norm m2v = 1.000  → ⅓ × 1.000 = 0.333
-norm top = 1.000  → ⅓ × 1.000 = 0.333
+norm PPR = 1.000  → ½ × 1.000 = 0.500
+norm top = 1.000  → ½ × 1.000 = 0.500
 base score                    = 1.000
 shared commenters n = 11 → 11/14 = 0.786;  coverage 1.00 → confidence 0.786
 ABS = 1.000 × 0.786 = 0.786   → rank #1 of 24 destinations for eTunes
 ```
 
-TV Derana → eTunes scores 0.783, not 0.786, because the normalisation is per source. That small difference **is the directionality**.
+Under method 2.0 TV Derana → eTunes scored 0.783, not 0.786, because the normalisation is per source. That small difference **is the directionality**.
 
-### Thesis top results (`abs-7cf3eab938ad`)
+### Thesis top results (`abs-7cf3eab938ad`, method 2.0)
 
 | Source → Destination | Score | Shared commenters |
 |---|---|---|
@@ -344,7 +344,7 @@ TV Derana → eTunes scores 0.783, not 0.786, because the normalisation is per s
 
 Overall: 306 ordered pairs were scored; 73.2 % score 0 (no shared commenters); the decomposition reconstructs every score with error 0.
 
-**Primary vs ablation:** the frozen method is the **three-part** score. The older **two-part** form (diffusion + topic only) is reproduced exactly as an ablation with `--weights 0.5 0 0.5 --embedding-source none`.
+**Versions:** the default is method 2.1 (diffusion + topic). Method 2.0, with metapath2vec as a third part, is reproduced with `--method-2-0`.
 
 **Dashboard:**
 - **Overview**: strongest bridge, top bridges and score distribution.
@@ -359,7 +359,7 @@ For every pair, the system rebuilds the score from its stored parts:
 
 ```
 diffusion_contribution = w_d × norm_PPR
-embedding_contribution = w_e × norm_embedding
+embedding_contribution = w_e × norm_embedding     (0 in method 2.1)
 topic_contribution     = w_t × norm_topic
 base = sum of the three;   score = base × confidence
 reconstruction_error = |rebuilt score − stored score|      (must be < 1e-9 → status "complete")
@@ -475,7 +475,7 @@ Top-k Jaccard = |TopK_A ∩ TopK_B| / |TopK_A ∪ TopK_B|      k = 1, 3, 5
 | 5 | **Pipeline Graph** | steps 12–22 as cards, with stored run IDs and settings | "This is the frozen research pipeline, and every step is a stored, validated run." |
 | 6 | **Graph Intelligence** | node types, relations, models built on the graph | "This is the heterogeneous graph: 4 node types and 4 relations." |
 | 7 | **Topic Intelligence** | channel → topic flow, similarity wheel, matrix | "This is the content side: multilingual E5 embeddings." |
-| 8 | **Neural Models** | metapath2vec (primary) and HGT (alternative): drawings, loss, ROC-AUC | "This is why metapath2vec is primary: HGT learned the link task but collapsed the channels." |
+| 8 | **Neural Models** | metapath2vec and HGT, compared with the score: drawings, loss, ROC-AUC | "HGT is the weaker embedding: it learned the link task but collapsed the channels." |
 | 9 | **Baselines & Evaluation** | agreement with Louvain, node2vec and the components | "Without labels I measure consistency and robustness, not accuracy." |
 | 10 | **Experiments** | run list and snapshots | "Every result has an ID and can be reproduced." |
 | 11 | **Live Results** | nightly runs, top bridges now, trend per pair | "The system keeps itself up to date every night, with no computer on." |
@@ -545,7 +545,7 @@ These results are **exploratory**. The thesis scope stays Derana-only.
 3. **Commenters are a self-selected subset** of viewers. Collection is bounded (newest 50 videos).
 4. **HGT collapse:** a negative result (Finding 3).
 5. **Short temporal evidence:** one comparable snapshot pair, 1.5 days apart.
-6. **Equal weights (⅓ each)** are documented defaults, not tuned (there are no labels to tune them against).
+6. **Equal weights (½ each)** are documented defaults, not tuned. Removing metapath2vec was decided after seeing the December results, so it needs confirming on new data.
 7. **No causality:** potential bridges, not migration.
 
 ---
