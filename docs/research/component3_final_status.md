@@ -18,7 +18,7 @@ A confidence-weighted framework for ranking potential directional cross-channel 
 
 ## Methodology
 
-Heterogeneous commenter–video–channel–topic graph → metapath2vec embeddings → Personalized PageRank → multilingual topic similarity → evidence-and-coverage confidence → three-part Audience Bridge Score → per-source ranking and explanations. The methodology is **frozen** (method 2.0, STEP 33).
+Heterogeneous commenter–video–channel–topic graph → metapath2vec embeddings → Personalized PageRank → multilingual topic similarity → evidence-and-coverage confidence → Audience Bridge Score → per-source ranking and explanations. metapath2vec is a comparison method since **method 2.1** (2026-12-13, supervisor confirmation pending). Results on the main snapshot below used method 2.0.
 
 ## Data Source
 
@@ -29,10 +29,10 @@ YouTube Data API v3, public data only.
 ## Primary Method
 
 ```
-ABS(s → d) = [w_d·norm_PPR + w_e·norm_metapath2vec + w_t·norm_topic] × n/(n+3) × min(coverage)
+ABS(s → d) = ½ [norm_PPR + norm_topic] × n/(n+3) × min(coverage)
 ```
 
-Weights are 1/3 each. The two-part form is the `w_e = 0` ablation.
+Method 2.0 also had norm_metapath2vec, with weights of 1/3 each.
 
 ## Supporting Methods
 
