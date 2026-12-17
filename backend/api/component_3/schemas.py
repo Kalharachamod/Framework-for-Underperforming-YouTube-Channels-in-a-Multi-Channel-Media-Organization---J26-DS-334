@@ -729,3 +729,113 @@ class ChannelIconsResponse(_Model):
     fetched_at: datetime | None
     items: list[ChannelIcon]
     note: str
+
+
+# --- trust experiments ---------------------------------------------------------------------------
+
+Availability = Literal["available", "missing"]
+
+
+class SignificantPair(_Model):
+    channel_a: str
+    channel_a_name: str | None
+    channel_b: str
+    channel_b_name: str | None
+    shared_commenters: int
+    expected_shared: float | None
+    z_score: float | None
+    p_value: float | None
+    q_value: float | None
+    significant: bool
+
+
+class SignificanceAfterFilter(_Model):
+    experiment_id: str | None
+    significant_pairs: int
+    same_pairs: bool
+
+
+class TrustSignificance(_Model):
+    status: Availability
+    experiment_id: str | None = None
+    created_at: datetime | None = None
+    filtered: bool | None = None
+    samples: int | None = None
+    fdr: float | None = None
+    pairs_tested: int | None = None
+    pairs_sharing: int | None = None
+    significant_pairs: int | None = None
+    significant_without_correction: int | None = None
+    after_filter: SignificanceAfterFilter | None = None
+    items: list[SignificantPair] = []
+
+
+class TrustFilter(_Model):
+    status: Availability
+    comments_before: int | None = None
+    comments_removed: int | None = None
+    commenters_before: int | None = None
+    commenters_removed: int | None = None
+    comments_per_rule: dict[str, int] = {}
+
+
+class AttackedPair(_Model):
+    source_channel_id: str
+    source_name: str | None
+    destination_channel_id: str
+    destination_name: str | None
+
+
+class AttackResult(_Model):
+    method: str
+    attack: str
+    bots: int
+    filtered: bool
+    rank_before: float | None
+    rank_after: float | None
+    best_rank: float | None
+    score_after: float | None
+    rank_correlation: float | None
+    accounts_stopped: float | None
+
+
+class TrustBotInjection(_Model):
+    status: Availability
+    experiment_id: str | None = None
+    created_at: datetime | None = None
+    embedding_settings: str | None = None
+    destinations: int | None = None
+    targets: list[AttackedPair] = []
+    items: list[AttackResult] = []
+
+
+class LinkPredictionMethod(_Model):
+    method: str
+    queries: int
+    mrr: float | None
+    auc: float | None
+    hit_at_1: float | None
+    hit_at_3: float | None
+    ndcg_at_5: float | None
+    bridge_minus_method: float | None
+    ci_low: float | None
+    ci_high: float | None
+
+
+class TrustLinkPrediction(_Model):
+    status: Availability
+    experiment_id: str | None = None
+    created_at: datetime | None = None
+    embedding_settings: str | None = None
+    hidden_links: int | None = None
+    tuned: dict[str, float | None] = {}
+    items: list[LinkPredictionMethod] = []
+
+
+class TrustResponse(_Model):
+    snapshot_id: str
+    significance: TrustSignificance
+    manipulation_filter: TrustFilter
+    bot_injection: TrustBotInjection
+    link_prediction: TrustLinkPrediction
+    note: str
