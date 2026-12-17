@@ -27,6 +27,7 @@ import type {
   NeuralModelsResponse,
   CompareResponse,
   ChannelIconsResponse,
+  TrustResponse,
 } from "./types";
 
 const BASE = "/api/v1/component-3";
@@ -111,6 +112,11 @@ export const component3Api = {
       shape(["items", "total", "columns"], ["items", "columns"]),
       signal,
     ),
+
+  /** Significance, manipulation filter, bot injection and hidden-link results (each part may be missing). */
+  trust: (c: Context, signal?: AbortSignal) =>
+    getJson<TrustResponse>(`${BASE}/trust`, snap(c),
+      shape(["significance", "manipulation_filter", "bot_injection", "link_prediction"]), signal),
 
   dashboardSummary: (c: Context, signal?: AbortSignal) =>
     getJson<DashboardSummary>(`${BASE}/dashboard/summary`, snap(c), shape(["channels", "videos", "unique_commenters"]), signal),
