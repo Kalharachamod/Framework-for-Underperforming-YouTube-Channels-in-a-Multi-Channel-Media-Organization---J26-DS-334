@@ -1,6 +1,6 @@
 # Component 3: Final Methodology
 
-This document describes the methodology in academic order. Implementation details are in `docs/architecture/*.md`, and the audit trail is in [component3_methodology_freeze.md](component3_methodology_freeze.md). The methodology is **frozen** (method version 2.0).
+This document describes the methodology in academic order. Implementation details are in `docs/architecture/*.md`, and the audit trail is in [component3_methodology_freeze.md](component3_methodology_freeze.md). The current method is **version 2.1**. Version 2.0, which also used metapath2vec inside the score, is kept as a comparison; results dated before 2026-12-13 used it.
 
 ## 4.1 Data Source
 
@@ -75,9 +75,9 @@ These are descriptive features, computed as of the snapshot time:
 | `graph_edge_features` | comment / reply / video counts, time span, `interaction_weight`, `channel_share` |
 | `graph_node_features` | per-node counts, observed public statistics (views, likes, subscribers as published), activity and recency measures, `collection_coverage`, `interaction_support_count` |
 
-## 4.7 metapath2vec (primary representation)
+## 4.7 metapath2vec (comparison representation)
 
-- **Role:** learns type-aware node embeddings. The **channel–channel cosine** is the embedding component of the score.
+- **Role:** learns type-aware node embeddings. The **channel–channel cosine** is compared with the score. It was a component of method 2.0 and is not part of method 2.1.
 - **Metapaths** (C = commenter, V = video, Ch = channel, T = topic):
   - `CVC` (co-commenting)
   - `CVChVC`
@@ -93,7 +93,7 @@ These are descriptive features, computed as of the snapshot time:
 
 ## 4.8 HGT (alternative representation)
 
-- **Role:** an alternative, attention-based heterogeneous GNN. It can replace metapath2vec as the embedding component (`--embedding-source hgt`). **It is not the primary method.**
+- **Role:** an alternative, attention-based heterogeneous GNN. Its channel cosine is compared with the score. **It is not part of method 2.1.**
 - **Configuration:** hidden 64, 2 layers, 2 heads, dropout 0.2; Adam (lr 0.005, weight decay 1e-4); 50 epochs; 5 negatives per positive; seed 42.
 - **Training objective:** link prediction on `commenter → video`.
 - **Temporal split:** the newest 20 % of edges are held out, keeping warm nodes only. A random fallback is used if there are fewer than 20 validation edges. Node features are fitted on the training graph only.
@@ -128,31 +128,29 @@ confidence                = evidence_confidence × topic_coverage_confidence    
 
 ## 4.12 Audience Bridge Score
 
-**Exact implemented formula (method 2.0):**
+**Exact implemented formula (method 2.1):**
 
 ```
 norm_x(s, d) = (x(s, d) − min_d' x(s, d')) / (max_d' x(s, d') − min_d' x(s, d'))      per source s
 
-base_score(s → d) = w_d · norm_diffusion(s → d)
-                  + w_e · norm_embedding_similarity(s, d)
-                  + w_t · norm_topic_similarity(s, d)
+base_score(s → d) = ½ · norm_diffusion(s → d) + ½ · norm_topic_similarity(s, d)
 
 AudienceBridgeScore(s → d) = base_score(s → d) × confidence(s, d)
 ```
 
 | Variable | Meaning |
 |---|---|
-| `w_d, w_e, w_t` | weights, non-negative and summing to 1. Default 1/3 each; these are provisional, documented defaults |
+| ½, ½ | equal weights of the two parts (`w_d = w_t = 0.5`, `w_e = 0` in the code); provisional defaults, not tuned |
 | `norm_*` | per-source min-max normalisation. All-zero columns → 0. A constant non-zero column → NULL (no ordering information) |
 | `confidence` | see 4.11 |
 | ranking | per source, by descending score; ties broken by destination ID, so the order is deterministic |
 
-**Formula note.** Some planning briefs quote a **two-part** form: `w_d·diffusion + w_t·topic`. The implemented and frozen method is **three-part**. The two-part form is reproduced exactly as an ablation with `--weights 0.5 0 0.5 --embedding-source none`.
+**Version note.** Method 2.0 had a third part, `norm_embedding_similarity` (metapath2vec), with weights of 1/3 each. An ablation on `rs-20261210T171708Z` showed better hidden-link recovery without it ([trust_experiments.md](../architecture/trust_experiments.md)), so method 2.1 leaves it out. The choice was made after seeing that result and needs confirming on new data. `--method-2-0` reproduces the earlier version.
 
 **Properties:**
 - **Range:** the score lies in [0, 1) and can never reach 1.
 - **Missing input:** a pair with a missing component gets a NULL score with a `score_status`. It is never silently scored 0.
-- **Direction:** only diffusion and per-source normalisation are directional. Embedding similarity, topic similarity and confidence are symmetric.
+- **Direction:** only diffusion and per-source normalisation are directional. Topic similarity and confidence are symmetric.
 
 ## 4.13 Baselines
 
@@ -173,4 +171,79 @@ There are no ground-truth relevance labels, so the evaluation measures **consist
 5. **Computational performance:** wall-clock time and Python heap peak for each method.
 6. **Sensitivity (STEP 22):** whether the top-1 destination survives component removal and changes to the weights.
 
-Relevance metrics (precision@k, NDCG, MRR) are implemented, but they are computed only when a labels file is supplied. None exists.
+7. **Hidden-link prediction:** see 4.17. This is the only test with a known correct answer.
+
+Relevance metrics against human labels (precision@k, NDCG, MRR) are implemented, but they are computed only when a labels file is supplied. None exists. The same metrics are computed on hidden links (4.17), where the answer comes from the data itself.
+
+## 4.15 Statistical Significance of a Bridge
+
+- **Question:** is a pair's shared audience larger than the two channels' sizes alone would produce?
+- **Statistic:** the number of commenters the pair shares.
+- **Null model:** random commenter–channel participation that keeps every commenter's number of channels and every channel's number of commenters (Curveball sampling, Strona et al. 2014), 999 samples, seed 42.
+- **Outputs per pair:** expected count, z-score, one-sided Monte Carlo p-value and Benjamini–Hochberg q-value. A pair is significant when q ≤ 0.05.
+- **Justification:** 999 samples allow p-values down to 0.001; the correction controls false discoveries over 120 pair tests.
+- **Role:** annotates each bridge; it does not change the score. On `rs-20261210T171708Z`, 11 of 120 pairs are significant, and the pair with the most shared commenters is not (751 observed, 941 expected).
+
+## 4.16 Resilience Against Artificial Manipulation
+
+**Manipulation filter (opt-in preprocessing).** Six documented, untuned rules flag `link_spam`, `repeated_text`, `burst`, `coordinated_text` (character n-gram cosine ≥ 0.90 from 3+ accounts within 24 h), `synchronised` accounts and `same_videos` (3+ accounts whose sets of commented videos across 2+ channels are nearly the same, TF-IDF cosine ≥ 0.90). A flag is a pattern match, not proof of a bot. On `rs-20261210T171708Z` it removes 2.27 % of comments.
+
+**Bot injection.** Fake accounts are added to a temporary copy of the data, linking a target pair that shares no real commenter:
+
+| Attack | Accounts |
+|---|---|
+| `single_account` | 1 account, 250 comments per channel |
+| `naive` | 5, 20, 100 or 5 % of commenters; template text, seconds apart |
+| `stealthy` | the same numbers; text built from real comments, random times over 30 days |
+
+Each attack is scored with and without the filter. Reported: the target's rank and score, and the rank correlation of all other pairs.
+
+**Main results (method 2.1):** the filter stops every naive attack; of the stealthy ones it stops only the largest (2,317 accounts), and 20 stealthy accounts still reach 1st place. Accounts that spread over more videos avoid the `same_videos` rule. One account reaches only 5.5th place, against 1st under PPR alone, because of the confidence factor n/(n + 3).
+
+## 4.17 Hidden-Link Prediction
+
+- Commenters active on 2+ channels are split into five folds; in each fold one random channel per commenter is hidden, and every comment-based input is recomputed without it.
+- The unknown channels are ranked from the commenter's remaining channels; the hidden one is the correct answer.
+- **Metrics:** MRR, Precision@K, Hit@K, NDCG@K, AUC-ROC; ties get the expected position.
+- **Protocol:** `k` and the weights are tuned on two folds and reported on three; differences carry a 95 % paired bootstrap interval. Popularity (channel size) is included as a baseline.
+- **Result on `rs-20261210T171708Z`:** method 2.1 MRR 0.671, method 2.0 0.527 (difference +0.143, CI 0.124 to 0.161). Method 2.1 is not distinguishable from PPR (0.664) or channel size (0.667) and is slightly below the shared-commenter count (0.695).
+
+Full tables, limits and commands: [trust_experiments.md](../architecture/trust_experiments.md).
+
+## 4.18 Forward-in-Time Test (pre-registered)
+
+- **Plan fixed before the run:** [component3_preregistration.md](component3_preregistration.md).
+- **Split:** scores are computed from comments before the cut-off T. T is the first UTC midnight on or after the 70 % point of comment times, 2026-11-19. Topic profiles and clusters use only videos published before T.
+- **Outcome:** each new channel a commenter uses from T on (659 links). The other channels the commenter is not known to use are ranked by the mean score from their earlier channels.
+- **Metrics:** as in 4.17, with a paired bootstrap over queries. The analysis is repeated without the two largest channels as candidates (S1).
+- **Baselines:** counting, popularity and PPR. Recent activity, comments weighted by exp(−age / 14 days), was added after the first results and is reported, not tested.
+- **Result:**
+  - 2.1 has MRR 0.691, equal to counting (0.700) and popularity (0.703), and not better. Without the two largest channels it is worse than both.
+  - 2.0 → 2.1 is confirmed: +0.212.
+  - Recent activity is best (0.746).
+  - Of the candidate variants, only k = 20 passes both the forward and hidden-link conditions (+0.004 and +0.010). It is not adopted without supervisor approval.
+
+## 4.19 Pair-Growth Test (pre-registered)
+
+- **Plan fixed before the run:** [component3_preregistration_pair_growth.md](component3_preregistration_pair_growth.md).
+- **Unit:** an unordered channel pair.
+- **Outcome:** commenters who were not shared by the two channels before T but are by the end of the snapshot.
+- **Predictors:** all computed before T.
+- **Metrics:**
+  - Spearman correlation, the primary metric.
+  - NDCG@10.
+  - The variance a predictor adds (ΔR²) to a least-squares model of log(1 + growth) on log(activity).
+  - Bootstrap over pairs.
+- **Result (120 pairs, 45 growing):**
+  - The shared audience adds to activity (ΔR² 0.21, supported).
+  - In an exploratory check it adds only +0.02 once channel size is included.
+  - The bridge score does not beat counting (Spearman 0.689 against 0.718).
+  - Channel size ranks pair growth best (0.764).
+
+**Reading of 4.17–4.19 together:**
+- New co-commenting follows channel size and recent activity.
+- The shared audience adds a small, real signal.
+- The bridge score's contribution is not predictive accuracy. It lies in:
+  - direction and explanation;
+  - resistance to a single fake account (4.16);
+  - the significance test (4.15), which separates real bridges from size effects.
