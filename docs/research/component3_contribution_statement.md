@@ -34,4 +34,4 @@ The contribution is the **task-specific integration and formulation**, not any i
 
 ## Thesis wording
 
-> "This research proposes and evaluates a confidence-weighted framework for ranking potential directional cross-channel audience bridges. The framework integrates established techniques (heterogeneous graph modelling, Personalized PageRank diffusion, metapath2vec embeddings, multilingual semantic similarity and evidence shrinkage) into a single, explainable, per-source ranking. It is compared with Louvain and node2vec baselines."
+> "This research proposes and evaluates a confidence-weighted framework for ranking potential directional cross-channel audience bridges. The framework integrates established techniques (heterogeneous graph modelling, Personalized PageRank diffusion, multilingual semantic similarity and evidence shrinkage) into a single, explainable, per-source ranking. It is compared with Louvain and node2vec baselines and with metapath2vec and HGT embeddings."
