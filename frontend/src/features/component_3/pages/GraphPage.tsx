@@ -185,7 +185,7 @@ function GraphMap({ d, selected, onSelect }: { d: GraphSummaryResponse; selected
         { kind: "line", label: "Relation / feeds into" }, { kind: "dash", label: "Derived (summary)" },
       ]} />
       <FlowCanvas width={W} height={H} lanes={LANES} nodes={nodes} edges={edges} onSelect={onSelect} label="Research graph map" minScale={0.55} />
-      <p className="xnote">metapath2vec and HGT are trained on the whole heterogeneous graph; their channel embeddings feed the score's embedding component.</p>
+      <p className="xnote">metapath2vec and HGT are trained on the whole heterogeneous graph; their channel embeddings are compared with the bridge score (version 2.0 also used metapath2vec inside it).</p>
     </>
   );
 }
