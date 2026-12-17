@@ -1,6 +1,22 @@
 # Component 3: Methodology Freeze
 
-*STEP 33, §16–§20. Audit date: 2026-10-15. Method version: Audience Bridge Score 2.0.*
+*STEP 33, §16–§20. Audit date: 2026-10-15. Method version audited: Audience Bridge Score 2.0.*
+
+## Method 2.1 (2026-12-13)
+
+```
+ABS(s → d) = ½ [ norm_PPR(s→d) + norm_topic(s,d) ] × n/(n+3) × min(cov_s, cov_d)
+```
+
+Method 2.1 is a **named new version**, as the freeze rule below requires. It is the project default.
+
+- **Only change:** the weights go from 1/3, 1/3, 1/3 to 1/2 (diffusion), 0 (embedding), 1/2 (topic). Normalisation, confidence, k, the PPR settings, the graph and the baselines are unchanged.
+- **Reason:** in the December experiments metapath2vec lowered hidden-link recovery ([trust_experiments.md](../architecture/trust_experiments.md)).
+- **Limit:** the change was made after seeing those results, on the same snapshot. It needs confirming on new data.
+- **Decision:** made by the student; **supervisor confirmation is pending**.
+- **Earlier results:** every result reported for `rs-20261010T081534Z` and earlier snapshots used method 2.0. They stay valid for 2.0 and must be cited as such. `--method-2-0` reproduces them.
+
+The rest of this document records the audit of method 2.0.
 
 ## Status
 
