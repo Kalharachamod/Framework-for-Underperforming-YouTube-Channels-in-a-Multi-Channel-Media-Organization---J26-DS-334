@@ -14,16 +14,8 @@ import {
 } from "../components/layout/ComponentDashboardShell";
 import { TrendoraAIChatbot } from "../features/ai/TrendoraAIChatbot";
 
-// Component 1 Pages
-const GrowthPredictionPage = lazy(() =>
-  import("../features/component_1/pages/GrowthPredictionPage").then((m) => ({ default: m.GrowthPredictionPage }))
-);
-const GrowthEvaluationPage = lazy(() =>
-  import("../features/component_1/pages/GrowthEvaluationPage").then((m) => ({ default: m.GrowthEvaluationPage }))
-);
-const NichePoolingPage = lazy(() =>
-  import("../features/component_1/pages/NichePoolingPage").then((m) => ({ default: m.NichePoolingPage }))
-);
+// Component 1 Pages (lazy-loaded inside C1Routes; old paths redirect there)
+import { C1Routes } from "../features/component_1/C1Routes";
 
 // Component 2 Pages
 const Component2Page = lazy(() =>
@@ -86,9 +78,9 @@ const CannibalizationShieldPage = lazy(() =>
 );
 
 export const C1_NAV: DashboardNavItem[] = [
-  { to: "/c1/growth-prediction", label: "Growth Opportunities", icon: "play", badge: "Pillar 1" },
-  { to: "/c1/growth-evaluation", label: "Model Benchmarks", icon: "evaluation" },
-  { to: "/c1/niche-pooling", label: "Niche Pooling", icon: "flow" },
+  { to: "/c1/collection", label: "Data Collection", icon: "status", badge: "Pillar 1" },
+  { to: "/c1/portfolio", label: "Channel Portfolio", icon: "dashboard" },
+  { to: "/c1/methodology", label: "Model & Methodology", icon: "flow" },
 ];
 
 export const C2_NAV: DashboardNavItem[] = [
@@ -200,12 +192,7 @@ function PlatformWorkspace() {
                 accentColor="#3b82f6"
                 nav={C1_NAV}
               >
-                <Routes>
-                  <Route path="growth-prediction" element={<GrowthPredictionPage />} />
-                  <Route path="growth-evaluation" element={<GrowthEvaluationPage />} />
-                  <Route path="niche-pooling" element={<NichePoolingPage />} />
-                  <Route path="*" element={<Navigate to="growth-prediction" replace />} />
-                </Routes>
+                <C1Routes />
               </ComponentDashboardShell>
             }
           />

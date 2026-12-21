@@ -1,41 +1,291 @@
-"""Pydantic schemas for Component 1: Channel Growth Prediction."""
+"""Pydantic schemas for the Component 1 dashboard (owned channels only).
+
+Fields mirror the c1.dashboard_* views and, for the predictions, the files written by
+research/component_1/modeling/export_dashboard.py. There is deliberately no field for
+an organization, cohort, membership role or holdout flag.
+"""
 
 from __future__ import annotations
-from pydantic import BaseModel
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
 
 
-class ChannelGrowthRow(BaseModel):
-    channel_id: str
-    channel_name: str
-    niche: str
-    subscribers: int
-    subscribers_formatted: str
-    video_count: int
-    total_views: int
-    views_per_sub: float
-    growth_potential_pct: int
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Schedule(_Strict):
+    local_time: str
+    timezone: str
+    label: str
+    next_run_at: datetime
+    basis: Literal["planned"]
+
+
+class RunInfo(_Strict):
+    collection_date: date
+    scheduled_for: datetime
+    started_at: datetime
+    ended_at: datetime | None
     status: str
 
 
-class GrowthMatrixResponse(BaseModel):
-    total_channels: int
-    total_videos: int
-    total_subscribers: int
-    channels: list[ChannelGrowthRow]
+class CollectionDay(_Strict):
+    collection_date: date
+    status: str
+    channel_snapshots: int
+    video_snapshots: int
 
 
-class BenchmarkModelRow(BaseModel):
-    model: str
-    accuracy: str
-    precision: str
-    recall: str
-    roc_auc: str
-    note: str
-    is_best: bool = False
+class Totals(_Strict):
+    owned_channels: int
+    owned_videos_tracked: int
 
 
-class NicheClusterRow(BaseModel):
-    niche_cluster: str
-    channel_count: int
-    exemplar_channels: str
-    color: str
+class CollectionResponse(_Strict):
+    configured: bool
+    message: str | None
+    as_of: datetime | None
+    source: str
+    schedule: Schedule
+    last_run: RunInfo | None
+    totals: Totals | None
+    days: list[CollectionDay]
+
+
+class TrendPoint(_Strict):
+    day: date
+    subscribers: int | None
+    views: int | None
+
+
+class ChannelRow(_Strict):
+    channel_id: str
+    channel_name: str | None
+    observed_at: datetime | None
+    subscribers: int | None
+    total_views: int | None
+    video_count: int | None
+    views_per_subscriber: float | None
+    previous_observed_at: datetime | None
+    subscribers_change: int | None
+    views_change: int | None
+    videos_tracked: int
+    trend: list[TrendPoint]
+
+
+class ChannelsResponse(_Strict):
+    configured: bool
+    message: str | None
+    as_of: datetime | None
+    source: str
+    channels: list[ChannelRow]
+
+
+class StrategyResult(_Strict):
+    strategy: str
+    test: float
+    cold_start: float
+
+
+class Comparison(_Strict):
+    """similarity_weighted minus another strategy, with a 95% interval."""
+    evaluation: Literal["test", "cold_start"]
+    against: str
+    difference: float
+    low: float
+    high: float
+
+
+class PeriodTested(_Strict):
+    first_day: date
+    last_day: date
+    videos: int
+    above_baseline: int
+    channels: int
+    channels_in_metric: int
+
+
+class ResultSummary(_Strict):
+    strategies: list[StrategyResult]
+    comparisons: list[Comparison]
+    test_period: PeriodTested
+
+
+class Importance(_Strict):
+    reason: str
+    label: str
+    value: float
+
+
+class TrackRecord(_Strict):
+    """Of the test videos with a probability from low to high, how many were above baseline."""
+    low: float
+    high: float
+    videos: int
+    above_baseline: int
+
+
+class Classification(_Strict):
+    """The class "above baseline" is given from the threshold on (chosen on the validation period); test metrics."""
+    threshold: float
+    accuracy: float
+    balanced_accuracy: float
+    precision: float
+    recall: float
+    f1: float
+    majority_accuracy: float
+
+
+Level = Literal["High", "Medium", "Low"]
+
+
+class LevelCheck(_Strict):
+    """Validation videos of a confidence level, and how many of them got the right class."""
+    level: Level
+    videos: int
+    correct: int
+
+
+class Indicators(_Strict):
+    """At the 7-day snapshot. Known only after publication; not model inputs."""
+    views_per_subscriber: float | None
+    views_per_day: float | None
+    likes_per_1000_views: float | None
+    comments_per_1000_views: float | None
+
+
+class ChannelIndicators(Indicators):
+    """Medians over the channel's videos with a 7-day snapshot."""
+    channel_id: str
+    channel_name: str
+    videos: int
+
+
+class TestedChannel(_Strict):
+    __test__ = False  # not a pytest class
+
+    channel_id: str
+    channel_name: str
+    test_videos: int
+    above_baseline: int
+    roc_auc: float | None
+
+
+class CategoryOption(_Strict):
+    category_id: str
+    name: str
+    videos: int
+
+
+class PlanChannel(_Strict):
+    channel_id: str
+    channel_name: str
+    training_videos: int
+    views_to_beat: int
+    typical_gap_days: float
+    longest_usual_gap_days: float
+    typical_length: int
+    usual_length: tuple[int, int]
+    typical_hour: int
+    videos_per_hour: list[int]
+    categories: list[CategoryOption]
+
+
+class OtherChannel(_Strict):
+    channel_id: str
+    channel_name: str
+    training_videos: int
+
+
+class PlanOptions(_Strict):
+    available: bool
+    message: str | None
+    channels: list[PlanChannel]
+    not_enough_history: list[OtherChannel]
+
+
+class PredictionsResponse(_Strict):
+    freeze_id: str
+    data_up_to: date
+    summary: ResultSummary
+    classification: Classification
+    confidence_check: list[LevelCheck]
+    indicators: list[ChannelIndicators]
+    importance: list[Importance]
+    track_record: list[TrackRecord]
+    channels: list[TestedChannel]
+    plan: PlanOptions
+
+
+class Reason(_Strict):
+    reason: str
+    kind: Literal["choice", "history"]
+    push: float
+    text: str
+
+
+class PredictedVideo(_Strict):
+    video_id: str
+    published_at: datetime
+    duration_seconds: int | None
+    probability: float
+    predicted_above: bool
+    confidence: Level
+    above_baseline: bool
+    views_7_days: int
+    usual_views_7_days: int
+    indicators: Indicators
+    reasons: list[Reason]
+
+
+class PredictedVideosResponse(_Strict):
+    channel_id: str
+    videos: list[PredictedVideo]
+
+
+class Opportunity(_Strict):
+    """One planned video at its best weekday. `warnings` says why it is outside the channel's usual range."""
+    duration_seconds: int
+    publish_weekday: int
+    publish_hour: int
+    category_id: str
+    category: str
+    probability: float
+    confidence: Level
+    warnings: list[str]
+    reasons: list[Reason]
+
+
+class OpportunitiesResponse(_Strict):
+    """Best first, all predicted above baseline; one row per length, hour and category."""
+    channel_id: str
+    channel_name: str
+    plans_scored: int
+    days_since_previous_upload: float
+    inside: list[Opportunity]
+    outside: list[Opportunity]
+
+
+class PlanResponse(_Strict):
+    channel_id: str
+    probability: float
+    predicted_above: bool
+    confidence: Level
+    views_to_beat: int
+    days_since_previous_upload: float
+    reasons: list[Reason]
+    track_record: TrackRecord
+    warnings: list[str]
+
+
+class ErrorBody(_Strict):
+    code: str
+    message: str
+
+
+class ErrorResponse(_Strict):
+    error: ErrorBody

@@ -1,58 +1,134 @@
-"""API routes for Component 1: Channel Growth Prediction."""
+"""Component 1 API routes (read-only). Mounted under /api/v1/component-1.
+
+/collection and /channels read the owned-channel c1.dashboard_* views through
+Component1Service. Without C1_DASHBOARD_DB_URL they answer 200 with
+`configured: false`; a database failure is a 503 with a generic message.
+
+/predictions* serve the exported results of the final run (PredictionStore): files
+only, no database. /predictions/plan also needs the optional xgboost package.
+"""
 
 from __future__ import annotations
-from fastapi import APIRouter, Request
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request
+
+from backend import errors
 from backend.api.component_1 import schemas as sc
+from backend.services.component_1.predictions import (
+    InvalidPlan,
+    PlanUnavailable,
+    PredictionStore,
+    PredictionsUnavailable,
+    UnknownChannel,
+)
+from backend.services.component_1.service import Component1Service, DashboardUnavailable
 
 router = APIRouter(prefix="/api/v1/component-1", tags=["Component 1: Channel Growth Prediction"])
 
-
-@router.get("/growth-matrix", response_model=sc.GrowthMatrixResponse, summary="Live channel growth matrix")
-def get_growth_matrix(request: Request):
-    """Calculate and return channel views/sub and growth potential from live PostgreSQL data."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_growth_matrix()
-
-
-@router.get("/benchmarks", response_model=list[sc.BenchmarkModelRow], summary="Tree model benchmark evaluation")
-def get_benchmarks(request: Request):
-    """Return model comparison between Random Forest, XGBoost, and LightGBM."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_benchmarks()
+ERRORS = {503: {"model": sc.ErrorResponse,
+                "description": "Component 1 data could not be read (`storage_unavailable`)."}}
+UNAVAILABLE = "Component 1 data is temporarily unavailable. Try again later."
+PREDICTION_ERRORS = {
+    404: {"model": sc.ErrorResponse, "description": "The channel has no predictions (`not_found`)."},
+    503: {"model": sc.ErrorResponse, "description": "The exported files cannot be read, or xgboost is not installed "
+                                                    "(`storage_unavailable`)."},
+}
+PREDICTIONS_UNAVAILABLE = "The Component 1 predictions could not be read on this server."
 
 
-@router.get("/niche-clusters", response_model=list[sc.NicheClusterRow], summary="Portfolio niche cluster breakdown")
-def get_niche_clusters(request: Request):
-    """Return portfolio channels grouped into functional niche clusters."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_niche_clusters()
+def service(request: Request) -> Component1Service:
+    return request.app.state.component1
 
 
-@router.get("/shap-attribution", summary="SHAP feature attribution breakdown")
-def get_shap_attribution(request: Request, channel_name: str = "eTunes"):
-    """Compute feature contribution weights for a channel."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_shap_attribution(channel_name=channel_name)
+Service = Annotated[Component1Service, Depends(service)]
+
+_store = PredictionStore()  # reads its files at first use
 
 
-@router.get("/similarity-matrix", summary="Niche similarity kernel matrix")
-def get_similarity_matrix(request: Request):
-    """Return 6x6 similarity matrix W_ij and transfer diagnostics."""
-    service = getattr(request.app.state, "component1", None)
-    if not service:
-        from backend.services.component_1.service import Component1Service
-        service = Component1Service()
-    return service.get_similarity_kernel_matrix()
+def predictions() -> PredictionStore:
+    return _store
 
+
+Predictions = Annotated[PredictionStore, Depends(predictions)]
+ChannelId = Annotated[str, Query(min_length=1, max_length=64)]
+
+
+@router.get("/collection", response_model=sc.CollectionResponse, responses=ERRORS,
+            summary="Nightly collection status for owned channels")
+def get_collection(svc: Service):
+    """Last run (times and status), the planned next run, owned channel and video totals, and
+    owned-channel snapshot counts per collection day (last 60 days)."""
+    try:
+        return svc.collection()
+    except DashboardUnavailable:
+        return errors.error(503, "storage_unavailable", UNAVAILABLE)
+
+
+@router.get("/channels", response_model=sc.ChannelsResponse, responses=ERRORS,
+            summary="Owned channel portfolio with daily change and 60-day trend")
+def get_channels(svc: Service):
+    """Latest snapshot per owned channel, the change since its previous snapshot, and one point
+    per Asia/Colombo day for the last 60 days."""
+    try:
+        return svc.channels()
+    except DashboardUnavailable:
+        return errors.error(503, "storage_unavailable", UNAVAILABLE)
+
+
+@router.get("/predictions", response_model=sc.PredictionsResponse, responses=PREDICTION_ERRORS,
+            summary="Saved results of the final run, and the options of Plan a video")
+def get_predictions(store: Predictions):
+    """Summary metrics, SHAP importance, how often each range of probabilities came true, and the channels."""
+    try:
+        return store.overview()
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
+@router.get("/predictions/videos", response_model=sc.PredictedVideosResponse, responses=PREDICTION_ERRORS,
+            summary="Test videos of one channel with probability, result and top reasons")
+def get_predicted_videos(store: Predictions, channel_id: ChannelId):
+    try:
+        return store.videos(channel_id)
+    except UnknownChannel as exc:
+        return errors.error(404, "not_found", str(exc))
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
+@router.get("/predictions/opportunities", response_model=sc.OpportunitiesResponse, responses=PREDICTION_ERRORS,
+            summary="Best planned videos of one channel from a fixed grid")
+def get_opportunities(store: Predictions, channel_id: ChannelId):
+    """Scored in the export, so this does not need xgboost. Patterns in past videos, not proof of cause."""
+    try:
+        return store.opportunities(channel_id)
+    except UnknownChannel as exc:
+        return errors.error(404, "not_found", str(exc))
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
+@router.get("/predictions/plan", response_model=sc.PlanResponse, responses=PREDICTION_ERRORS,
+            summary="Estimate for one planned video of a channel")
+def get_plan(store: Predictions, channel_id: ChannelId,
+             duration_seconds: Annotated[int, Query(ge=1, le=43_200)],
+             category_id: Annotated[str, Query(pattern=r"^\d{1,3}$")],
+             publish_weekday: Annotated[int, Query(ge=0, le=6, description="0 = Monday, Asia/Colombo")],
+             publish_hour: Annotated[int, Query(ge=0, le=23, description="Asia/Colombo")],
+             days_since_previous_upload: Annotated[float | None, Query(
+                 ge=0, le=365, description="the channel's typical gap if left out")] = None):
+    """The channel's saved model on the user's choices and the channel's state at the data freeze. The counts
+    of earlier videos are capped at the channel's training maximum. Nothing is stored."""
+    try:
+        return store.plan(channel_id, duration_seconds, category_id, publish_weekday, publish_hour,
+                          days_since_previous_upload)
+    except UnknownChannel as exc:
+        return errors.error(404, "not_found", str(exc))
+    except InvalidPlan as exc:
+        return errors.error(422, "invalid_parameter", str(exc))
+    except PlanUnavailable as exc:
+        return errors.error(503, "storage_unavailable", str(exc))
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
