@@ -1,0 +1,9 @@
+# Prospective demand sampling pilot • 21 December 2026
+
+Freeze the first 1,200 completed reviews. Of these, 966 clear training labels include 74 demands. Two extra existing reviews are excluded. Keep the original queue paused. Use review.py in this folder. Pilot records are separate and must later be reconciled by item ID, never appended as new comments.
+
+The training pool of 632 was shuffled within genre and divided into two disjoint random halves, then randomly allocated to strategies. Each round per arm has 19 drama, 15 music/chat and 16 reality items. Draw uniformly within genre for the control. Active sampling takes 13, 10 and 11 respectively with the highest demand scores then the 6, 5 and 5 remaining closest to zero. The blinded mixed queue retains title and programme. No model suggestions. First-save elapsed seconds may include breaks or exclude time before a reload.
+
+Run pilot.py with the absa_2k_v1 directory as argument from here after completing each round. It fits balanced logistic regression with character TF-IDF and frozen centered E5 on the common seed plus each arm's own clear acquisitions. Round 2 requires all 100 first-round labels. Set PILOT_ROUND=round2 when launching the second portal. Freeze first-round labels before retraining. No audit evaluation.
+
+Primary outcome is clear demand yield per 100 reviewed in each arm. Keep unclear in the review budget but exclude it from binary fitting. Report subtype counts and exploratory precision, recall, F1 and false alarms on the same 146 development items (11 positives, seed F1 0.519). Compare paired predictions by video bootstrap before interpreting differences. One split and limited positives restrict inference. Do not estimate population frequencies from this enriched queue. Check historical exposure before any confirmatory evaluation.
