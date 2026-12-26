@@ -7,6 +7,8 @@ This guide is for a new researcher reproducing Component 3. The commands are the
 
 ## 1. Environment setup
 
+**Quick setup (one command).** After cloning, run `python scripts/setup_env.py`. It creates `.venv`, installs the pinned versions from `requirements-lock.txt` plus the project, creates `.env` from `.env.example` if there is no `.env` (an existing one is never read), and checks that the paper snapshot data is in `data/`. Add `--frontend` to also install the dashboard packages, or `--check` to only report what is missing. The manual steps below do the same thing.
+
 Prerequisites: Python 3.10 or later (the reported runs used 3.13.2), Node.js 18 or later, Git, and about 2 GB of free disk space.
 
 ```powershell
@@ -136,7 +138,10 @@ The two pre-registrations are [component3_preregistration.md](component3_preregi
 ```powershell
 .venv\Scripts\python.exe -m research.component_3.reproduce              # all paper tables from the stored runs
 .venv\Scripts\python.exe -m research.component_3.reproduce --commands   # the command behind each run
+.venv\Scripts\python.exe -m research.component_3.reproduce --figures    # tables plus the paper figures
 ```
+
+- `--figures` also draws seven figures from the same checked tables, as PNG (slides) and PDF (paper), in `research/component_3/results/<snapshot>/figures/`: significant pairs (observed vs expected), hidden links, the forward test, the fake-account attack, pair growth, less data, and filter sensitivity. Bridge score 2.1 is the blue bar or line; the other methods are grey or have their own fixed colour.
 
 - The script loads the runs listed in `PAPER_RUNS` in `research/component_3/reproduce.py`, checks every table against its checksum in `run.json`, and writes `research/component_3/results/<snapshot>/tables.md` plus one CSV per table.
 - Copy numbers into the thesis or paper from `tables.md`, never by hand from a terminal.

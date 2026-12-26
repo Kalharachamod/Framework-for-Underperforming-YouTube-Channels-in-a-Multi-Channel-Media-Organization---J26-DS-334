@@ -25,7 +25,8 @@ Owner: Koonara K M K C (IT23200760)
 - `analysis.py`: quick analysis of **any** organization from the dashboard ("Analyze Organization"): fresh small-sample collection, an organization-only snapshot and the pipeline up to the Audience Bridge Score (HGT, node2vec and the evaluation are skipped). Exploratory; separate from the Derana research dataset. See [docs/architecture/org_analysis.md](../../docs/architecture/org_analysis.md).
 
 - `evaluation/significance.py`, `bot_injection.py`, `link_prediction.py`, `forward_links.py`, `variant_checks.py`, `pair_growth.py`: trust experiments and the two pre-registered forward tests. See [docs/architecture/trust_experiments.md](../../docs/architecture/trust_experiments.md).
-- `reproduce.py`: rebuilds every paper table from the stored runs, with checksums checked (`python -m research.component_3.reproduce`).
+- `reproduce.py`: rebuilds every paper table from the stored runs, with checksums checked (`python -m research.component_3.reproduce`; add `--figures` for the paper figures, drawn by `figures.py`).
+- `scripts/setup_env.py` (repository root): one-command environment setup (`python scripts/setup_env.py`, or `--check`).
 
 ## Reproducing the results
 Step by step: [docs/research/component3_reproduction_guide.md](../../docs/research/component3_reproduction_guide.md) (sections 12a and 12b for the paper's results).
