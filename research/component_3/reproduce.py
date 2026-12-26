@@ -2,6 +2,7 @@
 
     python -m research.component_3.reproduce                       # tables for the paper's snapshot
     python -m research.component_3.reproduce --commands            # the commands that recreate each run
+    python -m research.component_3.reproduce --figures             # tables plus the paper figures (PNG, PDF)
 
 Every run listed in PAPER_RUNS is loaded from data/processed/component_3/<snapshot>/<kind>/<id>/, its table
 checksums are verified against run.json, and the tables are written as Markdown and CSV to
@@ -173,6 +174,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="reproduce", description="Rebuild the Component 3 paper tables.")
     ap.add_argument("--snapshot", default=SNAPSHOT)
     ap.add_argument("--commands", action="store_true", help="print the commands that recreate each run")
+    ap.add_argument("--figures", action="store_true", help="also draw the paper figures (PNG and PDF)")
     args = ap.parse_args(argv)
     if args.commands:
         for kind, (eid, cmd) in {**PAPER_RUNS, "evaluation": EVALUATION}.items():
@@ -185,6 +187,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     out = write(tables, metas, args.snapshot, Path(__file__).resolve().parent / "results" / args.snapshot)
     print(f"{len(tables)} tables from {len(metas)} runs (checksums verified) -> {out}")
+    if args.figures:
+        from research.component_3 import figures
+
+        files = figures.draw_all(tables, out.parent / "figures")
+        print(f"{len(files) // 2} figures (PNG and PDF) -> {out.parent / 'figures'}")
     return 0
 
 
