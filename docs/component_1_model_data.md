@@ -814,6 +814,105 @@ In the whole freeze it flags 2,821 of 7,112 videos (39.7%).
 - Version 2 is a sensitive detector of large spikes, not a filter for removing videos
   automatically. It is not used to clean the data, and run 4 stays the final result.
 
+## Actionable recommendations (Refinement 1, 27 Dec 2026)
+
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/counterfactuals.py   # once; refuses if its folder exists
+```
+
+For a video that its channel's saved final `similarity_weighted` XGBoost model puts
+below the class threshold (0.432139), an exhaustive grid search over length, publish
+hour, weekday and upload gap finds the fewest changes that bring the estimate to the
+threshold. Every setting, metric and baseline is in `docs/component_1_refinement_plan.md`,
+fixed before any result (written 25 Dec 2026, revised and corrected 27 Dec 2026 before
+the run). Nothing was trained, tuned or chosen. Run once on 27 Dec 2026, without DiCE.
+Results: `run4_final/counterfactuals/` (git-ignored). `test_c1_counterfactuals.py`
+(synthetic data and hand-written models only) checks the search, the ranking, the
+usual-range rule, the metrics and the backtest.
+
+| Method | What may change |
+|---|---|
+| `usual_range` (main) | any of the four features; the whole suggested plan must be inside the channel's usual range (the confidence rule's definition) |
+| `unconstrained` | the same grid without the usual-range limit |
+| `one_at_a_time` | one feature, to its best value inside that feature's rule |
+
+**Test week (primary).** 30 Nov to 5 Dec 2026, 634 videos, out-of-sample for the final
+models; 427 of them are below the threshold. **The test period was seen once before, in
+run 1, before the strategies were redesigned.** These metrics need no label, and nothing
+was chosen from them.
+
+| Method | Validity | Mean gain, first suggestion | Sparsity (changes) | One change | Proximity | Plausibility |
+|---|---|---|---|---|---|---|
+| `usual_range` | 99.5% (425 of 427) | +53.6 points | 1.094 | 90.6% | 0.182 | 100% |
+| `unconstrained` | 100% (427 of 427) | +56.8 points | 1.009 | 99.1% | 0.190 | 21.9% |
+| `one_at_a_time` | 98.6% (421 of 427) | +53.1 points | 1.000 | 100% | 0.169 | 89.1% |
+
+**Validation week (secondary, in-sample for the final models).** 15 to 21 Nov 2026, 641
+videos, 399 below the threshold. The final models were trained on these videos.
+
+| Method | Validity | Mean gain, first suggestion | Sparsity (changes) | One change | Proximity | Plausibility |
+|---|---|---|---|---|---|---|
+| `usual_range` | 99.0% (395 of 399) | +54.6 points | 1.086 | 91.4% | 0.188 | 100% |
+| `unconstrained` | 100% (399 of 399) | +57.0 points | 1.013 | 98.7% | 0.190 | 16.9% |
+| `one_at_a_time` | 98.0% (391 of 399) | +54.3 points | 1.000 | 100% | 0.171 | 88.2% |
+
+- Validity: share of below-threshold plans with a suggestion that reaches the threshold.
+  Gain: probability of the first suggestion minus that of the real plan. Proximity: mean
+  normalized distance of the four features, 0 to 1. Plausibility: share of suggestions
+  inside the usual range. All defined in the plan.
+
+**Coverage per channel, test week, `usual_range`:**
+
+| Channel | Below threshold | With a suggestion |
+|---|---|---|
+| Ada Derana | 271 | 271 |
+| TV Derana | 78 | 78 |
+| Ada Derana Tamil | 38 | 38 |
+| Ada Derana News Channel \| English | 14 | 14 |
+| Pulse.lk | 11 | 11 |
+| Dream Star | 8 | 8 |
+| Ada Derana Education | 3 | 3 |
+| Ada Derana News Channel | 2 | 2 |
+| TV Derana LIVE | 2 | 0 (no feasible plan) |
+| FM Derana | 0 | – |
+
+In the validation week every below-threshold plan of the 8 channels with at least 20
+training videos got a suggestion. FM Derana (1) and TV Derana LIVE (3) got none, and
+Derana Shorts (2 videos) has no saved model.
+
+**What the first suggestions change** (test week, `usual_range`, 425 videos): length only
+339, gap 36, length and hour 21, length and gap 15, hour 10, hour and gap 4. The mean
+probability goes from 0.248 to 0.784.
+
+**Main finding.** The usual-range limit keeps validity (99.5% against 100% without it)
+and costs 3.2 points of mean gain, while plausibility rises from 22% (unconstrained) and
+89% (one at a time) to 100%. Validity alone does not separate the methods: the model can
+almost always be pushed over the threshold.
+
+**Backtest (exploratory, observational): inconclusive.** It compares the above-baseline
+rate of test videos whose real settings were close to their highest-probability feasible
+plan with that of the others. At the primary cut, proximity ≤ 0.10, only 6 of 629 videos
+are close, and none of them is below the threshold: rate 0.833 against 0.379 (difference
++0.455, 95% interval 0.085 to 0.648), on too few videos to read, with no channel mean. At
+0.05 no video is close. The 0.20 row (33 close, +0.363, 0.204 to 0.522) is a sensitivity
+check, not the primary result. It is observational, and it partly repeats the model's
+ranking, because a close video is one the model already rates highly.
+
+**Limitations.**
+
+- The suggestions are the model's what-if, not cause and effect. They show how the
+  saved model responds, not what a change would do to the views.
+- They are dominated by length: 339 of 425 first suggestions change the length only,
+  in line with the models' preference for longer videos.
+- Probabilities above 60% are optimistic (validation calibration: 14 points too high in
+  the top range), so a suggested 0.78 is not a promise.
+- The ranking takes the largest gain among the plans with the fewest changes, not the
+  smallest change that is just enough. That is why the gains are large.
+- TV Derana LIVE and FM Derana get no suggestions: with fewer than 20 training videos no
+  plan is inside their usual range (`confidence.levels()`).
+- DiCE was not run (decided before any result: untested code path, separate
+  environment needed).
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
