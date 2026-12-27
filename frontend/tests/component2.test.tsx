@@ -244,8 +244,21 @@ describe("Component 2 research evidence", () => {
     expect(within(validation).getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("demo view shows only the demo sections and links back to the full view", async () => {
-    await openPage("/component-2?view=demo");
+  it("filters feedback by video and resets on programme change", async () => {
+    render(<MemoryRouter initialEntries={["/component-2?view=demo"]}><AppRoutes /></MemoryRouter>);
+    const stats = screen.getByRole("region", {name:"Programme totals"});
+    expect(stats).toHaveTextContent("190");
+    expect(stats).toHaveTextContent("32");
+    const video = screen.getByLabelText("Episode or video");
+    await userEvent.selectOptions(video, "0");
+    expect(stats).toHaveTextContent("1 sampled video");
+    await userEvent.selectOptions(screen.getByLabelText("Programme"), "Haadu");
+    expect(video).toHaveValue("");
+    expect(screen.queryByText(/Chamara Ranawaka/)).toBeNull();
+  });
+
+  it("earlier demo view shows only the demo sections and links back to the full view", async () => {
+    await openPage("/component-2?view=earlier");
     const nav = screen.getByRole("navigation", { name: "Component 2 sections" });
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Key findings", "Experiments explained", "Gap and novelty", "Data flow", "Annotated examples", "Viewer requests", "Gap analysis", "Validation"]);
     const requests = screen.getByRole("region", { name: "What viewers asked for, and whether the channel can supply it" });

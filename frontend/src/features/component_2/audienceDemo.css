@@ -1,0 +1,13 @@
+.ademo .ad-filters,.ademo .ad-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px;align-items:center}
+.ademo .ad-filters>*{min-width:0}
+.ademo select{width:100%;text-overflow:ellipsis}
+.ademo summary,.ademo .ad-video{cursor:pointer;color:var(--accent-strong);font-weight:650;padding:12px 0;border-bottom:1px solid var(--border)}
+.ademo .ad-video{width:100%;display:flex;gap:10px;justify-content:space-between;background:none;border:0;border-bottom:1px solid var(--border);text-align:left;line-height:1.6}
+.ademo .ad-video strong{white-space:nowrap}
+.ademo .ad-video:hover,.ademo .ad-video[aria-pressed=true],.ademo summary:hover{text-decoration:underline}
+.ademo .ad-track{display:flex;background:#e8edf5;border-radius:6px;overflow:hidden;height:10px;margin:6px 0}
+.ademo .ad-track i{background:#3863ae}
+.ademo .ad-key{display:flex;flex-wrap:wrap;gap:16px}
+.ademo .ad-key i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}
+.ademo div i.ad-0{background:#078679}.ademo div i.ad-1{background:#dc633f}.ademo div i.ad-2{background:#8da1ba}.ademo div i.ad-3{background:#8162bf}.ademo div i.ad-4{background:#d4b351}
+@media(max-width:760px){.ademo .ad-filters,.ademo .ad-line,.ademo .c2-two{grid-template-columns:minmax(0,1fr);gap:8px}}

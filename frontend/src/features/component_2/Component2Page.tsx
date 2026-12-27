@@ -1,3 +1,5 @@
+import { AudienceDemo } from "./AudienceDemo";
+import { PilotResults } from "./PilotResults";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Fold } from "../../components/common/Fold";
@@ -337,8 +339,10 @@ function FuturePanel() {
 
 export function Component2Page() {
   const [params] = useSearchParams();
+  if (params.get("view") === "results") return <PilotResults />;
   if (params.get("view") === "sample") return <SampleOutputDashboard />;
-  const demo = params.get("view") === "demo";
+  if (params.get("view") === "demo") return <AudienceDemo />;
+  const demo = params.get("view") === "earlier";
   const sections = demo
     ? [["findings", "Key findings"], ["explained", "Experiments explained"], ["why", "Gap and novelty"], ["flow", "Data flow"], ["examples", "Annotated examples"], ["requests", "Viewer requests"], ["gap", "Gap analysis"], ["validation", "Validation"]]
     : [["findings", "Key findings"], ["explained", "Experiments explained"], ["why", "Gap and novelty"], ["flow", "Data flow"], ["overview", "Study overview"], ["progress", "Development stages"], ["examples", "Annotated examples"], ["requests", "Viewer requests"], ["methods", "Design comparisons"], ["gap", "Gap analysis"], ["validation", "Validation"], ["pipeline", "Analysis pipeline"], ["questions", "Research Q&A"]];
@@ -346,7 +350,11 @@ export function Component2Page() {
     ? <Link className="button c2-view-switch" to="/component-2">Show full research view</Link>
     : <Link className="button c2-view-switch" to="/component-2?view=demo"><Icon name="play" size={16} /> Demo view</Link>;
   return <div className={`c2-page${demo ? " c2-page--demo" : ""}`}>
-    <header className="c2-hero"><div className="c2-hero__body"><p className="c2-kicker">J26-DS-334 · {demo ? "Prototype demo" : `Research progress · Evidence as of ${EVIDENCE_DATE}`}</p><h1>{COMPONENT_TITLE}</h1><p>Identify genuine multilingual audience content demands, model audience demand and channel content supply in a shared semantic topic space, and quantify gaps using Jensen–Shannon Divergence.</p><div className="c2-hero__actions"><Link className="button c2-methodology-cta" to="/component-2/methodology"><Icon name="flow" size={18} /> Open Methodology Explorer <span aria-hidden="true">→</span></Link>{viewSwitch}<Link className="button c2-methodology-cta" to="/component-2?view=sample">Preview sample output →</Link></div>{!demo && <div className="c2-hero__tags"><Badge tone="ok">Corpus frozen</Badge><Badge tone="warn">Intent models remain weak</Badge><Badge tone="ok">Supply topics modelled</Badge><Badge tone="warn">Gap analysis in progress</Badge></div>}</div><div className="c2-hero__aside"><Icon name="topic" size={30} /><strong>Evidence-led prototype</strong><span>Current priority</span><p>Verify request screening and supply alignment; establish independent evaluation.</p></div></header>
+    {!demo && <div className="c2-row" style={{padding:"16px 20px",background:"#103752",borderRadius:12,color:"#fff",flexWrap:"wrap"}}>
+      <strong>Current study · Audience demand and target-specific sentiment</strong>
+      <a href="/c2-progress.html" style={{background:"#fff",color:"#103752",padding:"9px 15px",borderRadius:8,fontWeight:700}}>Open progress review &amp; dashboard →</a>
+    </div>}
+    <header className="c2-hero"><div className="c2-hero__body"><p className="c2-kicker">J26-DS-334 · {demo ? "Prototype demo" : `Earlier research · Evidence as of ${EVIDENCE_DATE}`}</p><h1>{COMPONENT_TITLE}</h1><p>Identify genuine multilingual audience content demands, model audience demand and channel content supply in a shared semantic topic space, and quantify gaps using Jensen–Shannon Divergence.</p><div className="c2-hero__actions"><Link className="button c2-methodology-cta" to="/component-2?view=results">Latest experiment results →</Link><Link className="button c2-methodology-cta" to="/component-2/methodology"><Icon name="flow" size={18} /> Open Methodology Explorer <span aria-hidden="true">→</span></Link>{viewSwitch}<Link className="button c2-methodology-cta" to="/component-2?view=sample">Preview sample output →</Link></div>{!demo && <div className="c2-hero__tags"><Badge tone="ok">Corpus frozen</Badge><Badge tone="warn">Intent models remain weak</Badge><Badge tone="ok">Supply topics modelled</Badge><Badge tone="warn">Gap analysis in progress</Badge></div>}</div><div className="c2-hero__aside"><Icon name="topic" size={30} /><strong>Evidence-led prototype</strong><span>Current priority</span><p>Verify request screening and supply alignment; establish independent evaluation.</p></div></header>
     <nav className="c2-section-nav" aria-label="Component 2 sections">{sections.map(([id, label]) => <a key={id} href={`#c2-${id}`}>{label}</a>)}</nav>
     <CurrentFindings />
     <ExperimentWalkthrough />
