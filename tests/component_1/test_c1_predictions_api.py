@@ -26,7 +26,13 @@ CHANNEL = {"channel_id": A, "channel_name": "Owned Channel A", "model": f"models
            "baselines": {"7": 3.0, "14": 3.1, "30": 3.2}, "n_prior": {"7": 50, "14": 45, "30": 30}, "size_band": "small",
            "typical_gap_days": 0.25, "longest_usual_gap_days": 2.0, "typical_length": 120, "usual_length": [30, 600],
            "typical_hour": 18, "videos_per_hour": [0] * 17 + [3, 40, 17, 0, 0, 0, 0],
-           "categories": [{"category_id": "25", "name": "News & Politics", "videos": 60}]}
+           "categories": [{"category_id": "25", "name": "News & Politics", "videos": 60}],
+           "suggestion_grid": {"lengths": [30, 60, 120, 300, 600], "gaps": [0.1, 0.25, 0.5, 1.0, 2.0]}}
+C, D = "UC_synthetic_owned_C", "UC_synthetic_owned_D"
+FEW = {**CHANNEL, "channel_id": C, "channel_name": "Owned Channel C", "model": f"models/{C}.json", "training_videos": 15}
+NARROW = {**CHANNEL, "channel_id": D, "channel_name": "Owned Channel D", "model": f"models/{D}.json", "training_videos": 25,
+          "usual_length": [30, 40], "videos_per_hour": [0, 0, 0, 25] + [0] * 20,  # short morning videos only
+          "suggestion_grid": {"lengths": [30, 35, 40], "gaps": [0.1, 0.25]}}
 REASON = {"reason": "length", "kind": "choice", "push": 0.5, "text": "A length of 2 min 0 s raised the estimate."}
 VIDEO = {"video_id": "synthetic01", "channel_id": A, "published_at": "2026-12-01T10:00:00Z", "duration_seconds": 120,
          "probability": 0.7, "predicted_above": True, "confidence": "Medium", "above_baseline": True, "views_7_days": 2000,
@@ -48,7 +54,7 @@ RESULTS = {
                  for c in (A, B)],
     "videos": [VIDEO, {**VIDEO, "video_id": "synthetic02", "channel_id": B, "duration_seconds": None}],
 }
-PLAN = {"columns": COLUMNS, "channels": [CHANNEL],
+PLAN = {"columns": COLUMNS, "channels": [CHANNEL, FEW, NARROW],
         "not_enough_history": [{"channel_id": B, "channel_name": "Owned Channel B", "training_videos": 3}]}
 SLOT = {"duration_seconds": 180, "publish_weekday": 0, "publish_hour": 18, "category_id": "25", "category": "News & Politics",
         "probability": 0.8, "confidence": "Medium", "warnings": [], "reasons": [REASON]}
@@ -85,9 +91,10 @@ def folder(tmp_path):
     (tmp_path / "predictions.json").write_text(json.dumps(RESULTS), encoding="utf-8")
     (tmp_path / "plan.json").write_text(json.dumps(PLAN), encoding="utf-8")
     (tmp_path / "opportunities.json").write_text(json.dumps(BEST), encoding="utf-8")
-    model = tmp_path / CHANNEL["model"]
-    tiny_model(model) if HAS_XGBOOST else model.write_text("{}")
-    names = ("predictions.json", "plan.json", "opportunities.json", CHANNEL["model"])
+    for channel in PLAN["channels"]:
+        model = tmp_path / channel["model"]
+        tiny_model(model) if HAS_XGBOOST else model.write_text("{}")
+    names = ("predictions.json", "plan.json", "opportunities.json", *(c["model"] for c in PLAN["channels"]))
     (tmp_path / "manifest.json").write_text(json.dumps(
         {"files": {n: hashlib.sha256((tmp_path / n).read_bytes()).hexdigest() for n in names}}), encoding="utf-8")
     return tmp_path
@@ -111,7 +118,7 @@ def test_overview_has_the_results_and_plan_options_but_no_videos_or_model_intern
     assert all(body[name] == RESULTS[name] for name in ("classification", "confidence_check", "indicators"))
     channel = body["plan"]["channels"][0]
     assert channel["views_to_beat"] == 999 and channel["typical_gap_days"] == 0.25
-    assert {"model", "baselines", "n_prior", "size_band"}.isdisjoint(channel)
+    assert {"model", "baselines", "n_prior", "size_band", "suggestion_grid"}.isdisjoint(channel)
     assert body["plan"]["not_enough_history"] == PLAN["not_enough_history"]
 
 
@@ -167,6 +174,94 @@ def test_choices_change_the_estimate_and_the_gap_is_used(client):
     assert ask(duration_seconds=590)["probability"] > ask(duration_seconds=70)["probability"]
     assert ask(publish_hour=18)["probability"] > ask(publish_hour=3)["probability"]
     assert ask(days_since_previous_upload=1.5)["days_since_previous_upload"] == 1.5
+
+
+@needs_xgboost
+def test_a_plan_below_the_threshold_gets_up_to_three_changes_inside_the_usual_range(client):
+    ask = lambda **changes: client.get(f"{API}/plan", params={**QUERY, **changes}).json()
+    body = ask(duration_seconds=31)
+    assert body["predicted_above"] is False
+    better = body["improvement"]
+    assert better["status"] == "suggestions" and better["message"] == page.IMPROVE_MESSAGES["suggestions"]
+    assert better["threshold"] == 0.43 and 1 <= len(better["suggestions"]) <= 3
+    sizes = [len(s["changes"]) for s in better["suggestions"]]
+    assert sizes == sorted(sizes)  # fewest changes first
+    assert len({tuple(c["feature"] for c in s["changes"]) for s in better["suggestions"]}) == len(sizes)  # each set once
+    for s in better["suggestions"]:
+        assert s["probability"] >= 0.43 and s["confidence"] == "Medium"  # 60 training videos, inside the usual range
+        assert s["gain"] == pytest.approx(s["probability"] - body["probability"], abs=2e-4)
+        assert page.outside_usual(CHANNEL, s["duration_seconds"], s["publish_hour"], s["days_since_previous_upload"]) == []
+        assert all(c["old"] != c["new"] for c in s["changes"])
+        again = ask(duration_seconds=s["duration_seconds"], publish_hour=s["publish_hour"], publish_weekday=s["publish_weekday"],
+                    days_since_previous_upload=s["days_since_previous_upload"])
+        assert again["predicted_above"] is True and again["probability"] == pytest.approx(s["probability"], abs=1e-4)
+        assert again["improvement"]["status"] == "already_above"
+    length = next(c for s in better["suggestions"] for c in s["changes"] if c["feature"] == "length")
+    assert length["old"] == "31 s" and length["label"] == "Length"
+
+
+@needs_xgboost
+def test_a_plan_already_above_the_threshold(client):
+    better = client.get(f"{API}/plan", params={**QUERY, "duration_seconds": 600}).json()["improvement"]
+    assert (better["status"], better["message"], better["suggestions"]) == (
+        "already_above", "This plan is already above the channel's usual level.", [])
+
+
+@needs_xgboost
+def test_a_channel_with_fewer_than_twenty_training_videos_gets_no_suggestion(client):
+    better = client.get(f"{API}/plan", params={**QUERY, "channel_id": C, "duration_seconds": 31}).json()["improvement"]
+    assert (better["status"], better["message"], better["suggestions"]) == (
+        "not_enough_history", "Not enough history to suggest changes.", [])
+
+
+@needs_xgboost
+def test_no_change_inside_the_usual_range_reaches_the_threshold(client):
+    body = client.get(f"{API}/plan", params={**QUERY, "channel_id": D, "duration_seconds": 35, "publish_hour": 3}).json()
+    better = body["improvement"]
+    assert better["status"] == "none_reach" and better["suggestions"] == []
+    assert better["message"] == page.IMPROVE_MESSAGES["none_reach"]
+    assert body["probability"] <= better["best_probability"] < 0.43
+
+
+@needs_xgboost
+@pytest.mark.parametrize("plan, must_change", [({"duration_seconds": 1000}, "length"), ({"duration_seconds": 600, "publish_hour": 20}, "hour")])
+def test_a_plan_above_the_threshold_but_outside_the_usual_range_gets_plans_inside_it(client, plan, must_change):
+    """Dashboard addition, not part of the evaluated Refinement 1."""
+    ask = lambda **changes: client.get(f"{API}/plan", params={**QUERY, **changes}).json()
+    body = ask(**plan)
+    assert body["predicted_above"] is True and body["confidence"] == "Low" and body["warnings"]
+    better = body["improvement"]
+    assert better["status"] == "outside_suggestions" and better["message"] == page.IMPROVE_MESSAGES["outside_suggestions"]
+    assert better["message"].startswith("The estimate is above the usual level, but this plan is outside the channel's usual range")
+    assert 1 <= len(better["suggestions"]) <= 3
+    sizes = [len(s["changes"]) for s in better["suggestions"]]
+    assert sizes == sorted(sizes) and len({tuple(c["feature"] for c in s["changes"]) for s in better["suggestions"]}) == len(sizes)
+    for s in better["suggestions"]:
+        assert must_change in {c["feature"] for c in s["changes"]}  # a value outside the range has to change
+        assert s["probability"] >= 0.43 and s["confidence"] == "Medium"
+        assert s["gain"] == pytest.approx(s["probability"] - body["probability"], abs=2e-4)  # may be negative here
+        assert page.outside_usual(CHANNEL, s["duration_seconds"], s["publish_hour"], s["days_since_previous_upload"]) == []
+        again = ask(duration_seconds=s["duration_seconds"], publish_hour=s["publish_hour"], publish_weekday=s["publish_weekday"],
+                    days_since_previous_upload=s["days_since_previous_upload"])
+        assert again["improvement"]["status"] == "already_above"  # inside and above: no search
+    assert better["best_probability"] >= max(s["probability"] for s in better["suggestions"])
+
+
+@needs_xgboost
+def test_a_plan_above_the_threshold_but_outside_the_usual_range_where_no_plan_inside_reaches_it(client):
+    body = client.get(f"{API}/plan", params={**QUERY, "channel_id": D, "duration_seconds": 1000, "publish_hour": 20}).json()
+    assert body["predicted_above"] is True and body["confidence"] == "Low"
+    better = body["improvement"]
+    assert better["status"] == "outside_none_reach" and better["suggestions"] == []
+    assert better["message"] == page.IMPROVE_MESSAGES["outside_none_reach"]
+    assert better["message"].endswith("No plan inside the usual range reaches the usual level.")
+    assert better["best_probability"] is not None and better["best_probability"] < 0.43
+
+
+def test_a_plan_above_the_threshold_and_inside_the_usual_range_gets_no_search():
+    """Without a model: the search is never reached."""
+    better = page.improvement(None, COLUMNS, CHANNEL, page.plan_row(COLUMNS, CHANNEL, 120, "25", 2, 18, 0.25), 0.9, 0.43)
+    assert better["status"] == "already_above" and better["best_probability"] is None
 
 
 def test_short_and_long_videos_set_the_right_columns():

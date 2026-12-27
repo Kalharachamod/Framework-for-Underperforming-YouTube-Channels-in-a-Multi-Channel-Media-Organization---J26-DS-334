@@ -270,6 +270,36 @@ class OpportunitiesResponse(_Strict):
     outside: list[Opportunity]
 
 
+class PlanChange(_Strict):
+    feature: Literal["length", "hour", "weekday", "gap"]
+    label: str
+    old: str
+    new: str
+
+
+class PlanSuggestion(_Strict):
+    """A changed plan inside the channel's usual range that reaches the threshold: the model's what-if."""
+    changes: list[PlanChange]
+    probability: float
+    gain: float
+    confidence: Level
+    duration_seconds: int
+    publish_hour: int
+    publish_weekday: int
+    days_since_previous_upload: float
+
+
+class PlanImprovement(_Strict):
+    """How to improve this plan, by the rules of Refinement 1 (method usual_range). The outside_* statuses (a plan
+    above the threshold but outside the usual range) are a dashboard addition, not part of the evaluated Refinement 1."""
+    status: Literal["suggestions", "already_above", "not_enough_history", "none_reach",
+                    "outside_suggestions", "outside_none_reach"]
+    message: str
+    threshold: float
+    best_probability: float | None
+    suggestions: list[PlanSuggestion]
+
+
 class PlanResponse(_Strict):
     channel_id: str
     probability: float
@@ -280,6 +310,7 @@ class PlanResponse(_Strict):
     reasons: list[Reason]
     track_record: TrackRecord
     warnings: list[str]
+    improvement: PlanImprovement
 
 
 class ErrorBody(_Strict):

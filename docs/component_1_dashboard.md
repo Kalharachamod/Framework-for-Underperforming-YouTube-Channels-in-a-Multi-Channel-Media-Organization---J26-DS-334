@@ -36,7 +36,7 @@ backend/services/component_1/artifacts/ (committed) ── PredictionStore ─�
 | File in `artifacts/` | Content |
 |---|---|
 | `predictions.json` | summary metrics and intervals, SHAP importance, track record of the probabilities, class threshold with its test metrics, median indicators per channel, and the 634 test videos with probability, class, confidence, result, views, indicators and top 3 reasons |
-| `plan.json` | per offered channel: its state at the freeze cutoff and what its training videos look like |
+| `plan.json` | per offered channel: its state at the freeze cutoff, what its training videos look like, and the length and gap grid of "How to improve this plan" |
 | `opportunities.json` | per offered channel: the best of a fixed grid of planned videos |
 | `models/<channel_id>.json` | the 8 saved `similarity_weighted` XGBoost models |
 | `manifest.json` | freeze id, run and SHA-256 checksums; the backend refuses files that do not match |
@@ -147,6 +147,57 @@ video with the channel's saved model. Nothing is stored.
 - The estimate describes patterns in past videos. It does not show that changing the
   hour or the length would cause more views.
 
+### How to improve this plan
+
+A box under the estimate of "Plan a video". It uses the rules of Refinement 1, method
+`usual_range` (`research/component_1/modeling/counterfactuals.py`, settings in
+`component_1_refinement_plan.md`), on the plan the user entered: the same model inputs as
+the estimate, with the channel's state at the freeze cutoff (the counts of earlier
+videos capped as in "Plan a video", and the channel's typical gap filled in when none is
+entered).
+
+| Rule | Value |
+|---|---|
+| What may change | length, publish hour, weekday, time since the previous upload; category and the channel's history never change |
+| Values tried | the channel's 5th to 95th length percentiles and 0th to 95th gap percentiles (in `plan.json` as `suggestion_grid`, made by `counterfactuals.channel_range()`), every hour and weekday, each with the plan's own value added: at most 40,320 plans |
+| Feasible | the whole changed plan inside the channel's usual range (the confidence rule); a value of the plan outside it has to change |
+| Order | fewest changes, then the largest gain, then the smallest change (proximity), then the smaller values; a plan is skipped if a chosen one changes the same set of features; up to 3 |
+| Reaches | a probability of at least the class threshold, 0.432139 |
+
+- **Shown:** each suggestion as old → new value of what changes, the new estimate, its
+  difference from the plan's estimate in points, and its confidence level (High or Medium: a suggestion is
+  inside the usual range by construction).
+- **Plan at or above the threshold and inside the usual range:** "This plan is already
+  above the channel's usual level." **Below the threshold, no feasible change reaches
+  it:** says so and shows the best reachable estimate.
+- **Plan at or above the threshold but outside the usual range** (Low confidence): "The
+  estimate is above the usual level, but this plan is outside the channel's usual range,
+  so the estimate is less reliable. Plans inside the usual range that also reach the
+  usual level:", then up to 3 plans from the same search, feasibility and order. The
+  values outside the range have to change, and those changes count. Such a plan can have
+  a lower estimate than the one entered (shown as negative points). If none reaches the
+  threshold: "… No plan inside the usual range reaches the usual level." and the best
+  reachable estimate. **This case is a dashboard addition and is not part of the
+  evaluated Refinement 1**, which searched only for videos below the threshold. The
+  parity test covers only plans below the threshold.
+- **Fewer than 20 training videos:** "Not enough history to suggest changes." No channel
+  offered in "Plan a video" has fewer than 20, so this case is there for the rule and its
+  tests.
+- **Always shown:** "These are the model's what-if suggestions, not a guarantee.
+  Probabilities above 60% tend to be optimistic."
+- The results of Refinement 1 (`component_1_model_data.md`, "Actionable
+  recommendations") are of real test videos with their own history. The box uses the
+  same rules, but its starting plan is entered by the user with the channel's state at
+  the freeze, so those evaluation numbers do not describe it and are not shown here.
+- The rules take the largest gain among the fewest changes, so the first suggestion is
+  the strongest change among the fewest changes, not the smallest sufficient change. In
+  Refinement 1, 339 of 425 first suggestions on the test week changed the length only.
+  Ranking by the smallest sufficient change is possible future work; the Refinement 1
+  ranking is unchanged here.
+- `test_c1_plan_improvement.py` checks on the 8 committed models that the backend and
+  `counterfactuals.py` give the same suggestions; the backend cannot load the research
+  code, so `predictions.improvement()` is a port of it.
+
 **XGBoost is optional.** It is not in the shared `requirements.txt`. Without it the
 results still work, and "Plan a video" says "unavailable: install
 research/component_1/requirements-modeling.txt". To enable it on a server:
@@ -223,8 +274,13 @@ channel without an estimate. Scored in the export, so XGBoost is not needed.
 
 `GET /api/v1/component-1/predictions/plan?channel_id=UC…&duration_seconds=600&category_id=25&publish_weekday=0&publish_hour=18`
 (0 = Monday; optional `days_since_previous_upload`): probability, views to beat, top
-5 reasons, class, confidence, track record and warnings. 404 for a channel without an estimate, 422 for
-an invalid choice, 503 if the files cannot be read or XGBoost is missing.
+5 reasons, class, confidence, track record, warnings and `improvement` ("How to improve
+this plan": `status` `suggestions`, `already_above`, `not_enough_history`,
+`none_reach`, or for a plan above the threshold but outside the usual range
+`outside_suggestions` or `outside_none_reach`, `message`, `threshold`, `best_probability` and up to 3 `suggestions`, each
+with its changes as old and new text, probability, gain, confidence and the changed
+plan). 404 for a channel without an estimate, 422 for an invalid choice, 503 if the files
+cannot be read or XGBoost is missing.
 
 The next run time is computed from the planned 02:00 Asia/Colombo schedule
 (`basis: "planned"`); the real scheduler is outside the `c1` schema.

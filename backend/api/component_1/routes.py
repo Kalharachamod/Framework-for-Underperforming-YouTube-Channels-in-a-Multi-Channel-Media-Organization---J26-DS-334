@@ -120,7 +120,9 @@ def get_plan(store: Predictions, channel_id: ChannelId,
              days_since_previous_upload: Annotated[float | None, Query(
                  ge=0, le=365, description="the channel's typical gap if left out")] = None):
     """The channel's saved model on the user's choices and the channel's state at the data freeze. The counts
-    of earlier videos are capped at the channel's training maximum. Nothing is stored."""
+    of earlier videos are capped at the channel's training maximum. `improvement` holds up to 3 changes inside the
+    channel's usual range that reach the threshold (the rules of Refinement 1): the model's what-if, not a
+    guarantee. Nothing is stored."""
     try:
         return store.plan(channel_id, duration_seconds, category_id, publish_weekday, publish_hour,
                           days_since_previous_upload)

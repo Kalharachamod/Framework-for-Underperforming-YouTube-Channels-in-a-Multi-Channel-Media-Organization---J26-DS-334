@@ -7,7 +7,9 @@ predictions.json  summary metrics, SHAP importance, track record of the probabil
                   every test video with its probability, class, confidence, result, normalized
                   indicators and top 3 reasons, and the median indicators per channel
 plan.json         per channel with a saved model and at least 20 training videos: its
-                  state at the freeze cutoff and what its training videos look like
+                  state at the freeze cutoff, what its training videos look like, and the
+                  length and gap grid of Refinement 1 for "How to improve this plan"
+                  (counterfactuals.channel_range(), so both use the same values)
 opportunities.json  per offered channel: the best of a fixed grid of planned videos
 models/<channel>.json  the saved similarity_weighted models of those channels
 manifest.json     the freeze, the run's commit and a SHA-256 checksum of every file
@@ -49,6 +51,7 @@ final = _load("c1_final_for_export", Path(__file__).with_name("final.py"))
 tuning, dataset, split = final.tuning, final.dataset, final.split
 trust = _load("c1_confidence_for_export", Path(__file__).with_name("confidence.py"))
 page = trust.page
+suggest = _load("c1_counterfactuals_for_export", Path(__file__).with_name("counterfactuals.py"))
 
 STRATEGY = "similarity_weighted"
 SHOWN = ("similarity_weighted", "channel_only", "traditional_pooled")
@@ -191,7 +194,7 @@ def plan(run_dir: Path, obs: pd.DataFrame, cutoff, table: pd.DataFrame, index: p
             {"channel_id": c, "horizon": horizons, "as_of": pd.Timestamp(cutoff)})).set_index(pd.Index(horizons))
         used = own_facts["category_id"].astype("string").value_counts()
         hours = own["publish_hour"].astype(int).value_counts()
-        usual = trust.usual_range(own)
+        usual, grid = trust.usual_range(own), suggest.channel_range(c, own).grid
         channels.append({
             "channel_id": c, "channel_name": names[c], "model": f"models/{c}.json", "training_videos": len(own),
             "baselines": {str(a): round(float(now.at[a, "baseline"]), 6) for a in horizons},
@@ -203,6 +206,7 @@ def plan(run_dir: Path, obs: pd.DataFrame, cutoff, table: pd.DataFrame, index: p
             "typical_hour": int(hours.sort_index().idxmax()), "videos_per_hour": usual["videos_per_hour"],
             "categories": [{"category_id": k, "name": page.CATEGORIES.get(k, f"Category {k}"), "videos": int(n)}
                            for k, n in used.items()],
+            "suggestion_grid": {"lengths": [int(v) for v in grid.length], "gaps": [float(v) for v in grid.gap]},
         })
     others = [{"channel_id": c, "channel_name": name, "training_videos": int(counts.get(c, 0))}
               for c, name in names.items() if c not in offered]

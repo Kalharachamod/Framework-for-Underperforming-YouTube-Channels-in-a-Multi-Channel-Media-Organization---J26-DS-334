@@ -5,9 +5,9 @@ research/component_1/modeling/export_dashboard.py and checked against the checks
 in manifest.json. It uses no database, no environment variable and no network.
 
 The results and the opportunities need nothing but the standard library. "Plan a video" scores one
-made-up video with the channel's saved XGBoost model; xgboost is optional, and
-without it only that part is unavailable. SHAP values come from xgboost itself
-(pred_contribs), so the shap package is not needed.
+made-up video with the channel's saved XGBoost model, and its "How to improve this plan" box searches
+for changes with the same model; xgboost (with numpy) is optional, and without it only that part is
+unavailable. SHAP values come from xgboost itself (pred_contribs), so the shap package is not needed.
 
 The export script loads this file too, so the test videos and the planned videos
 are scored, grouped and worded by the same code.
@@ -174,7 +174,7 @@ class PredictionStore:
         """Everything except the test videos, with the options of "Plan a video"."""
         results, plan = self._read()["predictions.json"], self._read()["plan.json"]
         available = importlib.util.find_spec("xgboost") is not None
-        hidden = ("model", "baselines", "n_prior", "size_band")
+        hidden = ("model", "baselines", "n_prior", "size_band", "suggestion_grid")
         return {**{k: v for k, v in results.items() if k != "videos"},
                 "plan": {"available": available, "message": None if available else PLAN_UNAVAILABLE,
                          "channels": [{k: v for k, v in c.items() if k not in hidden}
@@ -208,16 +208,19 @@ class PredictionStore:
             raise InvalidPlan("this channel has not used this category in the training data")
         gap = channel["typical_gap_days"] if days_since_previous_upload is None else days_since_previous_upload
         row = plan_row(plan["columns"], channel, duration_seconds, category_id, publish_weekday, publish_hour, gap)
-        probabilities, pushes = score(self._model(channel), plan["columns"], [[row[c] for c in plan["columns"]]])
+        model = self._model(channel)
+        probabilities, pushes = score(model, plan["columns"], [[row[c] for c in plan["columns"]]])
         bands = data["predictions.json"]["track_record"]
+        threshold = data["predictions.json"]["classification"]["threshold"]
         notes = warnings(channel, duration_seconds, publish_hour, gap)
         return {"channel_id": channel_id, "probability": round(probabilities[0], 4),
-                "predicted_above": probabilities[0] >= data["predictions.json"]["classification"]["threshold"],
+                "predicted_above": probabilities[0] >= threshold,
                 "confidence": confidence(channel["training_videos"], not notes),
                 "views_to_beat": views(channel["baselines"]["7"]), "days_since_previous_upload": gap,
                 "reasons": reasons(row, pushes[0], TOP_PLAN),
                 "track_record": next(b for b in reversed(bands) if probabilities[0] >= b["low"]),
-                "warnings": notes}
+                "warnings": notes,
+                "improvement": improvement(model, plan["columns"], channel, row, probabilities[0], threshold)}
 
     def _model(self, channel: Mapping[str, Any]):
         with self._lock:
@@ -288,3 +291,130 @@ def warnings(channel: Mapping[str, Any], duration_seconds: int, publish_hour: in
     if "gap" in outside:
         out.append(f"This channel rarely waits longer than {gap_text(channel['longest_usual_gap_days'])} between uploads.")
     return out
+
+
+# How to improve this plan -----------------------------------------------------------------------
+# The rules of Refinement 1, method usual_range: research/component_1/modeling/counterfactuals.py, settings in
+# docs/component_1_refinement_plan.md. The backend cannot load the research code, so this is a port of it;
+# tests/component_1/test_c1_plan_improvement.py checks that both give the same suggestions.
+
+ACTIONABLE = {"length": "duration_seconds", "hour": "publish_hour", "weekday": "publish_weekday",
+              "gap": "days_since_previous_upload"}
+ACTION_LABELS = {"length": "Length", "hour": "Publish hour", "weekday": "Weekday", "gap": "Time since previous upload"}
+TOP_SUGGESTIONS = 3
+IMPROVE_MESSAGES = {
+    "suggestions": "Changes inside this channel's usual range that bring the estimate to its usual level: "
+                   "fewest changes first, then the largest gain.",
+    "already_above": "This plan is already above the channel's usual level.",
+    "not_enough_history": "Not enough history to suggest changes.",
+    "none_reach": "No change inside this channel's usual range brings the estimate to its usual level.",
+    # Dashboard addition, not part of the evaluated Refinement 1: a plan above the threshold but outside the usual range
+    "outside_suggestions": "The estimate is above the usual level, but this plan is outside the channel's usual range, "
+                           "so the estimate is less reliable. Plans inside the usual range that also reach the usual level:",
+    "outside_none_reach": "The estimate is above the usual level, but this plan is outside the channel's usual range, "
+                          "so the estimate is less reliable. No plan inside the usual range reaches the usual level.",
+}
+
+
+def value_text(feature: str, value: float) -> str:
+    if feature == "length":
+        return length_text(value)
+    if feature == "hour":
+        return f"{int(value):02d}:00–{int(value):02d}:59"
+    return DAYS[int(value)] if feature == "weekday" else gap_text(value)
+
+
+def _probabilities(model, columns: Sequence[str], rows):
+    """The model's probabilities, from the DMatrix of score(), without the SHAP values."""
+    import numpy as np
+    import xgboost
+
+    data = xgboost.DMatrix(np.asarray(rows, dtype="float64"), feature_names=list(columns), nthread=1)
+    return np.asarray(model.predict(data), dtype="float64")
+
+
+def _proximity(planned, start, moved, channel: Mapping[str, Any]):
+    """Mean over the four features of a distance in [0, 1], as in Refinement 1: length and gap (in hours) on a log
+    scale over the channel's usual range, hour and weekday on the circle; unchanged 0, a change to or from a
+    missing value 1."""
+    import numpy as np
+
+    low, high = channel["usual_length"]
+    span, scale = float(np.log10(1 + high) - np.log10(1 + low)), float(np.log10(1 + 24 * channel["longest_usual_gap_days"]))
+
+    def far(a, b, s):
+        if not s > 0:
+            return np.ones_like(a)
+        with np.errstate(invalid="ignore"):
+            return np.abs(np.log10(1 + a) - np.log10(1 + b)) / s
+
+    hour, day = np.abs(planned[:, 1] - start[1]), np.abs(planned[:, 2] - start[2])
+    parts = np.column_stack([far(planned[:, 0], start[0], span), np.minimum(hour, 24 - hour) / 12,
+                             np.minimum(day, 7 - day) / 3, far(24 * planned[:, 3], 24 * start[3], scale)])
+    parts = np.where(np.isnan(parts), 1.0, np.minimum(parts, 1.0))
+    return np.where(moved, parts, 0.0).mean(axis=1)
+
+
+def improvement(model, columns: Sequence[str], channel: Mapping[str, Any], row: Mapping[str, float],
+                probability: float, threshold: float) -> dict[str, Any]:
+    """Up to 3 changes of length, hour, weekday and gap that bring a plan below the threshold to it. Every
+    combination of the channel's grid values (each with the plan's own value added) is scored; the whole plan must
+    be inside the channel's usual range. Order: fewest changes, largest gain, smallest proximity, smaller values;
+    a plan is skipped if a chosen one changes the same set of features. The model's what-if, not a guarantee.
+
+    A plan already at or above the threshold gets no search if it is inside the usual range. If it is outside, the
+    same search runs (a dashboard addition, not part of the evaluated Refinement 1): its values outside the range
+    have to change, and those changes count; the gain may then be negative."""
+    def answer(status: str, best: float | None = None, found: Sequence[dict[str, Any]] = ()) -> dict[str, Any]:
+        return {"status": status, "message": IMPROVE_MESSAGES[status], "threshold": threshold,
+                "best_probability": best, "suggestions": list(found)}
+
+    if channel["training_videos"] < MIN_MEDIUM:  # confidence.levels(): no plan is inside the usual range
+        return answer("not_enough_history")
+    reached, missed = "suggestions", "none_reach"
+    if probability >= threshold:
+        if not outside_usual(channel, row["duration_seconds"], int(row["publish_hour"]), row["days_since_previous_upload"]):
+            return answer("already_above")
+        reached, missed = "outside_suggestions", "outside_none_reach"
+    import numpy as np
+
+    names, grid = list(ACTIONABLE.values()), channel["suggestion_grid"]
+    start = np.array([row[n] for n in names], dtype="float64")
+    tried = (grid["lengths"], range(24), range(7), grid["gaps"])
+    values = [np.array([np.nan]) if i == 3 and np.isnan(s) else np.unique(np.append(np.asarray(list(t), dtype="float64"), s))
+              for i, (t, s) in enumerate(zip(tried, start))]
+    planned = np.stack(np.meshgrid(*values, indexing="ij"), axis=-1).reshape(-1, len(names))
+    at = {c: i for i, c in enumerate(columns)}
+    rows = np.repeat(np.array([[row[c] for c in columns]], dtype="float64"), len(planned), axis=0)
+    for i, name in enumerate(names):
+        rows[:, at[name]] = planned[:, i]
+    for name, bucket in (("duration_bucket_short", planned[:, 0] <= 60), ("duration_bucket_long", planned[:, 0] > 60)):
+        if name in at:
+            rows[:, at[name]] = bucket
+    p = _probabilities(model, columns, rows)
+    moved = ~((planned == start) | (np.isnan(planned) & np.isnan(start)))
+    n = moved.sum(axis=1)
+    low, high = channel["usual_length"]
+    per_hour = np.asarray(channel["videos_per_hour"])
+    with np.errstate(invalid="ignore"):  # as outside_usual(): an unknown length is outside, an unknown gap is not counted
+        inside = ((low <= planned[:, 0]) & (planned[:, 0] <= high)
+                  & (per_hour[planned[:, 1].astype(int)] >= MIN_VIDEOS_AT_HOUR)
+                  & ~(planned[:, 3] > channel["longest_usual_gap_days"]))
+    feasible = inside & (n > 0)
+    if not feasible.any():
+        return answer(missed)
+    best = round(float(p[feasible].max()), 4)
+    pick = np.flatnonzero(feasible & (p >= threshold))
+    if not len(pick):
+        return answer(missed, best)
+    near, v = _proximity(planned[pick], start, moved[pick], channel), np.nan_to_num(planned[pick], nan=np.inf)
+    order = pick[np.lexsort((v[:, 3], v[:, 2], v[:, 1], v[:, 0], near, -p[pick], n[pick]))]
+    _, first = np.unique(moved[order] @ (1 << np.arange(len(names))), return_index=True)
+    found = [{"changes": [{"feature": f, "label": ACTION_LABELS[f], "old": value_text(f, start[k]),
+                           "new": value_text(f, planned[i, k])} for k, f in enumerate(ACTIONABLE) if moved[i, k]],
+              "probability": round(float(p[i]), 4), "gain": round(float(p[i] - probability), 4),
+              "confidence": confidence(channel["training_videos"], True),  # inside by construction
+              "duration_seconds": int(planned[i, 0]), "publish_hour": int(planned[i, 1]),
+              "publish_weekday": int(planned[i, 2]), "days_since_previous_upload": float(planned[i, 3])}
+             for i in order[np.sort(first)[:TOP_SUGGESTIONS]]]
+    return answer(reached, best, found)

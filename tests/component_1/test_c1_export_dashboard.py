@@ -24,7 +24,8 @@ export = load("c1_export", ROOT / "research/component_1/modeling/export_dashboar
 runs = load("c1_final_tests", Path(__file__).with_name("test_c1_final.py"))
 page = export.page
 PLAN_FIELDS = {"channel_id", "channel_name", "model", "training_videos", "baselines", "n_prior", "size_band", "typical_gap_days",
-               "longest_usual_gap_days", "typical_length", "usual_length", "typical_hour", "videos_per_hour", "categories"}
+               "longest_usual_gap_days", "typical_length", "usual_length", "typical_hour", "videos_per_hour", "categories",
+               "suggestion_grid"}
 VIDEO_FIELDS = {"video_id", "channel_id", "published_at", "duration_seconds", "probability", "predicted_above", "confidence",
                 "above_baseline", "views_7_days", "usual_views_7_days", "indicators", "reasons"}
 OPPORTUNITY_FIELDS = {"duration_seconds", "publish_weekday", "publish_hour", "category_id", "category", "probability",
@@ -234,6 +235,14 @@ class ExportTests(unittest.TestCase):
             self.assertEqual(sum(c["videos_per_hour"]), len(own))
             self.assertAlmostEqual(c["typical_gap_days"], own["days_since_previous_upload"].median(), places=5)
         self.assertGreater(capped, 0)
+
+    def test_the_suggestion_grid_is_that_of_refinement_1(self):
+        inputs = pd.read_parquet(self.run_dir / "models/inputs_base_train.parquet")
+        owner = runs.FinalRunTests.table.set_index("video_id").loc[inputs.index, "channel_id"].to_numpy()
+        for c in self.plan["channels"]:
+            grid = export.suggest.channel_range(c["channel_id"], inputs[owner == c["channel_id"]]).grid
+            self.assertEqual(c["suggestion_grid"], {"lengths": grid.length.tolist(), "gaps": grid.gap.tolist()})
+            self.assertEqual(max(c["suggestion_grid"]["gaps"]), c["longest_usual_gap_days"])
 
     def test_a_second_export_is_identical_and_checksums_match(self):
         self.assertEqual(export.build(self.run_dir, self.obs, runs.CUTOFF, self.names), self.files)

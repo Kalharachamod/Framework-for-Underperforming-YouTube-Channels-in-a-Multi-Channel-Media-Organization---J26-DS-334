@@ -220,6 +220,36 @@ export interface PlanQuery {
   days_since_previous_upload?: number;
 }
 
+/** One changed choice of a suggestion, as text: "18:00–18:59" -> "20:00–20:59". */
+export interface PlanChange {
+  feature: "length" | "hour" | "weekday" | "gap";
+  label: string;
+  old: string;
+  new: string;
+}
+
+/** A changed plan inside the channel's usual range that reaches the threshold: the model's what-if. */
+export interface PlanSuggestion {
+  changes: PlanChange[];
+  probability: number;
+  gain: number;
+  confidence: Level;
+  duration_seconds: number;
+  publish_hour: number;
+  publish_weekday: number;
+  days_since_previous_upload: number;
+}
+
+/** "How to improve this plan", by the rules of Refinement 1. The outside_* statuses (above the threshold but outside
+ * the usual range) are a dashboard addition, not part of the evaluated Refinement 1. */
+export interface PlanImprovement {
+  status: "suggestions" | "already_above" | "not_enough_history" | "none_reach" | "outside_suggestions" | "outside_none_reach";
+  message: string;
+  threshold: number;
+  best_probability: number | null;
+  suggestions: PlanSuggestion[];
+}
+
 export interface PlanResponse {
   channel_id: string;
   probability: number;
@@ -230,6 +260,7 @@ export interface PlanResponse {
   reasons: Reason[];
   track_record: TrackRecord;
   warnings: string[];
+  improvement: PlanImprovement;
 }
 
 function isPredictions(data: unknown): data is PredictionsResponse {
@@ -252,8 +283,10 @@ function isOpportunities(data: unknown): data is OpportunitiesResponse {
 }
 
 function isPlan(data: unknown): data is PlanResponse {
-  return hasKeys(data, ["probability", "predicted_above", "confidence", "views_to_beat", "reasons", "track_record", "warnings"])
-    && typeof data.probability === "number" && isList(data.reasons) && isList(data.warnings);
+  return hasKeys(data, ["probability", "predicted_above", "confidence", "views_to_beat", "reasons", "track_record", "warnings", "improvement"])
+    && typeof data.probability === "number" && isList(data.reasons) && isList(data.warnings)
+    && hasKeys(data.improvement, ["status", "message", "best_probability", "suggestions"]) && isList(data.improvement.suggestions)
+    && data.improvement.suggestions.every((s) => hasKeys(s, ["changes", "probability", "confidence"]) && isList(s.changes));
 }
 
 export function getPredictions(signal?: AbortSignal): Promise<PredictionsResponse> {

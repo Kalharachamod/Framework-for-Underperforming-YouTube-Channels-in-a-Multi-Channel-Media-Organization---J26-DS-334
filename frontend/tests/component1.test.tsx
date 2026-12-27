@@ -76,10 +76,35 @@ const predictions = {
     not_enough_history: [{ channel_id: "UC_synthetic_owned_B", channel_name: "Owned Channel B", training_videos: 3 }],
   },
 };
+const improvement = (status: string, overrides = {}) => ({
+  status, message: {
+    suggestions: "Changes inside this channel's usual range that bring the estimate to its usual level: fewest changes first, then the largest gain.",
+    already_above: "This plan is already above the channel's usual level.",
+    not_enough_history: "Not enough history to suggest changes.",
+    none_reach: "No change inside this channel's usual range brings the estimate to its usual level.",
+    outside_suggestions: "The estimate is above the usual level, but this plan is outside the channel's usual range, so the estimate is less reliable. Plans inside the usual range that also reach the usual level:",
+    outside_none_reach: "The estimate is above the usual level, but this plan is outside the channel's usual range, so the estimate is less reliable. No plan inside the usual range reaches the usual level.",
+  }[status], threshold: 0.432139, best_probability: null, suggestions: [], ...overrides,
+});
+// Above the usual level but outside the usual range (an hour without past videos): Low confidence.
 const planned = {
   channel_id: "UC_synthetic_owned_A", probability: 0.7234, predicted_above: true, confidence: "Low", views_to_beat: 999, days_since_previous_upload: 0.25,
   reasons: [reason("A length of 2 min 5 s raised the estimate."), reason("The channel's size (small) lowered the estimate.", "history", -0.2)],
   track_record: { low: 0.6, high: 0.8, videos: 66, above_baseline: 36 }, warnings: ["This channel has no past videos published at this hour."],
+  improvement: improvement("outside_none_reach", { best_probability: 0.4012 }),
+};
+const plannedInside = { ...planned, confidence: "Medium", warnings: [], improvement: improvement("already_above") };
+const suggestion = (changes: [string, string, string, string][], probability: number, overrides = {}) => ({
+  changes: changes.map(([feature, label, old, now]) => ({ feature, label, old, new: now })), probability, gain: probability - 0.2512,
+  confidence: "Medium", duration_seconds: 1350, publish_hour: 20, publish_weekday: 0, days_since_previous_upload: 0.25, ...overrides,
+});
+const plannedBelow = {
+  ...planned, probability: 0.2512, predicted_above: false, confidence: "Medium", warnings: [],
+  improvement: improvement("suggestions", { best_probability: 0.8123, suggestions: [
+    suggestion([["length", "Length", "2 min 5 s", "22 min 30 s"]], 0.8123),
+    suggestion([["hour", "Publish hour", "18:00–18:59", "20:00–20:59"]], 0.4511, { duration_seconds: 125 }),
+    suggestion([["length", "Length", "2 min 5 s", "5 min 0 s"], ["gap", "Time since previous upload", "6.0 hours", "1.0 days"]], 0.6),
+  ] }),
 };
 
 const slot = (hour: number, overrides = {}) => ({
@@ -382,6 +407,73 @@ describe("Component 1 Predictions", () => {
     await user.selectOptions(card.getByLabelText("Channel"), "UC_synthetic_owned_C");
     expect(card.queryByText("72%")).not.toBeInTheDocument();
     expect((card.getByLabelText("Length: seconds") as HTMLInputElement).value).toBe("45");
+  });
+
+  it("suggests up to three changes for a plan below the channel's usual level", async () => {
+    const user = userEvent.setup();
+    predictionsApi({ "predictions/plan": { body: plannedBelow } });
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    expect(card.queryByRole("region", { name: "How to improve this plan" })).not.toBeInTheDocument();
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    const box = within(await card.findByRole("region", { name: "How to improve this plan" }));
+    expect(box.getByRole("heading", { name: "How to improve this plan" })).toBeInTheDocument();
+    const items = Array.from(box.getAllByRole("list")[0].children) as HTMLElement[]; // the numbered suggestions
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent("Length: 2 min 5 s → 22 min 30 s");
+    expect(items[0]).toHaveTextContent(/New estimate 81% \(\+56 points\)\. Confidence: .*Medium/);
+    expect(items[1]).toHaveTextContent("Publish hour: 18:00–18:59 → 20:00–20:59");
+    expect(items[2]).toHaveTextContent(/Length: 2 min 5 s → 5 min 0 s.*Time since previous upload: 6\.0 hours → 1\.0 days/);
+    expect(box.getByText(/fewest changes first, then the largest gain/)).toBeInTheDocument();
+    expect(box.getByText("These are the model's what-if suggestions, not a guarantee. Probabilities above 60% tend to be optimistic.")).toBeInTheDocument();
+  });
+
+  it("offers plans inside the usual range for a plan above the usual level but outside the range", async () => {
+    const user = userEvent.setup();
+    predictionsApi({ "predictions/plan": { body: { ...planned, improvement: improvement("outside_suggestions", { best_probability: 0.6544, suggestions: [
+      { ...suggestion([["hour", "Publish hour", "03:00–03:59", "18:00–18:59"]], 0.6544), gain: 0.6544 - 0.7234 },
+      { ...suggestion([["hour", "Publish hour", "03:00–03:59", "19:00–19:59"], ["length", "Length", "2 min 5 s", "22 min 30 s"]], 0.7612), gain: 0.7612 - 0.7234 },
+    ] }) } } });
+    renderAt("/c1/predictions");
+    await user.click(await screen.findByRole("button", { name: "Estimate" }));
+    const box = within(await screen.findByRole("region", { name: "How to improve this plan" }));
+    expect(box.getByText(/^The estimate is above the usual level, but this plan is outside the channel's usual range, so the estimate is less reliable\. Plans inside the usual range that also reach the usual level:$/)).toBeInTheDocument();
+    expect(box.queryByText("This plan is already above the channel's usual level.")).not.toBeInTheDocument();
+    const items = Array.from(box.getAllByRole("list")[0].children) as HTMLElement[];
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("Publish hour: 03:00–03:59 → 18:00–18:59");
+    expect(items[0]).toHaveTextContent(/New estimate 65% \(−7 points\)\. Confidence: .*Medium/); // lower than the plan, but inside the range
+    expect(items[1]).toHaveTextContent(/New estimate 76% \(\+4 points\)/);
+    expect(box.getByText(/These are the model's what-if suggestions, not a guarantee\./)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["already_above", plannedInside, "This plan is already above the channel's usual level."],
+    ["outside_none_reach", planned,
+      "The estimate is above the usual level, but this plan is outside the channel's usual range, so the estimate is less reliable. No plan inside the usual range reaches the usual level. The best reachable estimate is 40%."],
+    ["not_enough_history", { ...plannedBelow, improvement: improvement("not_enough_history") }, "Not enough history to suggest changes."],
+    ["none_reach", { ...plannedBelow, improvement: improvement("none_reach", { best_probability: 0.3812 }) },
+      "No change inside this channel's usual range brings the estimate to its usual level. The best reachable estimate is 38%."],
+  ])("explains a plan without suggestions (%s)", async (_status, body, text) => {
+    const user = userEvent.setup();
+    predictionsApi({ "predictions/plan": { body } });
+    renderAt("/c1/predictions");
+    await user.click(await screen.findByRole("button", { name: "Estimate" }));
+    const box = within(await screen.findByRole("region", { name: "How to improve this plan" }));
+    expect(box.getByText(text)).toBeInTheDocument();
+    expect(box.queryByRole("listitem")).not.toBeInTheDocument();
+    expect(box.getByText(/These are the model's what-if suggestions, not a guarantee\./)).toBeInTheDocument();
+  });
+
+  it("refuses a plan answer without the improvement box", async () => {
+    const user = userEvent.setup();
+    const old: Record<string, unknown> = { ...planned };
+    delete old.improvement; // an older backend
+    predictionsApi({ "predictions/plan": { body: old } });
+    renderAt("/c1/predictions");
+    await user.click(await screen.findByRole("button", { name: "Estimate" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "How to improve this plan" })).not.toBeInTheDocument();
   });
 
   it("keeps the results when the server cannot plan videos", async () => {

@@ -3,7 +3,7 @@ import { EmptyState, ErrorState, Loading } from "../../../components/common/Stat
 import { Badge, Card, Select } from "../../../components/common/ui";
 import { useApi } from "../../../hooks/useApi";
 import { int, pct } from "../../../utils/format";
-import { getPlan, type PlanChannel, type PlanOptions, type PlanQuery, type PlanResponse } from "../api";
+import { getPlan, type PlanChannel, type PlanImprovement, type PlanOptions, type PlanQuery, type PlanResponse } from "../api";
 import { DAYS, hourText, ReasonList } from "./ReasonList";
 import { ClassBadge, ConfidenceBadge } from "./Verdict";
 
@@ -48,6 +48,43 @@ function Estimate({ plan }: { plan: PlanResponse }) {
         {history.length > 0 && <div><h3>The channel's history</h3><ReasonList reasons={history} /></div>}
       </div>
     </div>
+  );
+}
+
+export const WHAT_IF_NOTE = "These are the model's what-if suggestions, not a guarantee. Probabilities above 60% tend to be optimistic.";
+
+function points(gain: number): string {
+  const n = Math.round(gain * 100);
+  return `${n < 0 ? "−" : "+"}${Math.abs(n)} points`;
+}
+
+/** Up to 3 changes inside the channel's usual range that bring the plan to its usual level (the rules of Refinement 1).
+ * For a plan above that level but outside the usual range, plans inside it that also reach it (a dashboard addition). */
+export function Improvement({ data }: { data: PlanImprovement }) {
+  return (
+    <section className="c1-improve" aria-label="How to improve this plan">
+      <h3>How to improve this plan</h3>
+      {data.status === "suggestions" || data.status === "outside_suggestions" ? (
+        <>
+          <p className="muted">{data.message}</p>
+          <ol className="c1-improve__list">
+            {data.suggestions.map((s) => (
+              <li key={s.changes.map((c) => `${c.feature} ${c.new}`).join(" ")}>
+                <ul className="c1-reasons">
+                  {s.changes.map((c) => <li key={c.feature}><strong>{c.label}:</strong> {c.old} → {c.new}</li>)}
+                </ul>
+                <p>New estimate <strong>{pct(s.probability)}</strong> <span className="muted">({points(s.gain)})</span>.
+                  Confidence: <ConfidenceBadge level={s.confidence} /></p>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <p>{data.message}{(data.status === "none_reach" || data.status === "outside_none_reach") && data.best_probability !== null
+          && ` The best reachable estimate is ${pct(data.best_probability)}.`}</p>
+      )}
+      <p className="muted c1-note">{WHAT_IF_NOTE}</p>
+    </section>
   );
 }
 
@@ -96,7 +133,12 @@ function PlanForm({ channel }: { channel: PlanChannel }) {
       {!valid && <p className="c1-hint" role="alert">Enter a length from 1 second to 12 hours and a gap from 0 hours to 365 days.</p>}
       {state.status === "loading" && <Loading label="Estimating…" />}
       {state.status === "error" && <ErrorState error={state.error} onRetry={state.reload} what="The estimate" />}
-      {state.status === "success" && <Estimate plan={state.data} />}
+      {state.status === "success" && (
+        <>
+          <Estimate plan={state.data} />
+          <Improvement data={state.data.improvement} />
+        </>
+      )}
     </>
   );
 }
