@@ -228,12 +228,12 @@ describe("Component 1 Model & Methodology", () => {
       "14–15 Dec 2026Predictions page on the dashboarddone",
       "15 Dec 2026Top opportunities, confidence levels, predicted class, normalized indicatorsdone",
       "15–19 Dec 2026Research paperin progress",
-      "22 Dec 2026Holdout test on unseen channelsplanned",
+      "28 Dec 2026Holdout test on unseen channelsdone",
       "Jan 2027Final report and presentationplanned",
     ]);
-    expect(within(timeline).getAllByText("done")).toHaveLength(7);
+    expect(within(timeline).getAllByText("done")).toHaveLength(8);
     expect(within(timeline).getAllByText("in progress")).toHaveLength(1);
-    expect(within(timeline).getAllByText("planned")).toHaveLength(2);
+    expect(within(timeline).getAllByText("planned")).toHaveLength(1);
     expect(within(timeline).queryByText(/catalogue/i)).not.toBeInTheDocument();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/%/);

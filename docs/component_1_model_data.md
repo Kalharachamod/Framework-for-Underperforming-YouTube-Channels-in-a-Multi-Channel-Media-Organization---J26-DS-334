@@ -962,6 +962,117 @@ ranking, because a close video is one the model already rates highly.
 - DiCE was not run (decided before any result: untested code path, separate
   environment needed).
 
+## Holdout test (Refinement 3), 28 Dec 2026
+
+Scored once on 28 Dec 2026 by `research/component_1/modeling/holdout.py` (commit
+`1aab2b7`), with every rule fixed beforehand in `component_1_refinement_plan.md`,
+"Holdout test: pre-registered". The export and its hashes are recorded above
+("Holdout export"). Results: `run4_final/holdout/` (git-ignored). Everything below comes
+from those files.
+
+- **Models:** the saved run 4 XGBoost models. Nothing was trained or tuned.
+- **B:** each holdout channel scored by the `similarity_weighted` model of its most
+  similar Derana channel.
+- **A:** the `traditional_pooled` model.
+- **Data:** the holdout channels were never used for training, tuning or any choice.
+  Unlike the Derana test week, they had never been seen.
+- **Videos:** published 30 Nov to 5 Dec 2026. 560 were scored, from 12 holdout channels.
+  8 channels qualify (at least 10 scored videos and both classes).
+- **Coverage:** the export has 15 of the 23 holdout channels. Fewer than 23 qualify; that
+  is reported and nothing was adjusted.
+
+**The result in brief.**
+
+- Overall ROC-AUC 0.641 shows some transfer to the other organization.
+- **The pre-registered primary metric does not confirm generalization:** mean per-channel
+  ROC-AUC 0.555, 95% CI 0.480 to 0.619, and the lower end is not above 0.5.
+- **Similarity-based model choice was no better than the pooled model:** B minus A
+  +0.003, 95% CI -0.072 to 0.079.
+
+**Pre-registered rules:**
+
+| Rule | Criterion | Result |
+|---|---|---|
+| "B generalizes" | lower end of B's 95% interval above 0.5 | **Not met** (0.480) |
+| "Similarity helps on the holdout" | B minus A interval entirely above 0 | **Not met** (-0.072 to 0.079) |
+
+**Primary and secondary metrics** (560 videos, positive rate 0.480; 8 qualifying channels):
+
+| Model | Mean per-channel ROC-AUC (primary) | ROC-AUC, all videos | PR-AUC |
+|---|---|---|---|
+| B: `similarity_weighted`, most similar Derana channel | 0.555 | 0.641 | 0.655 |
+| A: `traditional_pooled` | 0.553 | 0.629 | 0.647 |
+| `channel_only` (constant, 0.5 by construction) | 0.500 | 0.500 | 0.480 |
+
+**Intervals** (5,000 resamples of videos within the 8 qualifying channels, seed 42; the
+channels and models are fixed):
+
+| Measure | Estimate | 95% interval |
+|---|---|---|
+| B, mean per-channel ROC-AUC | 0.555 | 0.480 to 0.619 |
+| B minus A | +0.003 | -0.072 to 0.079 |
+
+**Comparison with the Derana test week, described, not tested:** 0.702 for
+`similarity_weighted` on 6 Derana channels. That test period had been seen once before,
+in run 1. On the holdout the primary metric is 0.147 lower.
+
+**Classes at the existing threshold 0.432139** (not re-tuned):
+
+| Model | Predicted above | Accuracy | Balanced accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| B: `similarity_weighted` | 0.398 | 0.589 | 0.585 | 0.587 | 0.487 | 0.533 |
+| Majority class (always "not above baseline") | 0.000 | 0.520 | 0.500 | undefined | 0.000 | 0.000 |
+
+- Accuracy is 0.069 above the majority class, and balanced accuracy 0.085 above 0.5.
+- F1 is below the 0.649 of always predicting "above baseline". 48% of holdout videos are
+  above their channel's baseline, against 38% in the Derana test week.
+- These are secondary metrics, without intervals.
+
+**Per channel** (anonymized; channel 1..n in channel id order; the key stays in the
+git-ignored `predictions.csv`). The neighbour is the Derana channel whose saved model
+scored the holdout channel; its similarity is the cosine of profile v2. `channel_only`
+is 0.5 for every channel with both classes.
+
+| Channel | Videos | Above baseline | Positive rate | ROC-AUC, B | ROC-AUC, A | Counted | Neighbour | Similarity |
+|---|---|---|---|---|---|---|---|---|
+| channel 1 | 1 | 1 | 1.000 | n/a | n/a | no | Ada Derana News Channel \| English | 0.390 |
+| channel 2 | 49 | 22 | 0.449 | 0.469 | 0.455 | yes | TV Derana LIVE | 0.820 |
+| channel 3 | 12 | 6 | 0.500 | 0.000 | 0.250 | yes | FM Derana | 0.677 |
+| channel 4 | 62 | 33 | 0.532 | 0.596 | 0.632 | yes | Dream Star | 0.816 |
+| channel 5 | 4 | 0 | 0.000 | n/a | n/a | no | FM Derana | 0.776 |
+| channel 6 | 10 | 5 | 0.500 | 0.760 | 0.400 | yes | TV Derana LIVE | 0.791 |
+| channel 7 | 12 | 4 | 0.333 | 0.812 | 0.750 | yes | Dream Star | 0.622 |
+| channel 8 | 274 | 134 | 0.489 | 0.619 | 0.604 | yes | Ada Derana | 0.884 |
+| channel 9 | 40 | 21 | 0.525 | 0.336 | 0.494 | yes | Dream Star | 0.620 |
+| channel 10 | 89 | 39 | 0.438 | 0.852 | 0.837 | yes | TV Derana | 0.895 |
+| channel 11 | 3 | 1 | 0.333 | 1.000 | 1.000 | no | TV Derana LIVE | 0.859 |
+| channel 12 | 4 | 3 | 0.750 | 0.667 | 0.000 | no | Dream Star | 0.745 |
+
+No holdout channel lacked a profile.
+
+**Remarks (exploratory, not pre-registered):** these describe the table above. They
+were not planned, are not tested, and must not be read as findings.
+
+- *Exploratory, not pre-registered:* the overall ROC-AUC pools all 560 videos, and
+  channel 8 alone has 274 of them. The primary metric weights each of the 8 qualifying
+  channels equally, and 3 of them have only 10 to 12 videos. Channel 3 (12 videos) has
+  ROC-AUC 0.000 with B. A per-channel ROC-AUC on so few videos is very uncertain, which
+  helps explain why the two measures differ and why the interval is wide.
+- *Exploratory, not pre-registered:* the two largest holdout channels (274 and 89 videos)
+  have the two highest similarities to their neighbour (0.884 and 0.895). They also have
+  B ROC-AUCs of 0.619 and 0.852. The three counted channels with similarity below 0.70
+  have 0.000, 0.812 and 0.336, with no clear pattern. Eight channels are too few to say
+  whether size or similarity matters.
+
+**Limitations:**
+
+- The holdout covers 15 of 23 channels, 12 of them with scored videos and 8 qualifying.
+  The week is the same as the Derana test week (30 Nov to 5 Dec 2026).
+- The intervals resample videos within the 8 channels, so they do not cover other
+  channels, other weeks or other models.
+- The models, settings and threshold were all chosen on Derana data. The holdout tests
+  them as they are; it does not say how a model tuned for this organization would do.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run

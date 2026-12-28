@@ -39,7 +39,7 @@ const TIMELINE: { when: string; what: string; status: "done" | "in progress" | "
   { when: "14–15 Dec 2026", what: "Predictions page on the dashboard", status: "done" },
   { when: "15 Dec 2026", what: "Top opportunities, confidence levels, predicted class, normalized indicators", status: "done" },
   { when: "15–19 Dec 2026", what: "Research paper", status: "in progress" },
-  { when: "22 Dec 2026", what: "Holdout test on unseen channels", status: "planned" },
+  { when: "28 Dec 2026", what: "Holdout test on unseen channels", status: "done" },
   { when: "Jan 2027", what: "Final report and presentation", status: "planned" },
 ];
 

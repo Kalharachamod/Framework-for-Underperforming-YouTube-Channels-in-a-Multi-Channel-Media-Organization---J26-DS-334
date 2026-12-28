@@ -12,7 +12,7 @@ Corrected 27 Dec 2026 before any result: FM Derana has 5 training videos; its ze
 |---|---|---|
 | 1 | Actionable recommendations (counterfactual plans) | run once 27 Dec 2026; results in component_1_model_data.md |
 | 2 | Uncertainty-aware confidence (Mondrian conformal prediction) | optional, if time allows |
-| 3 | Holdout test on the Capital Maharaja channels | pre-registered 28 Dec 2026; not run |
+| 3 | Holdout test on the Capital Maharaja channels | run once 28 Dec 2026; results in component_1_model_data.md |
 
 ## Rules for every refinement
 
