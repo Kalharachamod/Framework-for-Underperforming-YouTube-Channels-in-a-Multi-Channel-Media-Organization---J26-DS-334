@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({channel:'chrome'});try{const p=await b.newPage();await p.goto(process.argv[2]+'#view-dashboard');console.log(await p.evaluate(()=>{
+let count=0;for (const s of shows) for(const m of [false,true]){model=m;$('show').value=s;changeShow();for(const val of Array.from($('episode').options,o=>o.value)){$('episode').value=val;render();const tr=document.querySelector('#insights .grid tbody tr:last-child');if(tr.cells[0].textContent!=='Other'||!$('insights').textContent.includes('Other (unspecified target)'))throw Error(s); count++}}return count;}))}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)})

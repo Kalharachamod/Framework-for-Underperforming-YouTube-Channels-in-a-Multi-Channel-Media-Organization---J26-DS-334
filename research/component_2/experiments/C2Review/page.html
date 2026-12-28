@@ -1,0 +1,210 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C2 · Audience demand and target&#8209;specific sentiment</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:#14263c;font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}main,header>div{width:min(1180px,94%);margin:auto}header{background:white;border-bottom:1px solid #dce4ed}header>div,.row,nav,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header>div,.row{justify-content:space-between}header>div{padding:14px 0}strong,b{font-weight:650}button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #cdd8e5;border-radius:9px;background:white;padding:10px 14px;font-weight:550}button:hover{border-color:#137674;color:#096862}button[aria-pressed=true],.go{background:#103752;color:white;border-color:#103752}.go:hover{color:white;background:#14526a}nav{gap:4px}nav button{font-size:14px;border-color:transparent}.logo{display:inline-grid;place-items:center;background:#087a71;color:white;border-radius:9px;width:38px;height:38px;margin-right:10px}main{padding:25px 0 50px}section[hidden]{display:none}h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,3.2vw,41px);line-height:1.12;letter-spacing:-.035em;margin:8px 0 12px}h2{font-size:21px;line-height:1.25;letter-spacing:-.02em;margin:5px 0 10px}h3{font-size:16px}p{color:#475d75}small,footer{color:#53687d;font-size:13px;display:block}small{margin-top:8px}.label{color:#06716a;font-weight:700;letter-spacing:.1em;font-size:11px;text-transform:uppercase}.grid,.hero,.stats{display:grid;gap:16px;margin-top:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(4,1fr)}article,.hero,details{padding:21px 23px;background:white;border:1px solid #dde5ee;border-radius:15px;box-shadow:0 3px 9px #15345004;min-width:0}.hero{grid-template-columns:1.45fr 1fr;background:linear-gradient(119deg,#0e243d,#123e51);color:white;align-items:center;margin-top:0;padding:30px;gap:40px}.hero .label{color:#7ee4d2}.hero p,.hero small{color:#d3e5ee}.hero aside{padding:18px 21px;border-radius:12px;background:#ffffff0b;border:1px solid #ffffff29}.hero h2{font-size:26px}.stats article{padding:15px 20px}.big{font-size:29px;font-weight:700;letter-spacing:-.03em}.stats small{margin:0}.line{height:10px;background:#e9eff4;border-radius:5px;overflow:hidden;display:flex}.line i{display:block;height:100%;background:#0b897c}.hero .line{background:#ffffff21}.hero .line i{background:#62d5be}.bar{display:grid;grid-template-columns:minmax(106px,1fr) 1.55fr 53px;gap:10px;align-items:center;font-size:14px;margin:12px 0}.bar b{text-align:right;font-variant-numeric:tabular-nums}.note{background:#e6f5f2;border-radius:9px;padding:12px 14px;margin-top:14px;color:#105e58;font-size:14px}.warn{background:#fff3de;color:#865319}.next{margin-top:20px}.steps{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}.steps span{padding:6px 10px;border-radius:7px;background:#edf3fa;font-size:13px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:9px 7px;white-space:nowrap;border-bottom:1px solid #e5ebf1}th{color:#516780;font-size:12px}td:first-child,th:first-child{text-align:left}details{margin-top:15px}summary{cursor:pointer;font-weight:650}details p,article p+p{margin-top:10px}label{display:grid;gap:5px;font-weight:600;font-size:13px;min-width:0}select{width:100%;height:43px;padding:5px 9px;font-size:14px}.filters{display:grid;grid-template-columns:1.2fr 1fr 1.7fr auto;align-items:end;gap:12px;margin-top:14px;padding:16px}.filters button{height:43px;padding:6px 13px}.controls{gap:4px}.controls button{font-size:13px}.episode{width:100%;display:grid;grid-template-columns:96px minmax(0,1fr) 110px;align-items:center;gap:10px;text-align:left;font-size:14px;margin-top:7px}.episode span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.episode b{text-align:right;color:#07695f}.theme{padding:12px 0;border-bottom:1px solid #ebeff4}.theme b{color:#05766b}.theme small{margin:3px 0 0}footer{margin-top:20px}#insights .grid{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.tab{margin-top:14px}.tab button{font-size:14px}.icon{color:#078476}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #e69718}
+@media(max-width:850px){.grid,.hero,#insights .grid{grid-template-columns:1fr}.stats,.filters{grid-template-columns:1fr 1fr}.hero{padding:22px;gap:18px}article{padding:16px}nav button{padding:8px;font-size:13px}.episode{grid-template-columns:1fr}.episode b{text-align:left}.stats{gap:8px}.stats article{padding:12px}.bar{font-size:13px}.controls{gap:6px}header>div{justify-content:center}.big{font-size:24px}}
+.review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}.review-grid ul{padding-left:17px;margin:0;color:#405770;font-size:14px}.review-grid li+li{margin-top:8px}.review-grid li::marker,.review-grid a{color:#06716a}@media(max-width:950px){.review-grid{grid-template-columns:1fr}}
+dialog{color:inherit;padding:0;width:min(810px,96vw);border:none;border-radius:18px;box-shadow:0 24px 90px #0d243b55;max-height:92dvh}
+dialog::backdrop{background:#0b233e99}body:has(dialog[open]){overflow:hidden}
+#reader[open]{display:flex;flex-direction:column}.read-head{padding:20px 23px 14px;border-bottom:1px solid #dbe6ea;overflow:auto;flex-shrink:0;max-height:52dvh}
+.read-head h2{margin:4px 0}.read-head small{margin-top:0;overflow-wrap:anywhere}
+.read-filters{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:10px;margin:14px 0}
+#comments{overflow:auto;overscroll-behavior:contain;background:#f2f6f9;padding:2px 18px 16px;min-height:12vh}
+#comments article{margin-top:12px;padding:14px 17px;overflow-wrap:anywhere}
+#comments p{white-space:pre-wrap;color:#14263c;font-size:16px;line-height:1.65;margin:10px 0}#comments small{margin:0}#comments .steps{margin:0}#comments .hit{background:#d6f4eb;color:#045449;font-weight:600}
+button.drill{border:0;border-radius:6px;padding:4px 8px;min-width:34px;font-weight:650;background:#e6f6f3;color:#065f58}
+button.drill:hover,button.req:hover{background:#c9eee7;color:#084c47}
+button.req{border:0;background:transparent;width:100%;padding:0 6px;text-align:left;font-weight:450}
+.req .bar{margin:9px 0}.req b{color:#06716a}
+#reader .reset{font-size:13px;color:#05665f;padding:5px 10px}
+@media(max-width:580px){.read-head{padding:12px}.read-filters{grid-template-columns:1fr 1fr;margin:8px 0}.read-filters label:first-child{grid-column:span 2}.read-filters select{height:36px}#comments{padding:0 9px 10px}}
+#tabs{gap:6px}#tabs button{padding:9px 12px;font-size:13px}.cvintro{margin-top:16px;border-left:4px solid #108579;padding:12px 18px;background:#e7f3f4;border-radius:8px}.cvintro p{margin-top:3px}.cvround{margin-top:12px}.cvround button{padding:7px 12px}.cvplot{display:flex;gap:3px;margin:12px 0;font-size:13px;text-align:center;font-weight:600}.cvplot div{background:#dff1ed;color:#075c56;padding:9px 3px;border-radius:5px;min-width:70px}.cvplot div:last-child{background:#fbe9d3;color:#804908}.cvmetric{color:#0a6960;font-weight:700}#study td:first-child{white-space:normal}#study table{font-variant-numeric:tabular-nums}
+</style>
+<header><div><strong><span class="logo">C2</span>Audience research</strong><nav id="nav" aria-label="Review sections"></nav></div></header>
+<main>
+<section id="overview">
+<div class="hero"><div><div class="label">J26-DS-334　 /　 Component 02　 /　 Progress review</div><h1>Audience demand and target&#8209;specific sentiment</h1><p>How well can we detect content requests and identify who receives praise or criticism in multilingual comments on Sri Lankan entertainment programmes?</p></div>
+<aside><div class="label">Key finding · Familiar programmes</div><h2>Programme context helped</h2>
+<div id="headline"></div><small>Target–sentiment pair micro-F1 on held-out videos. We did not see the same gain on unseen shows.</small></aside></div>
+<div class="review-grid">
+<article><div class="label">01 · Research problem</div><h2>What do viewers want?</h2><ul><li>View counts show how often a video was watched. They cannot tell editors which guest viewers want next.</li><li>One viewer can praise a contestant and criticise the judges in the same comment. A single sentiment score hides that distinction.</li></ul></article>
+<article><div class="label">02 · Research gap</div><h2>What remains unclear?</h2><ul><li>Prior studies cover product and video sentiment on YouTube and multilingual feedback in Sri Lankan banking.</li><li>Evidence is limited on detecting requests alongside role-specific sentiment in Sinhala and code-mixed entertainment comments.</li><li>Does programme context help when the show is new to the model?</li></ul>
+<small>Related work · <a href="https://aclanthology.org/L14-1188/" target="_blank" rel="noreferrer">SenTube</a> · <a href="https://arxiv.org/abs/2504.13545" target="_blank" rel="noreferrer">Senevirathna et al.</a></small></article>
+<article><div class="label">03 · Proposed novelty</div><h2>What can editors learn?</h2><ul><li>We designed the labels around two editorial questions. What do viewers want next? Who or what are they praising or criticising?</li><li>Five demand labels and five sentiment labels across 11 target types let editors distinguish, for example, a request to change a storyline from criticism of an actor.</li><li>We test whether programme names and video titles help identify these signals on familiar and unseen shows.</li></ul></article></div>
+<div id="progress"></div>
+<article class="next"><div class="row"><div><div class="label">Completed</div><h2>From annotation to evaluation</h2></div><button class="go" onclick="go(1)">Walk through experiments →</button></div>
+<div class="steps"><span>✓ 2,000 sampled</span><span>✓ 1,400 manually labelled</span><span>✓ 300 double-labelled</span><span>✓ Video-grouped validation</span><span>✓ 14 programme holdouts</span></div>
+<small>1,200 initial labels + 200 extra training labels. The analysis uses 1,167 training comments. The other 176 development and 57 audit items are outside these scores.</small></article>
+<div class="note">Next · Test repeated requests from different accounts and compare performance across scripts. Published-content matching and Jensen–Shannon divergence remain proposed extensions.</div>
+</section>
+<section id="methods" hidden><div class="label">Research walkthrough</div><h1>How we tested the approach</h1><div class="controls tab" id="tabs"></div><div id="study"></div>
+<div class="row next"><button onclick="go(0)">← Overview</button><button class="go" onclick="go(2)">Open dashboard demo →</button></div></section>
+<section id="dashboard" hidden>
+<div class="row"><div><div class="label">Editorial dashboard · Offline prototype</div><h1>Audience insights</h1></div><div id="mode" class="controls"></div></div>
+<p id="source"></p>
+<article class="filters"><label>Programme<select id="show"></select></label><label>Video date · Sri Lanka<select id="day"></select></label><label>Episode / video<select id="episode"></select></label><button onclick="resetScope()">Reset</button></article>
+<div id="insights" aria-live="polite"></div>
+</section>
+<footer>Component 02　·　Sri Lankan entertainment programmes　·　Research snapshot　·　Results describe the sampled comments only.</footer></main>
+<dialog id="reader" aria-labelledby="readTitle">
+<div class="read-head"><div class="row"><div><div class="label" id="origin"></div><h2 id="readTitle">Viewer comments</h2></div><button id="closeRead" autofocus>Close ×</button></div>
+<small id="scopeText"></small>
+<div class="read-filters"><label>Demand<select id="reqFilter"></select></label><label>Target<select id="roleFilter"></select></label><label>Sentiment<select id="sentFilter"></select></label></div>
+<div class="row"><strong id="matches" aria-live="polite"></strong><button class="reset" id="clearRead">Show all comments</button></div></div>
+<div id="comments"></div></dialog>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function buttons(id,labels,active,fn){$(id).replaceChildren(...labels.map((l,i)=>{const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',i===active);b.onclick=()=>fn(i);return b}))}
+function stats(rows){return '<div class="stats">'+rows.map(([n,l])=>'<article><div class="big">'+n+'</div><small>'+l+'</small></article>').join('')+'</div>'}
+function bar(l,n,total,disp=n){return '<div class="bar"><span>'+l+'</span><div class="line"><i style="width:'+100*n/Math.max(total,1)+'%"></i></div><b>'+disp+'</b></div>'}
+function table(head,rows){return '<div class="scroll"><table><thead><tr>'+head.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(s=>'<td>'+s+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function card(k,h,body){return '<article><div class="label">'+k+'</div><h2>'+h+'</h2>'+body+'</article>'}
+const note=(s,w=false)=>'<div class="note '+(w?'warn':'')+'">'+s+'</div>',more=(h,s)=>'<details><summary>'+h+'</summary><p>'+s+'</p></details>';
+$('headline').innerHTML=bar('Text only',.4,1,'0.400')+bar('With context',.538,1,'0.538');
+$('progress').innerHTML=stats([['14','Programmes across 3 formats'],['271','Videos in evaluation'],['1,167','Comments in evaluation'],['0.756','Binary demand κ · 297 clear']]);
+function go(i){const names=['overview','methods','dashboard'];names.forEach((k,j)=>$(k).hidden=i!==j);buttons('nav',['01  Overview','02  Experiments','03  Dashboard'],i,go);if(location.hash!=='#view-'+names[i])location.hash='view-'+names[i];scrollTo(0,0)}
+
+const studyNames=['Annotation','Demand mining','Target sentiment','Classifier check','Nested CV','Ablation','Unseen programmes','Robustness'];
+const studyIds=['annotation','demand','sentiment','classifier','nested','ablation','transfer','robustness'];
+function roundView(i){
+ const [train,test,chosen,folds]=[
+ [941,226,'Hybrid',[[644,297],[623,318],[615,326]]],
+ [963,204,'Hybrid',[[643,320],[580,383],[703,260]]],
+ [935,232,'Character',[[696,239],[585,350],[589,346]]],
+ [920,247,'Hybrid',[[671,249],[563,357],[606,314]]],
+ [909,258,'Character',[[637,272],[610,299],[571,338]]]][i];
+ buttons('rounds',['1','2','3','4','5'],i,roundView);
+ $('roundBody').innerHTML='<div class="cvplot"><div style="flex:'+train+'">Train · '+train+'</div><div style="flex:'+test+'">Test · '+test+'</div></div><p>Split the '+train+' training comments three ways. Each inner round rotates the validation videos.</p>'+table(['Inner round','Fit','Validate'],folds.map(([a,b],j)=>[j+1,a,b]))+note('Refit <b>'+chosen+'</b> for demand and <b>Context</b> for sentiment on the outer training set. Score on the '+test+' held-out comments.')+'<small>Counts include all labels. Binary demand excludes unclear cases.</small>'
+}
+function explain(i){
+buttons('tabs',studyNames,i,j=>{explain(j);if(location.protocol!=='file:')history.replaceState(null,'','?study='+studyIds[j]+'#view-methods')});
+const intro={
+4:['Nested cross-validation · 5 outer folds × 3 inner folds','Can we choose features without using the test videos?','Keep each video in one fold. Use the inner folds to choose features and the outer folds to evaluate those choices on new videos from familiar programmes.'],
+5:['Feature ablation · Fixed Linear SVM','Which part of context helps?','Start with comment text (Hybrid). Remove the programme name or video title from the full Context model to measure what each adds. Compare the same held-out comments within each setting.'],
+6:['Leave-one-programme-out · 14 runs','Does the improvement transfer to a show the model has never seen?','A new video can still belong to a familiar show. Here we hold out an entire programme, train on the other 13 and repeat until each show has been tested once.']
+}[i];
+const blocks=[
+[card('01 · Research design','What did we label?', '<p>We read the comment, programme and video title together. Each comment received one demand label and one sentiment per relevant target type.</p>'+table(['Demand label','Comments'],[['Explicit request',25],['Implicit request',14],['Change preference',58],['No content demand','1,060'],['Unclear',10]])+note('The first three categories form 97 requests. The binary benchmark excludes 10 unclear comments.')),
+card('02 · Independent second pass','How consistent were the labels?', '<p>A second annotator labelled 300 comments across 14 programmes without seeing the primary labels. Agreement was measured before resolving differences.</p>'+table(['Unit','Matches','Cohen’s κ'],[['Five demand labels','279/300','0.642'],['Binary demand','284/297','0.756'],['Sentiment on shared targets','227/271','0.657']])+note('100 of 133 pair disagreements involved target selection. The other 33 involved sentiment alone.')),
+more('Example · Why one overall sentiment can hide feedback','“එනුලි ලස්සනට ගැයුවා. විනිසුරුවන් අසාධාරණයි.” A viewer praises the contestant and criticises the judges. Record two pairs and no content demand. Mixed applies to conflicting opinions within one target type. This is an illustration.')+
+more('Label guide · Five demand labels and five sentiment labels','Explicit asks directly for content. Implicit expresses a desired outcome indirectly. Change covers modifying or preserving an existing element. No demand covers reactions or factual questions alone. Unclear marks ambiguity. For each mentioned target choose praise/support, criticism, neutral, mixed or unclear. A bare request may be neutral.')+more('Sampling and review','2,000 sampled comments from 8 dramas, 3 reality shows and 3 music/chat shows. We manually labelled 1,200 and added 200 training comments over two rounds of random and model-guided sampling. We kept human reference labels. AI supported the guidelines and discussion of ambiguous cases. The primary annotator reviewed 82 flagged comments, then 21 demand and 36 target or sentiment disagreements after double annotation. The sample is enriched and cannot estimate demand prevalence across all viewers.')],
+[card('Binary classification','Does a comment contain a request?', table(['Model','Demand F1','Found in top 118'],[['Selected linear SVM','0.484',57],['XLM-R · last block','0.112',26],['Frozen E5 + LR','0.418',45],['Custom SetFit · full head','0.431',46],['SetFit 1.2.0 · full head','0.457',46]])+note('At the SVM threshold, 56 comments were flagged. 37 were requests and 19 were false alarms. The model missed 60 requests.')),
+card('Ranking · Same model','Where should an editor start?', '<p>We ranked by SVM score within each held-out video fold. Reading the highest-ranked 118 comments recovered 57 of 97 requests.</p>'+bar('Ranked review',57,97)+bar('Random mean',9.9,97)+note('About 5.8 times the expected random yield at the same reading budget. The shortlist still missed 40 requests. Review time was not measured.')),
+more('How did we avoid video overlap?','We used five outer video groups for evaluation and three inner folds for feature selection. We removed normalised text overlaps and fitted vocabularies on training folds. Inner folds selected Hybrid three times and Character twice for demand. The additional models used the same outer splits. No untouched external test was used.')],
+[card('Fixed classifier · Linear SVM','Does context help?', '<p>Pair micro-F1 requires the target type and sentiment to match. The evaluation uses new videos from familiar programmes.</p>'+bar('Programme',.234,1,'0.234')+bar('Character',.380,1,'0.380')+bar('Hybrid',.4,1,'0.400')+bar('Context',.538,1,'0.538')+note('Context added 13.8 percentage points over Hybrid. The paired 95% interval was +11.5 to +16.1 points.')),
+card('Features · 11 targets × 5 sentiments','What changed between runs?', '<p><b>Programme only</b> measures how much the show name alone can predict.</p><p><b>Character</b> uses comment TF-IDF with character sequences of length 2–5.</p><p><b>Hybrid</b> adds multilingual E5-small embeddings.</p><p><b>Context</b> adds programme identity and title TF-IDF to Hybrid. Inner validation selected this configuration in all five outer folds.</p>'),
+more('How does the model predict multiple targets?','We train one binary Linear SVM per observed target–sentiment pair. We keep the top pair and compatible additional nonnegative scores, allowing one sentiment per target. Target-only micro-F1 was 0.680. Pair micro-F1 was 0.538 and pair macro-F1 was 0.114 across 45 observed pairs. Exact match was 548 of 1,167 comments.')+more('Which targets remain difficult?','Pair F1 reached 0.869 for contestants and 0.399 for characters. There were no correct judging or acting pairs and no voting examples. The labels describe roles, so a contestant prediction does not identify an individual or a season.')],
+[card('Preliminary study · 405-label pool','Why start with Linear SVM?',table(['Pair micro-F1','Logistic','Linear SVM'],[['Word + character TF-IDF','0.242','0.293'],['E5','0.313','0.333'],['E5 + show identity','0.444','0.464']])+'<small>Same 181 evaluation comments across 118 videos. This earlier pilot used no title features.</small>'),
+card('Follow-up · 1,167 comments','What if we fix Context instead?',table(['Classifier','Target µF1','Pair µF1','Pair macro'],[['Linear SVM','.6801','.5382','.1136'],['Logistic regression','.6847','.5382','.1355'],['Ridge','.6792','.5404','.1085'],['RBF SVM','.6690','.5365','.0895']])+note('Ridge led on pair micro-F1 by 0.22 points. All paired 95% intervals vs Linear SVM included zero.')),
+more('Interpretation · Exploratory comparison','Same five outer folds, features and decoding. No separate hyperparameter search. Logistic regression recovered 1 of 12 judging pairs and 2 of 27 acting pairs. Linear SVM recovered none of these. Rare categories remain unreliable.')],
+[card('Outer test · Select a round','How were 1,167 comments split?', '<div id="rounds" class="controls cvround" aria-label="Outer round"></div><div id="roundBody"></div>'),
+card('Selection results · All five rounds','What did the inner folds choose?', '<p>For each task, we compared four feature sets using the same linear SVM. The counts show how often each won across five outer rounds.</p>'+table(['Feature set','Demand','Target + sentiment'],[['Programme only',0,0],['Character TF-IDF',2,0],['Hybrid',3,0],['Context',0,5]])+note('<b>Demand F1 · 0.484</b><br><b>Target–sentiment pair micro-F1 · 0.538</b><br>These scores pool held-out predictions from all five rounds.')+'<small>Selection used positive-class F1 for demand and pair micro-F1 for sentiment. No test video entered its own selection step.</small>'),
+more('Why two levels?','Selecting and scoring a configuration on the same validation comments can overstate performance. Inner validation chooses features separately for each task. Outer testing evaluates that selection procedure. All videos are held out once. This remains an internal evaluation, since earlier design decisions used this collection.')],
+[card('Target + sentiment · Pair micro-F1','Which features help identify feedback?',table(['Text features','Familiar','Unseen'],[['Hybrid alone','39.98%','32.22%'],['Hybrid + programme','<b class="cvmetric">53.93%</b>','21.31%'],['Hybrid + title','52.27%','<b class="cvmetric">37.30%</b>'],['Hybrid + both','53.82%','27.97%']])+note('On familiar shows, adding the title to Hybrid + programme changed the score by −0.11 percentage points. On unseen shows, Hybrid + title scored highest.')),
+card('Binary requests · Positive-class F1','Does demand follow the same pattern?',table(['Text features','Familiar','Unseen'],[['Hybrid alone','<b class="cvmetric">49.67%</b>','42.18%'],['Hybrid + programme','48.75%','<b class="cvmetric">44.74%</b>'],['Hybrid + title','49.37%','37.14%'],['Hybrid + both','49.37%','38.03%']])+note('For familiar programmes, neither metadata field improved demand F1 over Hybrid alone. The highest observed score depends on the task and split.')),
+note('<b>Why keep both in the paper?</b> The original nested comparison included Hybrid and Context alongside two baselines. The two single-metadata variants were tested later, after inspecting the results. These exploratory scores do not establish a new winner.',true)+more('Reading the columns','Familiar uses five video-grouped folds. Unseen pools 14 programme holdouts. Hybrid combines character TF-IDF and multilingual E5-small. Programme is an encoded show identifier. Title is character TF-IDF of the video title. A title may include the show name. The two signals can overlap.')],
+[card('Example · Dream Star','How is this different from nested CV?', '<div class="cvplot"><div style="flex:8">13 shows · Train</div><div style="flex:3">1 show · Test</div></div>'+table(['Dream Star round','Comments'],[['Other 13 shows for training','1,047'],['Dream Star in training','0'],['Dream Star for testing','120']])+'<p>All 101 Dream Star videos stayed out of training.</p>'+note('Dream Star only · Pair micro-F1 was 0.457 for Hybrid and 0.408 for Context.')),
+card('All 14 held-out shows · Pooled scores','How well did the models transfer?',table(['Feature set','Demand F1','Pair micro-F1'],[['Character','0.374','0.287'],['Hybrid','0.422','0.322'],['Context','0.380','0.280']])+note('Context scored lower than Hybrid on unseen programmes. The 95% interval for the pair micro-F1 difference included zero (−0.080 to +0.004), so an overall penalty is uncertain.',true)+'<small>This tests new shows. It does not guarantee performance on new channels or people.</small>'),
+more('Exploratory breakdown by programme type','Pair micro-F1 improved in 7 of 8 dramas (pooled 0.262 to 0.303). It fell in all 3 music/chat shows (0.242 to 0.137) and all 3 reality competitions (0.498 to 0.401). With 14 shows, genre and programme identity are difficult to separate.')],
+[card('Completed · Offline stress test','What if comments are duplicated?', '<p>Sampling removed repeated identifiers and normalised duplicate text. We kept at most one comment per available account hash per video.</p>'+bar('Original',.048,.25,'4.8%')+bar('Five copies',.234,.25,'23.4%')+note('Adding five copies per flagged row inflated the flagged share. Removing identical IDs reversed this by design. No bot detection was established.')),
+card('Next experiments','What still needs evidence?', '<p><b>Robustness</b> Compare rankings under repeated accounts, coordinated bursts and paraphrases. Check genuine fan repetition.</p><p><b>Scripts</b> Compare Sinhala, Latin and mixed-script examples and report subgroup sizes.</p><p><b>External evaluation</b> Test new channels and measure usefulness with editors.</p>'),
+more('Original proposal · Quantified Audience Demand Mining and Content-Gap Divergence','Demand ranking identifies candidate requests. The current study also measures target-specific feedback. To establish unmet demand, we would need to match requests to subsequent published episodes over a defined period. Supply matching and JSD have not been validated here.')]];
+const [a,b,c]=blocks[i];$('study').innerHTML=(intro?'<div class="cvintro"><div class="label">'+intro[0]+'</div><h2>'+intro[1]+'</h2><p>'+intro[2]+'</p></div>':'')+'<div class="grid">'+a+b+'</div>'+c;if(i===4)roundView(0)}
+
+const roles={P:'Production',S:'Story / pairing',C:'Character',A:'Acting',R:'Contestant',J:'Judging',V:'Voting',H:'Host',G:'Guest / singer',M:'Song / band',U:'Other'};
+const shows=[...new Set(data.map(v=>v.show))].sort(), initial=shows.find(s=>s.includes('SPARSHA'));
+const choices=(id,items)=>$(id).replaceChildren(...items.map(([val,label])=>new Option(label,val)));
+choices('show',shows.map(s=>[s,s]));
+let model=false;
+const catalogue=()=>data.filter(v=>v.show===$('show').value);
+const dated=()=>catalogue().filter(v=>!$('day').value||v.day===$('day').value);
+function resetScope(){$('show').value=initial;model=false;changeShow()}
+function changeShow(){choices('day',[['','All dates'],...[...new Set(catalogue().map(v=>v.day))].map(d=>[d,d])]);changeDate()}
+function changeDate(){choices('episode',[['','All videos ('+dated().length+')'],...dated().map(v=>[data.indexOf(v),v.title])]);render()}
+$('show').onchange=changeShow;$('day').onchange=changeDate;$('episode').onchange=render;
+const positive=r=>model?r[2]===1:!['No content demand','Unclear'].includes(r[0]);
+const moods={'+':'Praise','-':'Criticism','0':'Neutral','~':'Mixed','?':'Unclear'};
+const types=['Explicit content request','Implicit content request','Content change preference','No content demand','Unclear'];
+const typeOf=r=>model?({'1':'Flagged','0':'Not flagged','-1':'Excluded'})[r[2]]:r[0];
+const pairsOf=r=>r[model?3:1];
+let evidence=[],themeFilter='';
+function openReader(d='',t='',m='',theme=''){
+ themeFilter=theme;
+ const options=model?[['Flagged','Demand · flagged'],['Not flagged','Non-demand · not flagged'],['Excluded','Excluded · unclear']]:
+ [['yes','Demand · all request types'],[types[3],'Non-demand'],[types[4],'Unclear'],...types.slice(0,3).map(x=>[x,x])];
+ choices('reqFilter',[['','All demand labels'],...options]);
+ choices('roleFilter',[['','All targets'],...Object.entries(roles)]);
+ choices('sentFilter',[['','All sentiments'],...Object.entries(moods)]);
+ $('reqFilter').value=d;$('roleFilter').value=t;$('sentFilter').value=m;
+ $('origin').textContent=model?'Model predictions':'Human labels';
+ $('scopeText').textContent=($('episode').value!==''?data[+$('episode').value].title:$('show').value+' · '+($('day').value||'All dates'))+(theme?' · '+theme:'');
+ drawComments();if(!$('reader').open)$('reader').showModal();
+}
+function drawComments(){
+ const d=$('reqFilter').value,t=$('roleFilter').value,m=$('sentFilter').value;
+ const same=k=>(!t||k[0]===t)&&(!m||k[1]===m);
+ const list=evidence.filter(({r})=>(!themeFilter||r[4].includes(themeFilter))&&(!d||(d==='yes'?positive(r):typeOf(r)===d))&&((!t&&!m)||pairsOf(r).some(same)));
+ $('matches').textContent=list.length+' of '+evidence.length+' comments';
+ const tag=(label,active)=>'<span class="'+(active?'hit':'')+'">'+esc(label)+'</span>';
+ $('comments').innerHTML=list.map(({r,v})=>'<article><small>'+esc(v.day)+' · '+esc(v.title)+'</small><p dir="auto">'+esc(r[6])+'</p><div class="steps">'+tag(typeOf(r),!!d)+pairsOf(r).map(k=>tag(roles[k[0]]+' · '+moods[k[1]],(t||m)&&same(k))).join('')+'</div></article>').join('')||note('No comments match these filters. Try another label or show all comments.');
+ $('comments').scrollTop=0;
+}
+for(const id of ['reqFilter','roleFilter','sentFilter'])$(id).onchange=drawComments;
+$('closeRead').onclick=()=>$('reader').close();
+$('clearRead').onclick=()=>openReader();
+$('reader').onclick=e=>{if(e.target===$('reader'))$('reader').close()};
+function render(){
+buttons('mode',['Human labels','Model predictions'],+model,i=>{model=!!i;render()});
+$('source').textContent=model?'Saved out-of-fold SVM predictions · Binary threshold and target–sentiment pairs. No live feed.':'Human-labelled sample · The request themes below come from a separate exploratory review.';
+const all=dated(),scope=$('episode').value===''?all:[data[+$('episode').value]],rows=scope.flatMap(v=>v.rows),n=rows.length,yes=rows.filter(positive).length,skip=rows.filter(r=>r[2]===-1).length;
+evidence=scope.flatMap(v=>v.rows.map(r=>({r,v})));
+const pairs=rows.flatMap(r=>r[model?3:1]);
+const targets=Object.entries(roles).map(([k,l])=>[l,...Array.from('+-0~?',s=>pairs.filter(t=>t===k+s).length)]).filter(r=>r.slice(1).some(Boolean)).sort((a,b)=>b.slice(1).reduce((x,y)=>x+y)-a.slice(1).reduce((x,y)=>x+y));
+let content=stats([[scope.length,'Videos'],[n,'Sampled comments'],[yes,model?'Flagged requests':'Labelled requests'],[n>skip?(100*yes/(n-skip)).toFixed(1)+'%':'—','Share of clear comments']]);
+const no=n-yes-skip;
+content+='<article class="next"><div class="label">'+(model?'Binary demand · Model predictions':'Binary demand · Human labels')+'</div>'+
+ '<div class="controls" style="margin:12px 0;display:flex;flex-wrap:wrap;gap:8px">'+
+ '<button id="requestsOnly">Demand ('+yes+')</button><button id="nonDemandOnly">Non-demand ('+no+')</button>'+
+ '<button id="unclearOnly">'+(model?'Excluded':'Unclear')+' ('+skip+')</button><button id="readAll">All comments ('+n+')</button></div>'+
+ '<small>'+(model?'Demand shows flagged comments. Non-demand shows unflagged comments, which may include missed requests.':'Demand includes explicit requests, implicit requests and requests to change or keep something.')+' Unclear cases are counted separately. Select a count to read the comments.</small></article>';
+let demand=model?bar('Flagged',yes,n)+bar('Not flagged',n-yes-skip,n)+bar('Excluded',skip,n):['Explicit content request','Implicit content request','Content change preference','No content demand','Unclear'].map((d,i)=>bar(['Explicit','Implicit','Change / keep','No demand','Unclear'][i],rows.filter(r=>r[0]===d).length,n)).join('');
+const displayTargets=[...targets.filter(r=>r[0]!==roles.U),targets.find(r=>r[0]===roles.U)??[roles.U,0,0,0,0,0]];
+const best=targets[0],bestCrit=targets.slice().sort((a,b)=>b[2]-a[2])[0];
+content+=note('<b>'+esc(scope.length===1?scope[0].title:$('show').value)+'</b><br>'+best[0]+' has '+best.slice(1).reduce((x,y)=>x+y)+' of '+pairs.length+' target mentions. '+(bestCrit[2]?bestCrit[0]+' receives '+bestCrit[2]+' critical '+(bestCrit[2]===1?'mention.':'mentions.'):'No criticism recorded in this selection.')+(n<10?' Small sample.':''));
+content+='<div class="grid">'+card('Demand','What are viewers asking for?',demand+'<small>'+(model?'Unclear reference cases are excluded from demand scoring. The binary model does not predict subtypes.':'Change includes requests to preserve an existing element. Shares exclude unclear cases.')+'</small>')+card('Target-specific sentiment','Who or what gets feedback?',table(['Target','Praise','Criticism','Neutral','Mixed','Unclear'],displayTargets)+'<small><b>Other (unspecified target)</b> applies when the comment does not make clear who or what it refers to, or the target falls outside the listed categories. It is used on its own. For example, “Superb!” can count as Other · Praise if the video context gives no further clue.</small><small>Unclear refers to uncertainty about sentiment. One comment can mention several named target types. Missing predictions can hide real feedback.</small>')+'</div>';
+if(!model){
+const groups=[...new Set(rows.flatMap(r=>r[4]))].map(t=>{let rr=rows.filter(r=>r[4].includes(t));return [t,rr.length,new Set(rr.map(r=>r[5])).size,scope.filter(v=>v.rows.some(r=>r[4].includes(t))).length]}).sort((a,b)=>b[2]-a[2]);
+content+='<article class="next"><div class="label">Exploratory · AI-assisted theme review</div><h2>Requests to investigate</h2>'+(groups.length?table(['Request','Comments','Accounts','Videos'],groups):'<p>No reviewed theme matches this selection. Individual requests may still be present.</p>')+'<small>Selected themes from an earlier 91-request pilot, restricted to current labelled requests. One comment can support several themes. Accounts count distinct stored identifiers. Fulfilment has not been checked.</small></article>'}
+const sorted=all.slice().sort((a,b)=>b.rows.filter(positive).length-a.rows.filter(positive).length);
+content+='<article class="next"><div class="row"><h2>Explore episodes by request count</h2><button onclick="changeDate()">All videos in date selection</button></div><small>Select a video to inspect its breakdown. Counts reflect the sample size for each upload.</small>'+sorted.map(v=>'<button class="episode" onclick="pick('+data.indexOf(v)+')" aria-pressed="'+($('episode').value===String(data.indexOf(v)))+'"><span>'+v.day+'</span><span title="'+esc(v.title)+'">'+esc(v.title)+'</span><b>'+v.rows.filter(positive).length+' / '+v.rows.filter(r=>r[2]!==-1).length+' clear</b></button>').join('')+'</article>';
+$('insights').innerHTML=content;
+$('requestsOnly').onclick=()=>openReader(model?'Flagged':'yes');
+$('nonDemandOnly').onclick=()=>openReader(model?'Not flagged':types[3]);
+$('unclearOnly').onclick=()=>openReader(model?'Excluded':types[4]);
+$('readAll').onclick=()=>openReader();
+const grid=$('insights').querySelector('.grid');
+grid.querySelectorAll('.bar').forEach((line,i)=>{
+ const btn=document.createElement('button');btn.className='req';
+ const d=model?['Flagged','Not flagged','Excluded'][i]:types[i];
+ btn.setAttribute('aria-label','Read comments · '+d);
+ btn.onclick=()=>openReader(d);line.replaceWith(btn);btn.append(line);
+});
+function linkCount(cell,name,fn){
+ if(!Number(cell.textContent))return;
+ const btn=document.createElement('button');btn.className='drill';btn.textContent=cell.textContent;
+ btn.setAttribute('aria-label',name+' · '+btn.textContent+' comments');btn.onclick=fn;cell.replaceChildren(btn)
+}
+grid.querySelectorAll('tbody tr').forEach(tr=>{
+ const role=Object.keys(roles).find(k=>roles[k]===tr.cells[0].textContent);
+ Array.from(tr.cells).slice(1).forEach((cell,i)=>{
+ const m='+-0~?'[i];linkCount(cell,roles[role]+' · '+moods[m],()=>openReader('',role,m))
+ })
+});
+$('insights').querySelectorAll('article.next tbody tr').forEach(tr=>{
+ const theme=tr.cells[0].textContent;linkCount(tr.cells[1],theme,()=>openReader('yes','','',theme));
+});
+}
+window.onhashchange=()=>{const j=['overview','methods','dashboard'].indexOf(location.hash.slice(6));if(j>=0 && $('nav').children[j].getAttribute('aria-pressed')==='false')go(j)};function pick(i){$('episode').value=i;render();scrollTo(0,0)}
+resetScope();explain(Math.max(0,studyIds.indexOf(new URLSearchParams(location.search).get('study'))));go(Math.max(0,['overview','methods','dashboard'].indexOf(location.hash.replace(/^#(view-)?/,''))))
+</script></html>
