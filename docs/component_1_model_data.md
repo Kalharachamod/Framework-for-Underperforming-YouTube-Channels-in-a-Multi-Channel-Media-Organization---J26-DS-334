@@ -172,7 +172,15 @@ run; `holdout.py` refuses until they are written in this table:
 
 | Export | Rows | Channels | Videos | Runs | Parquet SHA-256 | Content SHA-256 |
 |---|---|---|---|---|---|---|
-| evaluation_2026-12-13 | — | — | — | — | — | — |
+| evaluation_2026-12-13 | 138,586 | 15 | 5,984 | 54 | `67c0e95551c596e071292748dbb85fd0543db3ae44f6acf3024f1cef216b1e7b` | `52b2059a892d7eb2daac3accfd0bf841e5460814fa7e66545f1c05e9094168c4` |
+
+Recorded 28 Dec 2026 from the manifest only, after `evaluation_freeze.py --verify`
+passed and before `holdout.py` was run. 009 was run before the export and 008 again
+after it, both on 28 Dec 2026, so the model reader is back to training access only.
+The export was made at 28 Dec 2026 10:05 UTC from commit `84ef9f3` (the pushed
+pre-registration). Its organizations are `capital_maharaja` only, its cutoff is
+14 Dec 2026 00:00 Colombo, and its observations run from 20 Oct to 12 Dec 2026 UTC.
+15 of the 23 holdout channels have observations before the cutoff.
 
 ## Label and feature rules
 
