@@ -12,6 +12,10 @@ plan.json         per channel with a saved model and at least 20 training videos
                   (counterfactuals.channel_range(), so both use the same values)
 opportunities.json  per offered channel: the best of a fixed grid of planned videos
 models/<channel>.json  the saved similarity_weighted models of those channels
+holdout.json      the holdout test (Refinement 3) for the "Holdout validation" page, if run4_final/holdout/
+                  exists: aggregate results and the anonymized channel rows (channel 1..n) of its
+                  summary.md, metrics.csv, classification.csv, channels.csv and run.json only. Never its
+                  predictions.csv, which holds video ids and the key to the channel numbers
 manifest.json     the freeze, the run's commit and a SHA-256 checksum of every file
 
 In plan.json the counts of earlier videos (n_prior_7/14/30) are capped at the highest
@@ -32,6 +36,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any, Mapping
@@ -245,6 +250,60 @@ def opportunities(run_dir: Path, planned: Mapping[str, Any], index: pd.DataFrame
     return {"lengths": list(LENGTHS), "channels": channels}
 
 
+HOLDOUT_FILES = ("summary.md", "metrics.csv", "classification.csv", "channels.csv", "run.json")
+HOLDOUT_STRATEGIES = ("similarity_weighted", "traditional_pooled", "channel_only")
+HOLDOUT_RULES = (  # the success rules of docs/component_1_refinement_plan.md, "Holdout test: pre-registered"
+    ("generalizes", "b_generalizes", "The similarity-weighted model generalizes",
+     "The lower end of its 95% interval is above 0.5"),
+    ("similarity_helps", "similarity_helps_on_holdout", "Similarity helps on unseen channels",
+     "The 95% interval of similarity-weighted minus traditional pooling is entirely above 0"),
+)
+
+
+def holdout(folder: Path) -> dict[str, Any]:
+    """The holdout test for the dashboard, from the files of HOLDOUT_FILES only: aggregate results and the
+    anonymized channel rows. No channel id, video id or observation is in them."""
+    read = {name: (folder / name).read_text(encoding="utf-8") for name in HOLDOUT_FILES if not name.endswith(".csv")}
+    run = json.loads(read["run.json"])
+    metrics, classes, channels = (pd.read_csv(folder / f"{name}.csv").set_index(key) for name, key in
+                                  (("metrics", "strategy"), ("classification", "model"), ("channels", "channel")))
+    exported = re.search(r"channels in the export: (\d+)\.", read["summary.md"])
+    reference = re.search(r"Derana test week gave (\d\.\d+) for similarity_weighted \((\d+) channels", read["summary.md"])
+    if exported is None or reference is None:
+        raise ValueError("summary.md does not have the expected lines")
+    number = lambda v: None if pd.isna(v) else round(float(v), 6)
+    local = lambda iso, back=pd.Timedelta(0): (pd.Timestamp(iso) - back).tz_convert(split.COLOMBO).strftime("%Y-%m-%d")
+    b, diff = run["intervals"]["b"], run["intervals"]["b_minus_a"]
+    ours = metrics.loc[STRATEGY]
+    return {
+        "export_id": run["holdout_export"], "training_freeze": run["training_freeze"], "run_git_commit": run["git_commit"],
+        "pre_registered": f"docs/{run['pre_registered']}",
+        "period": {"first_day": local(run["period"][0]), "last_day": local(run["period"][1], pd.Timedelta(seconds=1))},
+        "profile_before": local(run["profile_end"]),
+        "channels_in_export": int(exported.group(1)), "channels_scored": len(channels), "channels_in_metric": int(b["channels"]),
+        "videos": int(ours["n"]), "above_baseline": int(ours["positives"]),
+        "threshold": number(run["threshold"]), "resamples": int(run["replicates"]), "seed": int(run["seed"]),
+        "primary": {"strategy": STRATEGY, "estimate": number(b["estimate"]), "low": number(b["low"]), "high": number(b["high"])},
+        "derana_test": {"estimate": float(reference.group(1)), "channels": int(reference.group(2))},
+        "difference": {"against": "traditional_pooled", "estimate": number(diff["difference"]),
+                       "low": number(diff["low"]), "high": number(diff["high"])},
+        "rules": [{"rule": rule, "label": label, "criterion": criterion, "met": bool(run["decisions"][key])}
+                  for rule, key, label, criterion in HOLDOUT_RULES],
+        "strategies": [{"strategy": s, "mean_channel_roc_auc": number(metrics.at[s, "mean_channel_roc_auc"]),
+                        "roc_auc": number(metrics.at[s, "roc_auc"]), "pr_auc": number(metrics.at[s, "pr_auc"])}
+                       for s in HOLDOUT_STRATEGIES],
+        "classification": [{"model": model.replace(" ", "_"), **{m: number(r[m]) for m in (
+                                "predicted_positive_rate", "accuracy", "balanced_accuracy", "precision", "recall", "f1")}}
+                           for model, r in classes.iterrows()],
+        "f1_all_positive": number(classes["f1_all_positive"].iloc[0]),
+        "channels": [{"channel": int(re.fullmatch(r"channel (\d+)", name).group(1)), "videos": int(r["n"]),
+                      "above_baseline": int(r["positives"]), "counted": str(r["counted"]) == "True",
+                      "roc_auc": number(r["roc_auc_similarity_weighted"]), "roc_auc_traditional_pooled": number(r["roc_auc_traditional_pooled"]),
+                      "pr_auc": number(r["pr_auc"]), "neighbour": str(r["neighbour"]), "similarity": number(r["similarity"])}
+                     for name, r in channels.iterrows()],
+    }
+
+
 def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) -> dict[str, bytes]:
     """The content of every exported file by its path in the artifacts folder."""
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
@@ -257,6 +316,8 @@ def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) ->
     files = {"predictions.json": dump({"freeze_id": run["freeze_id"], "data_up_to": last_day, **found}),
              "plan.json": dump(planned),
              "opportunities.json": dump(opportunities(run_dir, planned, index, found["classification"]["threshold"]))}
+    if (run_dir / "holdout").is_dir():
+        files["holdout.json"] = dump(holdout(run_dir / "holdout"))
     saved = index.set_index("channel_id")["file"]
     files |= {c["model"]: (run_dir / "models" / saved[c["channel_id"]]).read_bytes() for c in planned["channels"]}
     files["manifest.json"] = json.dumps({

@@ -289,6 +289,71 @@ function isPlan(data: unknown): data is PlanResponse {
     && data.improvement.suggestions.every((s) => hasKeys(s, ["changes", "probability", "confidence"]) && isList(s.changes));
 }
 
+// Holdout validation ---------------------------------------------------------------------------
+
+/** One unseen channel, by number only. `neighbour` is the Derana channel whose saved model scored it. */
+export interface HoldoutChannel {
+  channel: number;
+  videos: number;
+  above_baseline: number;
+  /** In the primary metric: at least 10 scored videos and both classes. */
+  counted: boolean;
+  roc_auc: number | null;
+  roc_auc_traditional_pooled: number | null;
+  pr_auc: number | null;
+  neighbour: string;
+  similarity: number;
+}
+
+export interface HoldoutInterval {
+  estimate: number;
+  low: number;
+  high: number;
+}
+
+/** The holdout test (Refinement 3): saved run 4 models on channels they never saw, scored once. Aggregate results
+ * and anonymized channel rows only. */
+export interface HoldoutResponse {
+  export_id: string;
+  training_freeze: string;
+  run_git_commit: string;
+  pre_registered: string;
+  period: { first_day: string; last_day: string };
+  profile_before: string;
+  channels_in_export: number;
+  channels_scored: number;
+  channels_in_metric: number;
+  videos: number;
+  above_baseline: number;
+  threshold: number;
+  resamples: number;
+  seed: number;
+  primary: HoldoutInterval & { strategy: "similarity_weighted" };
+  /** Described for comparison, not tested. */
+  derana_test: { estimate: number; channels: number };
+  difference: HoldoutInterval & { against: "traditional_pooled" };
+  rules: { rule: "generalizes" | "similarity_helps"; label: string; criterion: string; met: boolean }[];
+  strategies: { strategy: "similarity_weighted" | "traditional_pooled" | "channel_only"; mean_channel_roc_auc: number; roc_auc: number; pr_auc: number }[];
+  classification: { model: "similarity_weighted" | "majority_class"; predicted_positive_rate: number; accuracy: number;
+    balanced_accuracy: number; precision: number | null; recall: number; f1: number }[];
+  f1_all_positive: number;
+  channels: HoldoutChannel[];
+}
+
+function isHoldout(data: unknown): data is HoldoutResponse {
+  const interval = (v: unknown) => hasKeys(v, ["estimate", "low", "high"]) && typeof v.estimate === "number";
+  return hasKeys(data, ["period", "channels_in_export", "channels_in_metric", "videos", "primary", "derana_test", "difference", "rules",
+    "strategies", "classification", "channels"])
+    && interval(data.primary) && interval(data.difference) && hasKeys(data.derana_test, ["estimate", "channels"])
+    && isList(data.rules) && data.rules.every((r) => hasKeys(r, ["label", "criterion", "met"]) && typeof r.met === "boolean")
+    && isList(data.strategies) && isList(data.classification)
+    && isList(data.channels) && data.channels.every((c) => hasKeys(c, ["channel", "videos", "counted", "roc_auc", "neighbour", "similarity"]));
+}
+
+export function getHoldout(signal?: AbortSignal): Promise<HoldoutResponse> {
+  return getJson(`${BASE}/holdout`, {}, isHoldout, signal);
+}
+
 export function getPredictions(signal?: AbortSignal): Promise<PredictionsResponse> {
   return getJson(`${BASE}/predictions`, {}, isPredictions, signal);
 }

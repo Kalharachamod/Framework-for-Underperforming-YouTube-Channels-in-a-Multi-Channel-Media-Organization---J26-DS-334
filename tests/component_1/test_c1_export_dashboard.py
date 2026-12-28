@@ -31,6 +31,94 @@ VIDEO_FIELDS = {"video_id", "channel_id", "published_at", "duration_seconds", "p
 OPPORTUNITY_FIELDS = {"duration_seconds", "publish_weekday", "publish_hour", "category_id", "category", "probability",
                       "confidence", "warnings", "reasons"}
 THRESHOLD = 0.4
+HOLDOUT_FIELDS = {"export_id", "training_freeze", "run_git_commit", "pre_registered", "period", "profile_before", "channels_in_export",
+                  "channels_scored", "channels_in_metric", "videos", "above_baseline", "threshold", "resamples", "seed", "primary",
+                  "derana_test", "difference", "rules", "strategies", "classification", "f1_all_positive", "channels"}
+HOLDOUT_CHANNEL_FIELDS = {"channel", "videos", "above_baseline", "counted", "roc_auc", "roc_auc_traditional_pooled", "pr_auc",
+                          "neighbour", "similarity"}
+SECRET = "UC_synthetic_key_of_the_numbers"
+
+
+def write_holdout(folder):
+    """The five files holdout.py writes, made up, plus a predictions.csv the export must never read."""
+    folder.mkdir(parents=True)
+    (folder / "summary.md").write_text(
+        "# Refinement 3: holdout test\n\nVideos published 30 Nov to 5 Dec 2026 (Asia/Colombo): 9 scored, 2 holdout channels with "
+        "scored videos, 1 with at least 10 scored videos and both classes. Holdout channels in the export: 3.\n\n"
+        "Described, not tested: the Derana test week gave 0.702 for similarity_weighted (6 channels; the test period was seen "
+        "once before, in run 1).\n", encoding="utf-8")
+    (folder / "run.json").write_text(json.dumps({
+        "holdout_export": "synthetic_export", "training_freeze": "synthetic", "git_commit": "0" * 40, "threshold": 0.4321390986,
+        "period": ["2026-11-29T18:30:00+00:00", "2026-12-05T18:30:00+00:00"], "profile_end": "2026-11-21T18:30:00+00:00",
+        "seed": 42, "replicates": 5000, "pre_registered": "component_1_refinement_plan.md",
+        "intervals": {"b": {"estimate": 0.6, "low": 0.45, "high": 0.7, "channels": 1},
+                      "b_minus_a": {"difference": 0.05, "low": -0.1, "high": 0.2, "channels": 1}},
+        "decisions": {"b_generalizes": False, "similarity_helps_on_holdout": True}}), encoding="utf-8")
+    (folder / "metrics.csv").write_text(
+        "strategy,mean_channel_roc_auc,channels,n,positives,positive_rate,roc_auc,pr_auc\n\n"
+        "similarity_weighted,0.6,1,9,4,0.44,0.61234567,0.5\n\ntraditional_pooled,0.55,1,9,4,0.44,0.58,0.48\n\n"
+        "channel_only,0.5,1,9,4,0.44,0.5,0.44\n", encoding="utf-8")
+    (folder / "classification.csv").write_text(
+        "model,threshold,n,positives,positive_rate,roc_auc,pr_auc,predicted_positive_rate,accuracy,precision,recall,f1,"
+        "balanced_accuracy,f1_all_positive\n\nsimilarity_weighted,0.43,9,4,0.44,0.61,0.5,0.33,0.67,0.67,0.5,0.57,0.65,0.62\n\n"
+        "majority class,,9,4,0.44,0.5,0.44,0.0,0.56,,0.0,0.0,0.5,0.62\n", encoding="utf-8")
+    (folder / "channels.csv").write_text(
+        "channel,n,positives,positive_rate,roc_auc_similarity_weighted,pr_auc,counted,roc_auc_traditional_pooled,"
+        "roc_auc_channel_only,neighbour,similarity\n\nchannel 1,7,3,0.43,0.6,0.5,True,0.55,0.5,Owned Channel A,0.8\n\n"
+        "channel 2,2,1,0.5,,,False,,,Owned Channel B | English,0.39\n", encoding="utf-8")
+    (folder / "predictions.csv").write_text(f"video_id,channel_id,channel\nsynthetic01,{SECRET},channel 1\n", encoding="utf-8")
+
+
+class HoldoutExportTests(unittest.TestCase):
+    """holdout.json from the five result files of the holdout test only."""
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.folder.cleanup)
+        write_holdout(Path(cls.folder.name) / "holdout")
+        cls.got = export.holdout(Path(cls.folder.name) / "holdout")
+
+    def test_only_the_five_result_files_are_read(self):
+        self.assertEqual(export.HOLDOUT_FILES, ("summary.md", "metrics.csv", "classification.csv", "channels.csv", "run.json"))
+        text = json.dumps(self.got)
+        self.assertNotIn(SECRET, text)
+        self.assertNotIn("synthetic01", text)
+        self.assertNotRegex(text, r"(?i)organi[sz]ation|maharaja|competitor")
+
+    def test_aggregates_rules_and_days(self):
+        self.assertEqual(set(self.got), HOLDOUT_FIELDS)
+        self.assertEqual(self.got["period"], {"first_day": "2026-11-30", "last_day": "2026-12-05"})  # Colombo days, end excluded
+        self.assertEqual(self.got["profile_before"], "2026-11-22")
+        self.assertEqual((self.got["channels_in_export"], self.got["channels_scored"], self.got["channels_in_metric"]), (3, 2, 1))
+        self.assertEqual((self.got["videos"], self.got["above_baseline"], self.got["threshold"]), (9, 4, 0.432139))
+        self.assertEqual(self.got["primary"], {"strategy": "similarity_weighted", "estimate": 0.6, "low": 0.45, "high": 0.7})
+        self.assertEqual(self.got["difference"], {"against": "traditional_pooled", "estimate": 0.05, "low": -0.1, "high": 0.2})
+        self.assertEqual(self.got["derana_test"], {"estimate": 0.702, "channels": 6})
+        self.assertEqual([(r["rule"], r["met"]) for r in self.got["rules"]], [("generalizes", False), ("similarity_helps", True)])
+        self.assertEqual([s["strategy"] for s in self.got["strategies"]], ["similarity_weighted", "traditional_pooled", "channel_only"])
+        self.assertEqual(self.got["strategies"][0]["roc_auc"], 0.612346)
+
+    def test_classes_with_the_majority_baseline_and_undefined_as_null(self):
+        majority = self.got["classification"][1]
+        self.assertEqual([c["model"] for c in self.got["classification"]], ["similarity_weighted", "majority_class"])
+        self.assertIsNone(majority["precision"])
+        self.assertEqual((majority["accuracy"], majority["recall"], self.got["f1_all_positive"]), (0.56, 0.0, 0.62))
+
+    def test_channels_by_number_only(self):
+        rows = self.got["channels"]
+        self.assertEqual([c["channel"] for c in rows], [1, 2])
+        self.assertTrue(all(set(c) == HOLDOUT_CHANNEL_FIELDS for c in rows))
+        self.assertEqual((rows[0]["counted"], rows[1]["counted"]), (True, False))
+        self.assertEqual((rows[1]["roc_auc"], rows[1]["pr_auc"]), (None, None))
+        self.assertEqual(rows[1]["neighbour"], "Owned Channel B | English")
+        json.dumps(self.got, allow_nan=False)  # no NaN left
+
+    def test_a_summary_without_the_expected_lines_stops_the_export(self):
+        folder = Path(self.folder.name) / "broken"
+        write_holdout(folder)
+        (folder / "summary.md").write_text("# nothing here\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "expected lines"):
+            export.holdout(folder)
 
 
 class WordingTests(unittest.TestCase):
@@ -111,6 +199,7 @@ class ExportTests(unittest.TestCase):
         pd.DataFrame({"level": ["High", "Medium", "Low"], "videos": [3, 2, 0], "correct": [2, 1, 0]}
                      ).to_csv(cls.run_dir / "confidence_validation.csv", index=False)
         cls.names = {c: f"Channel {c}" for c in sorted(cls.obs["channel_id"].unique())} | {"UCnone": "Channel without videos"}
+        write_holdout(cls.run_dir / "holdout")
         cls.files = export.build(cls.run_dir, cls.obs, runs.CUTOFF, cls.names)
         cls.results, cls.plan, cls.best = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan", "opportunities"))
         cls.rows = pd.read_csv(cls.run_dir / "test_predictions.csv").query(
@@ -248,12 +337,26 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(export.build(self.run_dir, self.obs, runs.CUTOFF, self.names), self.files)
         manifest = json.loads(self.files["manifest.json"])
         self.assertEqual(manifest["files"], {n: hashlib.sha256(b).hexdigest() for n, b in self.files.items() if n != "manifest.json"})
+        self.assertEqual(json.loads(self.files["holdout.json"]), export.holdout(self.run_dir / "holdout"))
         out = Path(self.folder.name) / "artifacts"
         (out / "models").mkdir(parents=True)
         (out / "models/old.json").write_text("{}")
         export.write(self.files, out)
         self.assertEqual({p.relative_to(out).as_posix() for p in out.rglob("*.json")}, set(self.files))
         self.assertEqual(len(page.PredictionStore(out).overview()["channels"]), self.rows["channel_id"].nunique())
+        self.assertEqual(page.PredictionStore(out).holdout()["channels_in_export"], 3)
+
+    def test_without_a_holdout_folder_there_is_no_holdout_file(self):
+        folder = Path(self.folder.name) / "without_holdout"
+        for path in self.run_dir.rglob("*"):
+            if path.is_file() and "holdout" not in path.relative_to(self.run_dir).parts:
+                (folder / path.relative_to(self.run_dir)).parent.mkdir(parents=True, exist_ok=True)
+                (folder / path.relative_to(self.run_dir)).write_bytes(path.read_bytes())
+        files = export.build(folder, self.obs, runs.CUTOFF, self.names)
+        self.assertNotIn("holdout.json", files)
+        self.assertNotIn("holdout.json", json.loads(files["manifest.json"])["files"])
+        self.assertEqual({n: b for n, b in files.items() if n != "manifest.json"},
+                         {n: b for n, b in self.files.items() if n not in ("manifest.json", "holdout.json")})
 
     def test_changed_scores_stop_the_export(self):
         index = pd.read_csv(self.run_dir / "models/index.csv").query("strategy == 'similarity_weighted'")
@@ -303,7 +406,25 @@ class CommittedFilesTests(unittest.TestCase):
             text = content.decode("utf-8")
             self.assertFalse([c for c in others if c in text], name)
             self.assertFalse([n for n in names if n in text.lower()], name)
-            self.assertNotRegex(text, r"(?i)maharaja|competitor|organi[sz]ation|holdout|postgres|password|supabase", name)
+            self.assertNotRegex(text, r"(?i)maharaja|competitor|organi[sz]ation|postgres|password|supabase", name)
+            if name not in ("holdout.json", "manifest.json"):  # the manifest names holdout.json; nothing else mentions it
+                self.assertNotRegex(text, r"(?i)holdout", name)
+
+    def test_the_holdout_file_is_aggregate_and_anonymized(self):
+        """The documented results of 28 Dec 2026 (docs/component_1_model_data.md); no channel id, video or observation."""
+        text = self.files["holdout.json"].decode("utf-8")
+        got = json.loads(text)
+        self.assertEqual(set(got), HOLDOUT_FIELDS)
+        self.assertNotRegex(text, r"UC[\w-]{22}")
+        self.assertNotRegex(text, r"video_id|channel_id|observed_at|view_count|published_at")
+        self.assertEqual([c["channel"] for c in got["channels"]], list(range(1, 13)))
+        self.assertTrue(all(set(c) == HOLDOUT_CHANNEL_FIELDS for c in got["channels"]))
+        self.assertEqual((got["channels_in_export"], got["channels_scored"], got["channels_in_metric"], got["videos"]), (15, 12, 8, 560))
+        self.assertEqual([round(got["primary"][k], 3) for k in ("estimate", "low", "high")], [0.555, 0.48, 0.619])
+        self.assertEqual([round(got["difference"][k], 3) for k in ("estimate", "low", "high")], [0.003, -0.072, 0.079])
+        self.assertEqual(got["derana_test"], {"estimate": 0.702, "channels": 6})
+        self.assertEqual([r["met"] for r in got["rules"]], [False, False])
+        self.assertEqual(got["threshold"], round(self.results["classification"]["threshold"], 6))  # the same, not re-tuned
 
 
 if __name__ == "__main__":

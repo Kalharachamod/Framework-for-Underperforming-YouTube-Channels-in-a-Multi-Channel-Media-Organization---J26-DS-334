@@ -4,7 +4,10 @@ Reads only the files in artifacts/, written by
 research/component_1/modeling/export_dashboard.py and checked against the checksums
 in manifest.json. It uses no database, no environment variable and no network.
 
-The results and the opportunities need nothing but the standard library. "Plan a video" scores one
+holdout.json, if exported, holds the holdout test of Refinement 3 for the "Holdout validation" page:
+aggregate results and anonymized channel rows (channel 1..n), never a channel id, video or observation.
+
+The results, the opportunities and the holdout test need nothing but the standard library. "Plan a video" scores one
 made-up video with the channel's saved XGBoost model, and its "How to improve this plan" box searches
 for changes with the same model; xgboost (with numpy) is optional, and without it only that part is
 unavailable. SHAP values come from xgboost itself (pred_contribs), so the shap package is not needed.
@@ -60,6 +63,10 @@ class PlanUnavailable(Exception):
 
 class UnknownChannel(Exception):
     pass
+
+
+class NotExported(Exception):
+    """The export has no holdout test results. The message is shown to the user."""
 
 
 class InvalidPlan(Exception):
@@ -196,6 +203,13 @@ class PredictionStore:
             raise UnknownChannel("no opportunities are offered for this channel")
         return channel
 
+    def holdout(self) -> dict[str, Any]:
+        """The holdout test (Refinement 3) as exported: aggregate results and anonymized channel rows only."""
+        data = self._read()
+        if "holdout.json" not in data:
+            raise NotExported("the holdout test results are not in the exported files")
+        return data["holdout.json"]
+
     def plan(self, channel_id: str, duration_seconds: int, category_id: str, publish_weekday: int, publish_hour: int,
              days_since_previous_upload: float | None = None) -> dict[str, Any]:
         """The estimate for a planned video. Without a gap, the channel's typical one is used."""
@@ -236,8 +250,9 @@ class PredictionStore:
                     for name, expected in files.items():
                         if hashlib.sha256((self._folder / name).read_bytes()).hexdigest() != expected:
                             raise ValueError("a file does not match its checksum")
+                    optional = [name for name in ("holdout.json",) if name in files]  # only if the export wrote it
                     self._data = {name: json.loads((self._folder / name).read_bytes())
-                                  for name in ("predictions.json", "plan.json", "opportunities.json")}
+                                  for name in ("predictions.json", "plan.json", "opportunities.json", *optional)}
                 except (OSError, ValueError, KeyError) as exc:
                     logger.warning("Component 1 predictions could not be read: %s", type(exc).__name__)
                     raise PredictionsUnavailable("the exported predictions could not be read") from None

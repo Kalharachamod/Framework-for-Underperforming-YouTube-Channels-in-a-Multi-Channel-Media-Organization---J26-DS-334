@@ -1,30 +1,29 @@
-# Component 1 dashboard: collection status, portfolio and predictions
+# Component 1 dashboard: collection status, portfolio, predictions and holdout validation
 
 The Component 1 pages in the shared UI (`/c1/*`) show only the owned Derana
 channels. Data Collection and Channel Portfolio show live data from the `c1`
 schema. Predictions shows the saved results of the final model run (run 4,
-XGBoost, `similarity_weighted`) and needs no database.
+XGBoost, `similarity_weighted`) and needs no database. Holdout validation shows the
+saved holdout test (Refinement 3) on unseen channels: aggregate results and channels by
+number only, also without a database.
 
 | Page | Route | Data |
 |---|---|---|
 | Data Collection | `/c1/collection` | Last nightly run (start, end, status), next run "02:00 Asia/Colombo (planned)", Derana channels and videos tracked, snapshots per collection day |
 | Channel Portfolio | `/c1/portfolio` | Per Derana channel: latest subscribers, total views, video count, views per subscriber, change since the previous snapshot, 60-day trend line |
 | Predictions | `/c1/predictions` | Final test results, test videos with class, confidence, reasons and normalized indicators, SHAP importance, top opportunities, and "Plan a video". Exported files, see below |
-| Model & Methodology | `/c1/methodology` | Static description of the method and the project timeline, with a link to Predictions |
+| Model & Methodology | `/c1/methodology` | Static description of the method and the project timeline, with a link to Predictions and, from the holdout timeline item, to Holdout validation |
+| Holdout validation | `/c1/holdout` | The holdout test on 15 unseen channels: primary metric with its interval next to the Derana test, overall ROC-AUC, similarity-weighted against traditional pooling, the two pre-registered rules, classes against the majority baseline, anonymized per-channel rows and limitations. Exported file, see below |
 
 Every number on the first two pages carries "As of <time> Asia/Colombo · YouTube Data API v3 · collected
 nightly". The old mock-up paths redirect: `/c1/growth-prediction` (and
 `/growth-prediction`) to Predictions, `/c1/growth-evaluation`, `/c1/niche-pooling`
 (and `/growth-evaluation`) to Model & Methodology.
 
-The sidebar has no Predictions entry yet, because it is defined in the shared
-`frontend/src/routes/AppRoutes.tsx`. Until it is added there, the page is reached
-from Model & Methodology and from the landing page's Component 1 links. The line to
-add to `C1_NAV`, after Channel Portfolio:
-
-```tsx
-  { to: "/c1/predictions", label: "Predictions", icon: "evaluation" },
-```
+**Sidebar.** `C1_NAV` in the shared `frontend/src/routes/AppRoutes.tsx` lists Data
+Collection, Channel Portfolio, Predictions (icon `neural`), Model & Methodology and
+Holdout validation (icon `evaluation`). The two new entries were added on 28 Dec 2026
+with the team leader's approval; nothing else in that file changed.
 
 ## Predictions page
 
@@ -39,6 +38,7 @@ backend/services/component_1/artifacts/ (committed) ── PredictionStore ─�
 | `plan.json` | per offered channel: its state at the freeze cutoff, what its training videos look like, and the length and gap grid of "How to improve this plan" |
 | `opportunities.json` | per offered channel: the best of a fixed grid of planned videos |
 | `models/<channel_id>.json` | the 8 saved `similarity_weighted` XGBoost models |
+| `holdout.json` | the holdout test for the Holdout validation page (see below); written only if `run4_final/holdout/` exists |
 | `manifest.json` | freeze id, run and SHA-256 checksums; the backend refuses files that do not match |
 
 The export writes a fixed list of fields: no secrets, no organization, only owned
@@ -57,6 +57,40 @@ and final run:
 Then run the tests, commit `artifacts/`, and restart the backend, which reads the
 files once. `artifacts/.gitattributes` turns off line-ending conversion, because it
 would change the checksums.
+
+## Holdout validation page
+
+The holdout test of Refinement 3 (`docs/component_1_refinement_plan.md`, "Holdout test:
+pre-registered"; results in `docs/component_1_model_data.md`, "Holdout test
+(Refinement 3)") ran once on 28 Dec 2026. The page reports it as pre-registered: only
+aggregate results and anonymized per-channel rows. It never names the other network or
+its channels and shows no channel id, video or observation. The neighbour column shows
+the Derana channel whose saved model scored the channel.
+
+```
+run4_final/holdout/{summary.md, metrics.csv, classification.csv, channels.csv, run.json}
+── export_dashboard.py holdout() ──▶ artifacts/holdout.json ── PredictionStore.holdout() ──▶ /api/v1/component-1/holdout
+```
+
+- The export reads those five files only, never `run4_final/holdout/predictions.csv`
+  (video ids and the key to the channel numbers). It writes the rounded aggregates,
+  the two rules with `met` from `run.json`, the classes (undefined precision as null) and
+  one row per channel: `channel` (1..n), videos, above baseline, counted, ROC-AUC of
+  both models, PR-AUC, neighbour and similarity. Its checksum is in `manifest.json`
+  like every other file. Exporting it again changed no other artifact byte.
+- The backend loads `holdout.json` only if the manifest lists it; without it the
+  endpoint answers 404 and the other pages are unaffected. The response schema has no
+  field for a channel id, name or video, so a changed file cannot pass one through.
+  XGBoost is not needed.
+- Shown: an intro ("tested on 15 channels of another media network the models never
+  saw"); the primary metric 0.555 with its 95% interval 0.480 to 0.619 next to the
+  Derana test week 0.702 (described, not tested); overall ROC-AUC 0.641; similarity-weighted
+  minus traditional pooling +0.003 (−0.072 to +0.079); both rules with "Not met"; the
+  models table; classes at the existing threshold 0.432 against the majority class; the
+  per-channel table; that the rules were fixed and pushed to GitHub before any holdout
+  data was read; limitations. Every number comes from `holdout.json`.
+- Nothing is recomputed: the page and the endpoint show the saved results of the single
+  run. `holdout.py` is never run again.
 
 ### Results
 
@@ -282,6 +316,13 @@ with its changes as old and new text, probability, gain, confidence and the chan
 plan). 404 for a channel without an estimate, 422 for an invalid choice, 503 if the files
 cannot be read or XGBoost is missing.
 
+`GET /api/v1/component-1/holdout`: the exported holdout test. Period, channels in the
+export, scored and counted, videos, threshold, resamples and seed; `primary` (estimate,
+low, high), `derana_test`, `difference` (against `traditional_pooled`), `rules` (label,
+criterion, `met`), `strategies`, `classification`, `f1_all_positive` and `channels`
+(by number only). 404 if the export has no `holdout.json`, 503 if the files cannot be
+read. No XGBoost needed.
+
 The next run time is computed from the planned 02:00 Asia/Colombo schedule
 (`basis: "planned"`); the real scheduler is outside the `c1` schema.
 
@@ -394,6 +435,20 @@ State on 2026-10-21: 000–004 applied in Supabase on 20 Oct 2026, cohort
   missing XGBoost, damaged files and invalid choices; psycopg.connect blocked.
 - `frontend/tests/component1.test.tsx`: the page with a mocked API.
 - Checked by hand in a browser with the real exported files.
+
+## Validation of the Holdout validation page (2026-12-28)
+
+- `test_c1_export_dashboard.py`: `holdout()` on made-up result files (a planted
+  `predictions.csv` is never read; Colombo days; nulls; channel numbers), the export
+  with and without a holdout folder, and the committed `holdout.json` (fields, the
+  documented values, no channel id or video).
+- `test_c1_predictions_api.py`: `/holdout` served as exported without XGBoost, 404
+  without the file, 503 for a damaged file, a channel id or video id refused by the
+  schema, and the committed results.
+- `test_c1_no_competitor_exposure.py` now also scans `holdout.json` and checks that the
+  page, `api.ts`, the backend files and `holdout.json` are among the scanned files.
+- `frontend/tests/component1.test.tsx`: the page with a mocked API (numbers, rules,
+  tables, errors) and the timeline link from Model & Methodology.
 
 ## Limits
 

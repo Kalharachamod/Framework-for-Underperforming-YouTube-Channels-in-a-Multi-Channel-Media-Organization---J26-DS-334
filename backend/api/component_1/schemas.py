@@ -2,7 +2,8 @@
 
 Fields mirror the c1.dashboard_* views and, for the predictions, the files written by
 research/component_1/modeling/export_dashboard.py. There is deliberately no field for
-an organization, cohort, membership role or holdout flag.
+an organization, cohort, membership role or holdout flag. The holdout test response has
+aggregate results and anonymized channel numbers only: no channel id, name or video.
 """
 
 from __future__ import annotations
@@ -311,6 +312,97 @@ class PlanResponse(_Strict):
     track_record: TrackRecord
     warnings: list[str]
     improvement: PlanImprovement
+
+
+class HoldoutPeriod(_Strict):
+    first_day: date
+    last_day: date
+
+
+class HoldoutInterval(_Strict):
+    """An estimate with its 95% percentile interval."""
+    estimate: float
+    low: float
+    high: float
+
+
+class HoldoutPrimary(HoldoutInterval):
+    strategy: Literal["similarity_weighted"]
+
+
+class HoldoutDifference(HoldoutInterval):
+    """similarity_weighted minus `against`, paired."""
+    against: Literal["traditional_pooled"]
+
+
+class DeranaTest(_Strict):
+    """The Derana test week, described for comparison, not tested."""
+    estimate: float
+    channels: int
+
+
+class HoldoutRule(_Strict):
+    """A success rule fixed before any holdout data was read."""
+    rule: Literal["generalizes", "similarity_helps"]
+    label: str
+    criterion: str
+    met: bool
+
+
+class HoldoutStrategy(_Strict):
+    strategy: Literal["similarity_weighted", "traditional_pooled", "channel_only"]
+    mean_channel_roc_auc: float
+    roc_auc: float
+    pr_auc: float
+
+
+class HoldoutClasses(_Strict):
+    """Classes at the existing threshold (not re-tuned); the majority class always says "not above baseline"."""
+    model: Literal["similarity_weighted", "majority_class"]
+    predicted_positive_rate: float
+    accuracy: float
+    balanced_accuracy: float
+    precision: float | None
+    recall: float
+    f1: float
+
+
+class HoldoutChannel(_Strict):
+    """One unseen channel, by number only. The neighbour is the Derana channel whose saved model scored it."""
+    channel: int
+    videos: int
+    above_baseline: int
+    counted: bool
+    roc_auc: float | None
+    roc_auc_traditional_pooled: float | None
+    pr_auc: float | None
+    neighbour: str
+    similarity: float
+
+
+class HoldoutResponse(_Strict):
+    export_id: str
+    training_freeze: str
+    run_git_commit: str
+    pre_registered: str
+    period: HoldoutPeriod
+    profile_before: date
+    channels_in_export: int
+    channels_scored: int
+    channels_in_metric: int
+    videos: int
+    above_baseline: int
+    threshold: float
+    resamples: int
+    seed: int
+    primary: HoldoutPrimary
+    derana_test: DeranaTest
+    difference: HoldoutDifference
+    rules: list[HoldoutRule]
+    strategies: list[HoldoutStrategy]
+    classification: list[HoldoutClasses]
+    f1_all_positive: float
+    channels: list[HoldoutChannel]
 
 
 class ErrorBody(_Strict):

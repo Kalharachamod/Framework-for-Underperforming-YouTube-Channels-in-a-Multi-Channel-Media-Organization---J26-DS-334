@@ -30,7 +30,7 @@ const STEPS: { title: string; text: string }[] = [
   },
 ];
 
-const TIMELINE: { when: string; what: string; status: "done" | "in progress" | "planned" }[] = [
+const TIMELINE: { when: string; what: string; status: "done" | "in progress" | "planned"; link?: string }[] = [
   { when: "21 Oct 2026", what: "Nightly data collection started (54 nights, none missed)", status: "done" },
   { when: "6 Dec 2026", what: "Data loader, freeze code, channel-relative labels and features", status: "done" },
   { when: "14 Dec 2026", what: "Data freeze (cutoff 13 Dec 23:59)", status: "done" },
@@ -39,7 +39,7 @@ const TIMELINE: { when: string; what: string; status: "done" | "in progress" | "
   { when: "14–15 Dec 2026", what: "Predictions page on the dashboard", status: "done" },
   { when: "15 Dec 2026", what: "Top opportunities, confidence levels, predicted class, normalized indicators", status: "done" },
   { when: "15–19 Dec 2026", what: "Research paper", status: "in progress" },
-  { when: "28 Dec 2026", what: "Holdout test on unseen channels", status: "done" },
+  { when: "28 Dec 2026", what: "Holdout test on unseen channels", status: "done", link: "/c1/holdout" },
   { when: "Jan 2027", what: "Final report and presentation", status: "planned" },
 ];
 
@@ -70,7 +70,7 @@ export function MethodologyPage() {
           {TIMELINE.map((t) => (
             <li key={t.what}>
               <span className="c1-timeline__when">{t.when}</span>
-              <span>{t.what}</span>
+              <span>{t.link ? <Link to={t.link}>{t.what}</Link> : t.what}</span>
               <span className={`c1-timeline__status c1-timeline__status--${t.status.replace(" ", "-")}`}>{t.status}</span>
             </li>
           ))}

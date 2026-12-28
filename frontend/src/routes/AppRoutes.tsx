@@ -80,7 +80,9 @@ const CannibalizationShieldPage = lazy(() =>
 export const C1_NAV: DashboardNavItem[] = [
   { to: "/c1/collection", label: "Data Collection", icon: "status", badge: "Pillar 1" },
   { to: "/c1/portfolio", label: "Channel Portfolio", icon: "dashboard" },
+  { to: "/c1/predictions", label: "Predictions", icon: "neural" },
   { to: "/c1/methodology", label: "Model & Methodology", icon: "flow" },
+  { to: "/c1/holdout", label: "Holdout validation", icon: "evaluation" },
 ];
 
 export const C2_NAV: DashboardNavItem[] = [

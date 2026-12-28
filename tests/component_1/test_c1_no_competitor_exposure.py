@@ -1,13 +1,15 @@
 """The Component 1 dashboard UI and API never name non-owned channels or organizations.
 
 Text checks only. Names and channel ids of every non-owned cohort member are read
-from the 004 bootstrap and searched for in the dashboard source and its tests.
+from the 004 bootstrap and searched for in the dashboard source and its tests, and in
+holdout.json, the exported holdout test served by the "Holdout validation" page.
 """
 from pathlib import Path
 import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+HOLDOUT_JSON = ROOT / 'backend/services/component_1/artifacts/holdout.json'
 SOURCES = [
     *sorted((ROOT / 'frontend/src/features/component_1').rglob('*.ts*')),
     *sorted((ROOT / 'frontend/src/features/component_1').rglob('*.css')),
@@ -17,7 +19,17 @@ SOURCES = [
     ROOT / 'tests/component_1/test_c1_dashboard_api.py',
     ROOT / 'tests/component_1/test_c1_predictions_api.py',
     ROOT / 'research/component_1/modeling/export_dashboard.py',  # its output is checked in test_c1_export_dashboard.py
+    HOLDOUT_JSON,  # the only dashboard file with results on the other network's channels
 ]
+# The holdout test reaches the dashboard through these; each must be among the scanned files.
+HOLDOUT_SOURCES = (
+    'frontend/src/features/component_1/pages/HoldoutPage.tsx',
+    'frontend/src/features/component_1/api.ts',
+    'backend/api/component_1/routes.py',
+    'backend/api/component_1/schemas.py',
+    'backend/services/component_1/predictions.py',
+    'backend/services/component_1/artifacts/holdout.json',
+)
 
 
 class C1NoCompetitorExposureTests(unittest.TestCase):
@@ -33,6 +45,14 @@ class C1NoCompetitorExposureTests(unittest.TestCase):
     def test_inputs_were_found(self):
         self.assertEqual((len(self.ids), len(self.names)), (23, 23))
         self.assertGreaterEqual(len(self.texts), 10)
+        for path in HOLDOUT_SOURCES:
+            self.assertIn(path, self.texts)
+
+    def test_the_holdout_file_has_channel_numbers_but_no_channel_id_or_video(self):
+        text = self.texts['backend/services/component_1/artifacts/holdout.json']
+        self.assertNotRegex(text, r'UC[\w-]{22}')  # no channel id at all, owned or not
+        self.assertNotRegex(text, r'video_id|channel_id|channel_name|observed_at|youtube\.com|youtu\.be')
+        self.assertRegex(text, r'"channel":1,')
 
     def test_no_non_owned_channel_name_or_id(self):
         for path, text in self.texts.items():

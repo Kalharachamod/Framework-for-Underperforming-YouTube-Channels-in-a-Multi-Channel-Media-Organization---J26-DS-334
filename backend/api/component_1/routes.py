@@ -6,6 +6,7 @@ Component1Service. Without C1_DASHBOARD_DB_URL they answer 200 with
 
 /predictions* serve the exported results of the final run (PredictionStore): files
 only, no database. /predictions/plan also needs the optional xgboost package.
+/holdout serves the exported holdout test the same way, without xgboost.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from backend import errors
 from backend.api.component_1 import schemas as sc
 from backend.services.component_1.predictions import (
     InvalidPlan,
+    NotExported,
     PlanUnavailable,
     PredictionStore,
     PredictionsUnavailable,
@@ -105,6 +107,26 @@ def get_opportunities(store: Predictions, channel_id: ChannelId):
     try:
         return store.opportunities(channel_id)
     except UnknownChannel as exc:
+        return errors.error(404, "not_found", str(exc))
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
+HOLDOUT_ERRORS = {
+    404: {"model": sc.ErrorResponse, "description": "The export has no holdout test results (`not_found`)."},
+    503: {"model": sc.ErrorResponse, "description": "The exported files cannot be read (`storage_unavailable`)."},
+}
+
+
+@router.get("/holdout", response_model=sc.HoldoutResponse, responses=HOLDOUT_ERRORS,
+            summary="Holdout test on unseen channels (Refinement 3), aggregate and anonymized")
+def get_holdout(store: Predictions):
+    """The saved run 4 models on channels they never saw, scored once with rules fixed beforehand: the primary metric
+    with its interval, the comparison with traditional pooling, the two rules, the classes and one row per channel by
+    number. Saved results; nothing is computed here."""
+    try:
+        return store.holdout()
+    except NotExported as exc:
         return errors.error(404, "not_found", str(exc))
     except PredictionsUnavailable:
         return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)

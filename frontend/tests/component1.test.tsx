@@ -117,7 +117,40 @@ const best = {
   outside: [slot(3, { probability: 0.886, confidence: "Low", warnings: ["This channel has no past videos published at this hour."] })],
 };
 
-type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/opportunities" | "predictions/plan", { status?: number; body: unknown }>>;
+const unseen = (channel: number, overrides = {}) => ({
+  channel, videos: 40, above_baseline: 20, counted: true, roc_auc: 0.6, roc_auc_traditional_pooled: 0.55, pr_auc: 0.62,
+  neighbour: "Owned Channel A", similarity: 0.82, ...overrides,
+});
+const holdout = {
+  export_id: "synthetic_export", training_freeze: "freeze_synthetic", run_git_commit: "1aab2b7ad73d314e0c096cfdf42489fc4314fd80",
+  pre_registered: "docs/component_1_refinement_plan.md", period: { first_day: "2026-11-30", last_day: "2026-12-05" },
+  profile_before: "2026-11-22", channels_in_export: 15, channels_scored: 12, channels_in_metric: 8, videos: 560, above_baseline: 269,
+  threshold: 0.432139, resamples: 5000, seed: 42,
+  primary: { strategy: "similarity_weighted", estimate: 0.555454, low: 0.480357, high: 0.61889 },
+  derana_test: { estimate: 0.702, channels: 6 },
+  difference: { against: "traditional_pooled", estimate: 0.002703, low: -0.071535, high: 0.079396 },
+  rules: [
+    { rule: "generalizes", label: "The similarity-weighted model generalizes", criterion: "The lower end of its 95% interval is above 0.5", met: false },
+    { rule: "similarity_helps", label: "Similarity helps on unseen channels", criterion: "The 95% interval of similarity-weighted minus traditional pooling is entirely above 0", met: false },
+  ],
+  strategies: [
+    { strategy: "similarity_weighted", mean_channel_roc_auc: 0.555454, roc_auc: 0.640574, pr_auc: 0.655211 },
+    { strategy: "traditional_pooled", mean_channel_roc_auc: 0.552751, roc_auc: 0.628521, pr_auc: 0.646878 },
+    { strategy: "channel_only", mean_channel_roc_auc: 0.5, roc_auc: 0.5, pr_auc: 0.480357 },
+  ],
+  classification: [
+    { model: "similarity_weighted", predicted_positive_rate: 0.398214, accuracy: 0.589286, balanced_accuracy: 0.585419, precision: 0.587444, recall: 0.486989, f1: 0.53252 },
+    { model: "majority_class", predicted_positive_rate: 0, accuracy: 0.519643, balanced_accuracy: 0.5, precision: null, recall: 0, f1: 0 },
+  ],
+  f1_all_positive: 0.648975,
+  channels: [
+    unseen(1, { videos: 1, above_baseline: 1, counted: false, roc_auc: null, roc_auc_traditional_pooled: null, pr_auc: 1, neighbour: "Owned Channel B" }),
+    unseen(2),
+    unseen(3, { videos: 12, roc_auc: 0, roc_auc_traditional_pooled: 0.25 }),
+  ],
+};
+
+type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/opportunities" | "predictions/plan" | "holdout", { status?: number; body: unknown }>>;
 
 function api(routes: Routes1) {
   return mockFetch((url) => {
@@ -235,6 +268,8 @@ describe("Component 1 Model & Methodology", () => {
     expect(within(timeline).getAllByText("in progress")).toHaveLength(1);
     expect(within(timeline).getAllByText("planned")).toHaveLength(1);
     expect(within(timeline).queryByText(/catalogue/i)).not.toBeInTheDocument();
+    expect(within(timeline).getAllByRole("link")).toHaveLength(1);
+    expect(within(timeline).getByRole("link", { name: "Holdout test on unseen channels" })).toHaveAttribute("href", "/c1/holdout");
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/%/);
     expect(text).not.toMatch(/\d\.\d/);
@@ -496,6 +531,95 @@ describe("Component 1 Predictions", () => {
     predictionsApi({ predictions: failed("The Component 1 predictions could not be read on this server.") });
     renderAt("/c1/predictions");
     expect(await screen.findByRole("alert")).toHaveTextContent("Component 1 predictions could not be loaded");
+  });
+});
+
+describe("Component 1 Holdout validation", () => {
+  it("shows the primary metric with its interval next to the Derana test, overall ROC-AUC and the comparison", async () => {
+    const fetchMock = api({ holdout: { body: holdout } });
+    renderAt("/c1/holdout");
+    const cards = await screen.findByRole("region", { name: "Holdout results" });
+    expect(screen.getByRole("heading", { name: "Holdout validation" })).toBeInTheDocument();
+    for (const value of ["0.555", "0.702", "0.641", "+0.003", "560"]) expect(within(cards).getByText(value)).toBeInTheDocument();
+    expect(cards).toHaveTextContent("Mean ROC-AUC per channel over 8 channels; 95% interval 0.480 to 0.619");
+    expect(cards).toHaveTextContent("6 Derana channels; described for comparison, not tested");
+    expect(cards).toHaveTextContent("traditional pooling 0.629");
+    expect(cards).toHaveTextContent("95% interval −0.072 to +0.079");
+    expect(cards).toHaveTextContent("269 above their own channel's baseline (48%)");
+    const intro = screen.getByRole("region", { name: "About this test" });
+    expect(intro).toHaveTextContent("tested on 15 channels of another media network the models never saw");
+    expect(intro).toHaveTextContent("30 Nov 2026 to 5 Dec 2026: 560 could be scored, from 12 of those channels, and 8 channels");
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(urls).toEqual([`${API_BASE_URL}/api/v1/component-1/holdout`]);
+  });
+
+  it("shows both pre-registered rules as not met, and that they were fixed before any holdout data was read", async () => {
+    api({ holdout: { body: holdout } });
+    renderAt("/c1/holdout");
+    expect(await screen.findByText("Pre-registered rules not met: 2 of 2")).toBeInTheDocument();
+    const rules = screen.getByRole("region", { name: "Pre-registered rules" });
+    expect(within(rules).getAllByText("Not met")).toHaveLength(2);
+    expect(within(rules).queryByText("Met")).not.toBeInTheDocument();
+    expect(rules).toHaveTextContent("The lower end of its 95% interval is above 0.5. Lower end of the interval: 0.480.");
+    expect(rules).toHaveTextContent("Interval: −0.072 to +0.079.");
+    expect(rules).toHaveTextContent("pushed to GitHub before any holdout data was read");
+    expect(rules).toHaveTextContent("The test ran once (commit 1aab2b7)");
+    expect(rules).toHaveTextContent("Neither rule is met");
+  });
+
+  it("says so when a rule is met, without claiming that neither is", async () => {
+    api({ holdout: { body: { ...holdout, rules: [holdout.rules[0], { ...holdout.rules[1], met: true }] } } });
+    renderAt("/c1/holdout");
+    expect(await screen.findByText("Pre-registered rules not met: 1 of 2")).toBeInTheDocument();
+    const rules = screen.getByRole("region", { name: "Pre-registered rules" });
+    expect(within(rules).getByText("Met")).toBeInTheDocument();
+    expect(rules).not.toHaveTextContent("Neither rule is met");
+  });
+
+  it("compares the models and the classes with the majority baseline", async () => {
+    api({ holdout: { body: holdout } });
+    renderAt("/c1/holdout");
+    const models = await screen.findByRole("region", { name: "Models on the holdout channels" });
+    expect(within(models).getByRole("row", { name: /Similarity-weighted \(most similar Derana channel\) 0\.555 0\.641 0\.655/ })).toBeInTheDocument();
+    expect(within(models).getByRole("row", { name: /Traditional pooling 0\.553 0\.629 0\.647/ })).toBeInTheDocument();
+    expect(within(models).getByRole("row", { name: /Channel-only \(a constant here\) 0\.500 0\.500 0\.480/ })).toBeInTheDocument();
+    const classes = screen.getByRole("region", { name: "Predicted class on the holdout channels" });
+    expect(within(classes).getByRole("row", { name: /^Similarity-weighted 40% 0\.589 0\.585 0\.587 0\.487 0\.533$/ })).toBeInTheDocument();
+    expect(within(classes).getByRole("row", { name: /^Majority class .* 0% 0\.520 0\.500 undefined 0\.000 0\.000$/ })).toBeInTheDocument();
+    expect(screen.getByText(/from a chance of 0\.432 on, .* not re-tuned\. Always predicting “above baseline” would give F1 0\.649/)).toBeInTheDocument();
+  });
+
+  it("lists the channels by number only, with their Derana neighbour", async () => {
+    api({ holdout: { body: holdout } });
+    renderAt("/c1/holdout");
+    const table = await screen.findByRole("region", { name: "Holdout channels by number" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((r) => within(r).getByRole("rowheader").textContent)).toEqual(["Channel 1", "Channel 2", "Channel 3"]);
+    expect(rows[0]).toHaveTextContent("No, too few");
+    expect(within(rows[0]).getAllByText("—")).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Owned Channel B");
+    expect(rows[2]).toHaveTextContent("Yes");
+    expect(rows[2]).toHaveTextContent("0.000");
+    expect(within(table).queryByRole("link")).not.toBeInTheDocument();
+    const limits = screen.getByRole("complementary", { name: "Research limitations" });
+    expect(limits).toHaveTextContent("The export has 15 channels; 12 had scored videos and only 8 count in the primary metric.");
+    expect(limits).toHaveTextContent("5,000 resamples, seed 42");
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/\bUC[\w-]{22}/); // no channel id
+    expect(text).not.toMatch(/organi[sz]ation/i);
+  });
+
+  it("shows an error without any numbers when the results cannot be read or were not exported", async () => {
+    api({ holdout: { status: 503, body: { error: { code: "storage_unavailable", message: "The Component 1 predictions could not be read on this server." } } } });
+    const { unmount } = renderAt("/c1/holdout");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Component 1 holdout test could not be loaded");
+    expect(screen.queryByRole("region", { name: "Holdout results" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    unmount();
+    api({ holdout: { status: 404, body: { error: { code: "not_found", message: "the holdout test results are not in the exported files" } } } });
+    renderAt("/c1/holdout");
+    expect(await screen.findByRole("alert")).toHaveTextContent("not in the exported files");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });
 

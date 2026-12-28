@@ -9,6 +9,7 @@ import sys
 
 import psycopg
 import pytest
+from fastapi.exceptions import ResponseValidationError
 from fastapi.testclient import TestClient
 
 from backend.api.component_1 import routes
@@ -62,6 +63,30 @@ BEST = {"lengths": [180], "channels": [{"channel_id": A, "channel_name": "Owned 
                                         "days_since_previous_upload": 0.25, "inside": [SLOT],
                                         "outside": [{**SLOT, "publish_hour": 3, "confidence": "Low", "warnings": ["Never at this hour."]}]}]}
 QUERY = {"channel_id": A, "duration_seconds": 120, "category_id": "25", "publish_weekday": 2, "publish_hour": 18}
+HOLDOUT_API = "/api/v1/component-1/holdout"
+UNSEEN = {"channel": 1, "videos": 30, "above_baseline": 12, "counted": True, "roc_auc": 0.6, "roc_auc_traditional_pooled": 0.55,
+          "pr_auc": 0.5, "neighbour": "Owned Channel A", "similarity": 0.8}
+HOLDOUT = {
+    "export_id": "synthetic_export", "training_freeze": "synthetic", "run_git_commit": "0" * 40,
+    "pre_registered": "docs/component_1_refinement_plan.md", "period": {"first_day": "2026-11-30", "last_day": "2026-12-05"},
+    "profile_before": "2026-11-22", "channels_in_export": 3, "channels_scored": 2, "channels_in_metric": 1, "videos": 33,
+    "above_baseline": 13, "threshold": 0.43, "resamples": 5000, "seed": 42,
+    "primary": {"strategy": "similarity_weighted", "estimate": 0.6, "low": 0.45, "high": 0.75},
+    "derana_test": {"estimate": 0.7, "channels": 2},
+    "difference": {"against": "traditional_pooled", "estimate": 0.05, "low": -0.1, "high": 0.2},
+    "rules": [{"rule": "generalizes", "label": "Generalizes", "criterion": "Lower end above 0.5", "met": False},
+              {"rule": "similarity_helps", "label": "Similarity helps", "criterion": "Interval above 0", "met": False}],
+    "strategies": [{"strategy": s, "mean_channel_roc_auc": 0.6, "roc_auc": 0.62, "pr_auc": 0.5}
+                   for s in ("similarity_weighted", "traditional_pooled", "channel_only")],
+    "classification": [{"model": "similarity_weighted", "predicted_positive_rate": 0.4, "accuracy": 0.6, "balanced_accuracy": 0.6,
+                        "precision": 0.55, "recall": 0.5, "f1": 0.52},
+                       {"model": "majority_class", "predicted_positive_rate": 0.0, "accuracy": 0.6, "balanced_accuracy": 0.5,
+                        "precision": None, "recall": 0.0, "f1": 0.0}],
+    "f1_all_positive": 0.56,
+    "channels": [UNSEEN, {**UNSEEN, "channel": 2, "videos": 3, "above_baseline": 1, "counted": False, "roc_auc": None,
+                          "roc_auc_traditional_pooled": None, "pr_auc": None}],
+}
+HOLDOUT_CHANNEL_FIELDS = set(UNSEEN)
 
 
 @pytest.fixture(autouse=True)
@@ -109,6 +134,16 @@ def client_for(store):
 @pytest.fixture
 def client(folder):
     return client_for(page.PredictionStore(folder))
+
+
+@pytest.fixture
+def holdout_folder(folder):
+    """The same files plus holdout.json, with its checksum in the manifest."""
+    (folder / "holdout.json").write_text(json.dumps(HOLDOUT), encoding="utf-8")
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    manifest["files"]["holdout.json"] = hashlib.sha256((folder / "holdout.json").read_bytes()).hexdigest()
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return folder
 
 
 def test_overview_has_the_results_and_plan_options_but_no_videos_or_model_internals(client):
@@ -317,6 +352,57 @@ def test_missing_or_damaged_files_are_a_503_without_paths(folder, damage):
         res = client.get(API + path)
         assert res.status_code == 503 and res.json()["error"]["code"] == "storage_unavailable"
         assert str(folder) not in res.text and "predictions.json" not in res.text
+
+
+def test_the_holdout_test_is_served_as_exported(holdout_folder, monkeypatch):
+    monkeypatch.setitem(sys.modules, "xgboost", None)  # not needed
+    res = client_for(page.PredictionStore(holdout_folder)).get(HOLDOUT_API)
+    assert res.status_code == 200 and res.json() == HOLDOUT
+
+
+def test_an_export_without_the_holdout_test_is_a_404_and_the_rest_still_works(client):
+    res = client.get(HOLDOUT_API)
+    assert res.status_code == 404 and res.json()["error"]["code"] == "not_found"
+    assert client.get(API).status_code == 200
+
+
+@pytest.mark.parametrize("damage", ["changed", "missing"])
+def test_a_damaged_holdout_file_is_a_503_without_paths(holdout_folder, damage):
+    target = holdout_folder / "holdout.json"
+    target.unlink() if damage == "missing" else target.write_text(target.read_text(encoding="utf-8").replace("0.6", "0.9"), encoding="utf-8")
+    res = client_for(page.PredictionStore(holdout_folder)).get(HOLDOUT_API)
+    assert res.status_code == 503 and res.json()["error"]["code"] == "storage_unavailable"
+    assert str(holdout_folder) not in res.text and "holdout.json" not in res.text
+
+
+def test_a_holdout_answer_with_a_channel_id_or_a_video_is_refused(holdout_folder):
+    """The schema has no field for them, so a changed export cannot leak one through the API."""
+    for extra in ({"channel_id": "UC_synthetic_x"}, {"video_id": "synthetic01"}):
+        data = {**HOLDOUT, "channels": [{**UNSEEN, **extra}]}
+        (holdout_folder / "holdout.json").write_text(json.dumps(data), encoding="utf-8")
+        manifest = json.loads((holdout_folder / "manifest.json").read_text(encoding="utf-8"))
+        manifest["files"]["holdout.json"] = hashlib.sha256((holdout_folder / "holdout.json").read_bytes()).hexdigest()
+        (holdout_folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        with pytest.raises(ResponseValidationError):
+            client_for(page.PredictionStore(holdout_folder)).get(HOLDOUT_API)
+
+
+def test_the_committed_holdout_test_is_served():
+    """The documented results of 28 Dec 2026 (docs/component_1_model_data.md), by channel number only."""
+    res = TestClient(create_app()).get(HOLDOUT_API)
+    assert res.status_code == 200
+    body = res.json()
+    assert (body["channels_in_export"], body["channels_scored"], body["channels_in_metric"], body["videos"]) == (15, 12, 8, 560)
+    assert round(body["primary"]["estimate"], 3) == 0.555 and body["derana_test"] == {"estimate": 0.702, "channels": 6}
+    assert (round(body["primary"]["low"], 3), round(body["primary"]["high"], 3)) == (0.48, 0.619)
+    assert round(next(s["roc_auc"] for s in body["strategies"] if s["strategy"] == "similarity_weighted"), 3) == 0.641
+    assert round(body["difference"]["estimate"], 3) == 0.003
+    assert [r["met"] for r in body["rules"]] == [False, False]
+    assert [c["channel"] for c in body["channels"]] == list(range(1, 13))
+    assert all(set(c) == HOLDOUT_CHANNEL_FIELDS for c in body["channels"])
+    assert sum(c["counted"] for c in body["channels"]) == 8 and sum(c["videos"] for c in body["channels"]) == 560
+    assert all("Derana" in c["neighbour"] or c["neighbour"] == "Dream Star" for c in body["channels"])  # owned channels only
+    assert "UC" not in res.text and "video" not in res.text.replace("videos", "")
 
 
 def test_the_committed_files_are_served():
