@@ -1,0 +1,25 @@
+# Local research inputs, artefacts and generated review pages
+*
+!*/
+!*.py
+!*.cjs
+!.gitignore
+!/C2Review/page.html
+!/ActivePilot/Protocol.md
+!/ActivePilot/Round1.md
+!/ActivePilot/Round2.md
+!/ActivePilot/demand_guide.md
+!/Reviewer300/Agreement.md
+!/ActivePilot/After21.md
+!/ActivePilot/After36.md
+!/ActivePilot/After82.md
+!/TENSYMP/compare10/comparison.csv
+!/TENSYMP/compare10/folds.csv
+!/TENSYMP/compare10/intervals.csv
+!/TENSYMP/official/folds.csv
+!/TENSYMP/official/results.csv
+!/TENSYMP/context_comparison.md
+!/TENSYMP/LR-comparison.md
+!/README.md
+__pycache__/
+*_PRIVATE*
