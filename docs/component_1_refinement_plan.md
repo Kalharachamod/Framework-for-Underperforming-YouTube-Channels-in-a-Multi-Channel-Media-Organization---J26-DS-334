@@ -12,7 +12,7 @@ Corrected 27 Dec 2026 before any result: FM Derana has 5 training videos; its ze
 |---|---|---|
 | 1 | Actionable recommendations (counterfactual plans) | run once 27 Dec 2026; results in component_1_model_data.md |
 | 2 | Uncertainty-aware confidence (Mondrian conformal prediction) | optional, if time allows |
-| 3 | Holdout test on the Capital Maharaja channels | not run; existing plan unchanged |
+| 3 | Holdout test on the Capital Maharaja channels | pre-registered 28 Dec 2026; not run |
 
 ## Rules for every refinement
 
@@ -285,6 +285,76 @@ The holdout test has not been run. Its plan is **unchanged** by this document:
   change to it.
 - Refinements 1 and 2 never read the holdout. Whether suggestions or conformal sets are
   later shown for holdout channels is outside this plan.
+
+### Holdout test: pre-registered
+
+Written on **28 December 2026, before any holdout data was read.** No holdout row,
+count or result existed when this was written: `c1.evaluation_observations` had not
+been read by any code, `009` had not been run, and there was no holdout export. The
+existing plan above is unchanged; this section fixes the analysis it left open. It is
+the one refinement allowed to read `c1.evaluation_observations`, once, through
+`evaluation_freeze.py`.
+
+**Prerequisites, done 28 Dec 2026:** the training freeze's totals and both hashes, and
+the SHA-256 of `models/index.csv` and of the 11 model files below, are recorded in
+`component_1_model_data.md`.
+
+| Setting | Value |
+|---|---|
+| Models | the saved run 4 XGBoost models only. No training, retraining or tuning of any kind; no B\* variants; no other algorithm |
+| B (primary) | each holdout channel is scored by the saved `similarity_weighted` model of its most similar Derana channel, among the 10 Derana channels with a saved model |
+| A (comparator) | the saved `traditional_pooled` model |
+| `channel_only` (reference) | a channel with no training videos gets the training positive rate over all channels (0.4316, 3,441 videos), a constant, so its ROC-AUC is 0.5 by construction |
+| Not run | (C), the average of the 3 most similar channels' models |
+| Similarity profile | profile v2 of the holdout channel from its own snapshots and videos published before 22 Nov 2026 00:00 Colombo (the final training period). The columns are those of the Derana profiles of run 4 (the Derana top categories 24 and 25; a holdout channel with none of them has share 0, and its other categories are not used). Standardized with the Derana channels' means and spreads (population SD), so each holdout channel is placed on its own and no holdout channel changes another's neighbour. Cosine similarity, as `strategies.similarity_matrix` |
+| Neighbour | the highest cosine similarity; a tie takes the first in channel id byte order. A missing profile feature counts as the Derana mean; a channel with no profile at all has similarity 0 with every channel, takes the first in channel id order and is flagged `profile_missing`. Each holdout channel's neighbour and similarity are recorded |
+| Videos | published 30 Nov to 5 Dec 2026 (Asia/Colombo midnights: from 30 Nov 00:00, before 6 Dec 00:00), from observations before 14 Dec 2026 00:00 Colombo (the training freeze's cutoff). A video counts only if its 7-day window closed before that cutoff |
+| Label | `above_baseline` at 7 days against the channel's own baseline (`labels.py`), MIN_PRIOR 5. No `top_quartile` |
+| Inputs | the 22 columns of the saved models, built by the run 4 code (`features.py`; categories fixed by the Derana training rows). A category the training rows never had gives zeros in every category column. Size band from the channel's own subscriber snapshots. The channel's own `baseline_7` and `n_prior_7` from its own earlier videos, as for every video. No view filter |
+| Primary metric | mean per-channel ROC-AUC over holdout channels with at least 10 scored videos and both classes |
+| Secondary | overall ROC-AUC and PR-AUC for B, A and `channel_only`; B's classes at the existing threshold 0.432139 (not re-tuned): accuracy, balanced accuracy, precision, recall, F1; and the majority class baseline, always "not above baseline" as in run 4 |
+| Intervals | 95% percentile intervals from 5,000 resamples of videos within each counted channel, seed 42 (`evaluate.bootstrap_difference`). B's primary metric: B against a constant 0.5, plus 0.5, so it uses the same resamples. B minus A: paired. A resample where a channel has one class leaves that channel out of that resample |
+| Comparison with Derana | the Derana test week (0.702 for `similarity_weighted`) is described, not tested |
+
+**Success rules, fixed now. Both are reported whatever the result.**
+
+- "B generalizes" if the lower end of B's 95% interval is above 0.5.
+- "Similarity helps on the holdout" if the B minus A interval is entirely above 0.
+- If no channel qualifies, neither interval is defined and neither claim is made.
+
+**Data access and order:**
+
+1. `009` is run in the SQL Editor; `evaluation_freeze.py --check` prints counts only.
+2. `evaluation_freeze.py` exports once. Its manifest must have organizations exactly
+   {capital_maharaja}.
+3. `008` is run again to take the view away.
+4. The export's totals and both hashes are recorded in `component_1_model_data.md`,
+   before any scoring.
+5. `holdout.py` runs once. It refuses unless every hash above is in that doc, this
+   section exists, the threshold is 0.432139, and the inputs and saved models reproduce
+   run 4. It writes `run4_final/holdout/` once.
+
+**Reporting:**
+
+Revised 28 Dec 2026 before any holdout data was read: a separate "Holdout validation"
+dashboard page, approved by the team leader, replaces "nothing on the dashboard".
+
+- Per-channel results are anonymized ("channel 1..n", in channel id byte order) in the
+  docs and on the dashboard. The key to the numbers stays in the git-ignored
+  `predictions.csv`.
+- The dashboard gets a separate "Holdout validation" page later (not built yet). It shows
+  only:
+  - aggregate results: B's primary metric with its 95% interval, B minus A with its
+    interval, and the number of qualifying channels;
+  - the anonymized per-channel rows (channel 1..n).
+- The page never names the holdout organization or any of its channels, and shows no
+  channel id, video or observation. The other dashboard pages show nothing from the
+  holdout. `test_c1_no_competitor_exposure` keeps passing.
+- If fewer than 23 channels qualify, that is reported and nothing is adjusted.
+- No confidence levels or suggestions are made for holdout channels: they have no
+  training videos.
+- The holdout was never seen before, unlike the test week (seen in run 1). The models,
+  settings and threshold were all fixed on Derana data.
 
 ## Amendments
 

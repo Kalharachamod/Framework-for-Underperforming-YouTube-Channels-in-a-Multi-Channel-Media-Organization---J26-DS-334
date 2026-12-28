@@ -131,7 +131,48 @@ data):
 
 | Freeze | Rows | Channels | Videos | Runs | Parquet SHA-256 | Content SHA-256 |
 |---|---|---|---|---|---|---|
-| freeze_2026-12-13 | — | — | — | — | — | — |
+| freeze_2026-12-13 | 176,072 | 14 | 7,220 | 54 | `3b869b9bdb48626cef649a62c370d54b54df40ee127f5d55e284d8833f78daea` | `cdee5c153a4736fca16fd30fcc6de3880cb2d852153ada3a9d8ce4f3837aae00` |
+
+Recorded 28 Dec 2026 from the manifest, after `freeze.py --verify` passed (exported
+14 Dec 2026 02:59 UTC, commit `3a9aedb`, organizations `derana` only, observations
+20 Oct to 12 Dec 2026 UTC). 14 of the 18 owned channels have observations.
+
+**Final models used by the holdout test** (run 4, `run4_final/models/`, XGBoost; each
+trained on the 3,441 labelled videos published before 22 Nov 2026). Recorded 28 Dec 2026,
+before any holdout data was read; `holdout.py` refuses unless these hashes are here.
+
+| File | Channel | SHA-256 |
+|---|---|---|
+| `models/index.csv` | — | `bd5b4b3911a9c51071977383d13e17787c89cd0c4a9e7714d51a8ec23fe49f76` |
+| `models/traditional_pooled__all_channels.json` | all channels | `c7c55e07847dd9cac489d9db0c98acc08c834a19831110edb9a5cfdec230c735` |
+| `models/similarity_weighted__UC11bd3xGXwzf_naIePO1n4g.json` | Ada Derana Tamil | `cebd6ee8ffd44e7fae2ca395335230091e50db0cbc636a7f780d76715f982013` |
+| `models/similarity_weighted__UCCK3OZi788Ok44K97WAhLKQ.json` | Ada Derana | `3ed69d569db41aee749869a2bf5f6b273b2d6486e62d56b2071667ade48801f1` |
+| `models/similarity_weighted__UCOPPH1_whpThgY6e7r3qg-w.json` | FM Derana | `51a7707822779926bdc376ed992c44d8648851fe5b675c8d22ca5815c3c7eb47` |
+| `models/similarity_weighted__UCRDDfbYPHX_GUJ4lcQYTc8A.json` | TV Derana | `906fec206847976d2b81e54dba47e2ad94b686a9c4a9df1ada47a8fd45db7017` |
+| `models/similarity_weighted__UCV1NPkc2O0YZBtx_rhDkicw.json` | Ada Derana Education | `8d3b761e36efff4afb982e94faf716e3b7cb77a1704b4dbb137203be6b8e6678` |
+| `models/similarity_weighted__UCVsi4vIpAcKl825aPQV4IjA.json` | Pulse.lk | `bae8517e9eece1aa0991efc2317cc3039d86aa22f6481289a1542cdf33f0b4dd` |
+| `models/similarity_weighted__UCW_rA_jb-_vbZtU4cTpnT5Q.json` | Ada Derana News Channel | `bc8c494d23230f4db5b112834f68d32015b79b02fc728aa1bfe6e61a30520886` |
+| `models/similarity_weighted__UCbkMFGQ_RWIf0OiYeOpf6Ng.json` | TV Derana LIVE | `91a0e0bd3b992eb17109d745bbe331d4cbea38d30d9ae8255d6822a2123d5902` |
+| `models/similarity_weighted__UCs8gVM6lPhRZk3L_zZmedpw.json` | Dream Star | `aed89e0b5552bf61d6c68f8e05d614c5d72c112dc0a23f68ddeba3bed5566609` |
+| `models/similarity_weighted__UCuOtdpOPjHeoEAT4i44mVOg.json` | Ada Derana News Channel \| English | `14f54c1bb72ed623f155006538845de4f3a1377ae5aaa1ea2db5aac4b5168758` |
+
+## Holdout export (Refinement 3)
+
+Rules: `component_1_refinement_plan.md`, "Holdout test: pre-registered".
+`research/component_1/preprocessing/evaluation_freeze.py` reads
+`c1.evaluation_observations` with the checks of `freeze.py` (reader role, TLS, one
+REPEATABLE READ, READ ONLY transaction always rolled back, row count, cutoff
+14 Dec 2026 00:00 Colombo, unique observations), refuses any organization other than
+`capital_maharaja`, and writes `results/evaluation_2026-12-13/` once. `--check` prints
+counts only (organization, channels, rows) and exports nothing; `--verify` checks an
+export without connecting. No Docker is needed.
+
+After the export, record its totals and both hashes here, **before** `holdout.py` is
+run; `holdout.py` refuses until they are written in this table:
+
+| Export | Rows | Channels | Videos | Runs | Parquet SHA-256 | Content SHA-256 |
+|---|---|---|---|---|---|---|
+| evaluation_2026-12-13 | — | — | — | — | — | — |
 
 ## Label and feature rules
 
