@@ -1,0 +1,5 @@
+# Component 1 local-only outputs. The root .gitignore already ignores research/*/results/* and *.parquet;
+# these lines keep them ignored even if those rules change.
+
+# Public video titles, descriptions and tags from preprocessing/text_backfill.py: never commit.
+results/text_backfill/
