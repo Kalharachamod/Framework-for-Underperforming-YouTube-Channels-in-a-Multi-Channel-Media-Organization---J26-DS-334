@@ -1073,6 +1073,132 @@ were not planned, are not tested, and must not be read as findings.
 - The models, settings and threshold were all chosen on Derana data. The holdout tests
   them as they are; it does not say how a model tuned for this organization would do.
 
+## Run 5: text-style features (29 Dec 2026)
+
+Scored once on 29 Dec 2026 by `research/component_1/modeling/run5_text.py` (commit
+`e0a658e`), with every rule fixed beforehand in `component_1_run5_plan.md`. Results:
+`run5_text/` (git-ignored). Every number below is copied from `run5_text/summary.md`.
+
+Run 5 is an **added experiment, reported beside run 4**. Run 4 and the holdout result stay
+the main results.
+
+**Two warnings apply to every number in this section:**
+
+- **The test week is reused.** It was scored in run 1 (before the strategies were
+  redesigned) and in run 4, and both results were known when the text features were
+  chosen. Run 5 scores it a third time, once, with settings chosen on the folds only, so
+  its test-week numbers are not a fresh test.
+- **Upload-day text is assumed.** The title, description and tags fetched on 29 Dec 2026
+  are assumed to be those of the upload day. Edits and deletions after publication can
+  carry later information into the features.
+
+**Setup:**
+
+- XGBoost only, the five run 4 strategies, the run 3 grid. Settings were chosen again on
+  the three folds, because the inputs changed.
+- Trained on 3441 labelled videos, tested on 634.
+- Inputs: the run 4 inputs plus the 20 text-style features (`text_features.py`), from
+  `derana_text_2026-12-29.parquet` (SHA-256
+  `3f4f3d3fdd15343889a80e92d6b2ad5cbad5ba09364281573a02cf4e9659f924`, content
+  `37af4e7ccda7f3abc4881bba6b038408ac6aba2af2b95cdcbfb22acb535e8ac1`).
+- Checked before training: the saved run 4 models reproduced all 3,165 saved run 4
+  XGBoost test scores. Checked before writing: the run 4 columns of the run 5 inputs equal
+  the saved run 4 inputs.
+
+**Pre-registered rule:**
+
+| Rule | Criterion | Result |
+|---|---|---|
+| "Text-style features help" | 95% interval of run 5 minus run 4 entirely above 0 | **Met** (0.007 to 0.159), on the reused test week |
+
+**Primary comparison** (XGBoost `similarity_weighted`, mean per-channel ROC-AUC):
+
+| Comparison | Strategy | Run 5 | Run 4 | Difference | Low | High | Channels | Videos |
+|---|---|---|---|---|---|---|---|---|
+| run 5 - run 4 | `similarity_weighted` | 0.782 | 0.702 | 0.081 | 0.007 | 0.159 | 6 | 634 |
+
+- Paired bootstrap, 5000 resamples of videos within each counted channel, seed 42.
+- The difference is computed from unrounded values, so it is not exactly 0.782 minus
+  0.702.
+- The lower end of the interval (0.007) is close to 0.
+
+**Secondary, described, not tested.** The intervals are not corrected for the number of
+comparisons. None of these changes the primary rule.
+
+Test week, beside run 4:
+
+| Strategy | Run 5 primary | Run 5 ROC-AUC | Run 5 PR-AUC | Run 4 primary | Run 4 ROC-AUC | Run 4 PR-AUC | Run 5 settings |
+|---|---|---|---|---|---|---|---|
+| `channel_only` | 0.669 | 0.761 | 0.688 | 0.660 | 0.706 | 0.627 | max_depth=4, min_child_weight=1 |
+| `traditional_pooled` | 0.757 | 0.768 | 0.706 | 0.650 | 0.703 | 0.655 | max_depth=4, min_child_weight=1 |
+| `similarity_weighted` | 0.782 | 0.779 | 0.729 | 0.702 | 0.705 | 0.661 | max_depth=4, min_child_weight=5, alpha=0.25, k=all |
+| `traditional_pooled_bstar` | 0.741 | 0.778 | 0.722 | 0.646 | 0.687 | 0.631 | max_depth=4, min_child_weight=10 |
+| `similarity_weighted_bstar` | 0.812 | 0.784 | 0.727 | 0.666 | 0.685 | 0.623 | max_depth=4, min_child_weight=5, alpha=0.5, k=3 |
+
+Run 5 paired intervals between strategies (primary metric):
+
+| Comparison | Difference | Low | High |
+|---|---|---|---|
+| `similarity_weighted` - `traditional_pooled` | 0.025 | -0.069 | 0.106 |
+| `similarity_weighted` - `channel_only` | 0.114 | 0.032 | 0.200 |
+
+Classes at the run 5 thresholds (each chosen on the validation week):
+
+| Strategy | Threshold | Accuracy | Balanced accuracy | Precision | Recall | F1 | Predicted above |
+|---|---|---|---|---|---|---|---|
+| `channel_only` | 0.253 | 0.667 | 0.677 | 0.550 | 0.720 | 0.624 | 0.502 |
+| `traditional_pooled` | 0.434 | 0.713 | 0.675 | 0.663 | 0.510 | 0.577 | 0.295 |
+| `similarity_weighted` | 0.372 | 0.710 | 0.683 | 0.636 | 0.568 | 0.600 | 0.342 |
+| `traditional_pooled_bstar` | 0.400 | 0.719 | 0.683 | 0.670 | 0.527 | 0.590 | 0.301 |
+| `similarity_weighted_bstar` | 0.387 | 0.721 | 0.693 | 0.654 | 0.576 | 0.613 | 0.338 |
+| Majority class | n/a | 0.617 | 0.500 | n/a | 0.000 | 0.000 | 0.000 |
+
+Test videos without text, by class:
+
+| `text_missing` | Above baseline | Videos |
+|---|---|---|
+| 0 | 0 | 391 |
+| 0 | 1 | 243 |
+
+Every test video has text, so the missing flag is 0 for all 634.
+
+SHAP (`similarity_weighted`): **the 20 text columns get 0.462 of the mean |SHAP|.** The
+top 10 features:
+
+| Feature | Mean \|SHAP\| |
+|---|---|
+| `duration_seconds` | 0.622 |
+| `description_chars` | 0.341 |
+| `title_latin_share` | 0.305 |
+| `days_since_previous_upload` | 0.261 |
+| `baseline_7` | 0.241 |
+| `publish_hour` | 0.227 |
+| `n_prior_30` | 0.221 |
+| `title_sinhala_share` | 0.220 |
+| `title_upper_share_latin` | 0.200 |
+| `n_prior_14` | 0.187 |
+
+SHAP describes what the models use, not cause and effect.
+
+**Remarks (exploratory, not pre-registered):** these describe the tables above. They were
+not planned, are not tested, and must not be read as findings.
+
+- *Exploratory, not pre-registered:* on this week every strategy has a higher primary
+  metric, ROC-AUC and PR-AUC in run 5 than in run 4. `channel_only` gains least on the
+  primary metric (0.669 against 0.660).
+- *Exploratory, not pre-registered:* 4 of the 10 features with the highest mean |SHAP| are
+  text features: `description_chars`, `title_latin_share`, `title_sinhala_share` and
+  `title_upper_share_latin`.
+
+**Limitations:**
+
+- Both warnings above. The decision to add text was made after the run 4 result was
+  known, so the "met" result on the reused week is weaker evidence than a fresh test.
+- 6 channels are counted. The intervals resample videos within those channels, so they do
+  not cover other channels, other weeks or other training data.
+- The text features describe the form of the text only. They do not say which words or
+  topics matter, and SHAP does not show that changing a title would change the views.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run

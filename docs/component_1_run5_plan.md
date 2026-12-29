@@ -9,7 +9,7 @@ and the original text stays.
 | Step | What | Status |
 |---|---|---|
 | Text backfill | title, description and tags from `videos.list` | done 29 Dec 2026: Derana 7,200 of 7,220 videos, holdout 5,963 of 5,984 |
-| Run 5 on Derana | run 4 with text-style features added | not run |
+| Run 5 on Derana | run 4 with text-style features added | run once 29 Dec 2026 (commit `e0a658e`); "Text-style features help" met on the reused test week; results in `component_1_model_data.md` |
 | Holdout run 5 | the holdout test with the run 5 models | not run |
 
 ## Why run 5, and what it does not change
