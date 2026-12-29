@@ -266,4 +266,4 @@ changes are proposed separately and agreed before they are built:
 
 | Date | Change | Reason | Made after a result was known? |
 |---|---|---|---|
-| — | — | — | — |
+| 29 Dec 2026 | `description_lines` treats a whitespace-only description as empty (0 lines), same as `description_is_empty` | the plan did not define "empty" | No, before any feature was computed |
