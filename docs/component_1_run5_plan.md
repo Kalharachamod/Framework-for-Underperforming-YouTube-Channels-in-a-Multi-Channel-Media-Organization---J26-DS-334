@@ -10,7 +10,7 @@ and the original text stays.
 |---|---|---|
 | Text backfill | title, description and tags from `videos.list` | done 29 Dec 2026: Derana 7,200 of 7,220 videos, holdout 5,963 of 5,984 |
 | Run 5 on Derana | run 4 with text-style features added | run once 29 Dec 2026 (commit `e0a658e`); "Text-style features help" met on the reused test week; results in `component_1_model_data.md` |
-| Holdout run 5 | the holdout test with the run 5 models | not run |
+| Holdout run 5 | the holdout test with the run 5 models | run once 29 Dec 2026 (commit `3233605`); "B generalizes (run 5)" met, "Similarity helps on the holdout (run 5)" and "Text-style features help on the holdout" not met; secondary, the original holdout result stays primary; results in `component_1_model_data.md` |
 
 ## Why run 5, and what it does not change
 

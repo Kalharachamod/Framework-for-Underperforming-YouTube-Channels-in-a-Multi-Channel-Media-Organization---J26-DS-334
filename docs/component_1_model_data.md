@@ -1199,6 +1199,156 @@ not planned, are not tested, and must not be read as findings.
 - The text features describe the form of the text only. They do not say which words or
   topics matter, and SHAP does not show that changing a title would change the views.
 
+## Holdout run 5: text-style features (29 Dec 2026, secondary)
+
+Scored once on 29 Dec 2026 by `research/component_1/modeling/holdout_run5.py` (commit
+`3233605`), with every rule fixed beforehand in `component_1_run5_plan.md`, "Holdout run 5
+(secondary)". Results: `run5_text/holdout/` (git-ignored). Every number below is copied
+from `run5_text/holdout/summary.md`, except the reproduction count and the text file
+hashes, which come from its `run.json`.
+
+**The original holdout result ("Holdout test (Refinement 3)" above, run 4 models, 28 Dec
+2026) stays the primary holdout result.** This is an added experiment and does not
+replace it. The original rules and their outcome ("not met", "not met") are not
+revisited.
+
+**Two warnings apply to every number in this section:**
+
+- **The holdout is no longer unseen.** It was scored on 28 Dec 2026 with the run 4
+  models, and that result was known when the text features were chosen. This is a second
+  look at the same videos.
+- **Upload-day text is assumed.** The title, description and tags fetched on 29 Dec 2026
+  are assumed to be those of the upload day. Edits and deletions after publication can
+  carry later information into the features.
+
+**Setup:**
+
+- **Models:** the saved run 5 XGBoost models. Nothing was trained or tuned on the holdout.
+- **B:** each holdout channel scored by the run 5 `similarity_weighted` model of its most
+  similar Derana channel. **A:** the run 5 `traditional_pooled` model.
+- **Videos:** published 30 Nov to 5 Dec 2026 (Asia/Colombo), 560 scored. 12 holdout channels
+  have scored videos, and 8 qualify (at least 10 scored videos and both classes). The
+  videos, labels and counted channels are the same as in the original holdout test.
+- **Inputs:** the run 4 inputs plus the 20 text-style features. The features come from the
+  holdout text file in `results/text_backfill/` (git-ignored; SHA-256
+  `d40ea47e87ed07caaf8e9545f6d037f998da0cd0c75b0de6782123b2188a1cc2`, content
+  `06c08bab5481f46d51e65f5433d06c3ee353a5158fef6bd7f50b95c70e9c8f8f`).
+- **Threshold:** the run 5 `similarity_weighted` threshold from the Derana validation week,
+  0.372174, not re-tuned.
+- **Checked first:**
+  - the saved run 5 models reproduced the 1,268 saved run 5 Derana test scores;
+  - the run 4 holdout scores, recomputed from the saved run 4 models, reproduce the
+    recorded result (B 0.555, 8 counted channels);
+  - the run 5 neighbours equal those recorded by `holdout.py`.
+
+**The result in brief.**
+
+- **B generalizes with the run 5 models:** mean per-channel ROC-AUC 0.606, 95% CI 0.523 to
+  0.680. The lower end is above 0.5.
+- **Similarity-based model choice was not shown to beat the pooled model:** B minus A
+  0.054, 95% CI -0.021 to 0.131.
+- **The text features were not shown to help on the holdout:** B (run 5) minus B (run 4)
+  0.051, 95% CI -0.043 to 0.145.
+
+**Pre-registered rules (run 5):**
+
+| Rule | Criterion | Result |
+|---|---|---|
+| "B generalizes (run 5)" | lower end of B's 95% interval above 0.5 | **Met** (0.523) |
+| "Similarity helps on the holdout (run 5)" | B minus A interval entirely above 0 | **Not met** (-0.021 to 0.131) |
+| "Text-style features help on the holdout" | B (run 5) minus B (run 4) interval entirely above 0 | **Not met** (-0.043 to 0.145) |
+
+The holdout was seen before, so "met" here is weaker evidence than the original, unseen
+test. The original "B generalizes" result (not met, with the run 4 models) still stands.
+
+**Metrics** (560 videos, 269 above baseline, positive rate 0.480; 8 qualifying channels):
+
+| Run | Model | Mean per-channel ROC-AUC (primary) | ROC-AUC, all videos | PR-AUC |
+|---|---|---|---|---|
+| run 5 | B: `similarity_weighted` | 0.606 | 0.579 | 0.618 |
+| run 5 | A: `traditional_pooled` | 0.552 | 0.589 | 0.602 |
+| run 5 | `channel_only` (constant, 0.5 by construction) | 0.500 | 0.500 | 0.480 |
+| run 4 (recomputed) | B: `similarity_weighted` | 0.555 | 0.641 | 0.655 |
+| run 4 (recomputed) | A: `traditional_pooled` | 0.553 | 0.629 | 0.647 |
+| run 4 (recomputed) | `channel_only` | 0.500 | 0.500 | 0.480 |
+
+**Intervals** (5,000 resamples of videos within the 8 qualifying channels, seed 42, paired;
+the channels and models are fixed):
+
+| Measure | Estimate | 95% interval |
+|---|---|---|
+| B (run 5), mean per-channel ROC-AUC | 0.606 | 0.523 to 0.680 |
+| B minus A (run 5) | 0.054 | -0.021 to 0.131 |
+| B (run 5) minus B (run 4) | 0.051 | -0.043 to 0.145 |
+| B (run 4, recomputed), mean per-channel ROC-AUC | 0.555 | 0.480 to 0.619 |
+| B minus A (run 4, recomputed) | 0.003 | -0.072 to 0.079 |
+
+**Classes at the run 5 threshold 0.372174** (Derana validation week; not re-tuned):
+
+| Model | Predicted above | Accuracy | Balanced accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|
+| B: `similarity_weighted` (run 5) | 0.752 | 0.500 | 0.510 | 0.487 | 0.762 | 0.594 |
+| Majority class (always "not above baseline") | 0.000 | 0.520 | 0.500 | n/a | 0.000 | 0.000 |
+
+Always predicting "above baseline" would give F1 0.649. These are secondary metrics,
+without intervals.
+
+**Holdout videos without text, by class:**
+
+| `text_missing` | Above baseline | Videos |
+|---|---|---|
+| 0 | 0 | 289 |
+| 0 | 1 | 269 |
+| 1 | 0 | 2 |
+
+**Per channel** (anonymized; channel 1..n with the numbering of the original holdout test;
+the key stays in the git-ignored `predictions.csv`). Similarity is the cosine of profile v2
+to the Derana channel whose saved run 5 model scored the holdout channel. It is unchanged
+from the original holdout test, and so is each channel's neighbour. `channel_only` is 0.5 for every channel
+with both classes.
+
+| Channel | Videos | Above baseline | Positive rate | ROC-AUC, B (run 5) | PR-AUC, B (run 5) | ROC-AUC, A (run 5) | ROC-AUC, B (run 4) | ROC-AUC, A (run 4) | Counted | Similarity |
+|---|---|---|---|---|---|---|---|---|---|---|
+| channel 1 | 1 | 1 | 1.000 | n/a | 1.000 | n/a | n/a | n/a | no | 0.390 |
+| channel 2 | 49 | 22 | 0.449 | 0.414 | 0.434 | 0.340 | 0.469 | 0.455 | yes | 0.820 |
+| channel 3 | 12 | 6 | 0.500 | 0.500 | 0.645 | 0.028 | 0.000 | 0.250 | yes | 0.677 |
+| channel 4 | 62 | 33 | 0.532 | 0.649 | 0.625 | 0.718 | 0.596 | 0.632 | yes | 0.816 |
+| channel 5 | 4 | 0 | 0.000 | n/a | n/a | n/a | n/a | n/a | no | 0.776 |
+| channel 6 | 10 | 5 | 0.500 | 0.840 | 0.885 | 0.720 | 0.760 | 0.400 | yes | 0.791 |
+| channel 7 | 12 | 4 | 0.333 | 0.812 | 0.775 | 0.875 | 0.812 | 0.750 | yes | 0.622 |
+| channel 8 | 274 | 134 | 0.489 | 0.614 | 0.643 | 0.617 | 0.619 | 0.604 | yes | 0.884 |
+| channel 9 | 40 | 21 | 0.525 | 0.243 | 0.431 | 0.368 | 0.336 | 0.494 | yes | 0.620 |
+| channel 10 | 89 | 39 | 0.438 | 0.777 | 0.823 | 0.748 | 0.852 | 0.837 | yes | 0.895 |
+| channel 11 | 3 | 1 | 0.333 | 0.500 | 0.500 | 1.000 | 1.000 | 1.000 | no | 0.859 |
+| channel 12 | 4 | 3 | 0.750 | 0.333 | 0.806 | 0.667 | 0.667 | 0.000 | no | 0.745 |
+
+**Remarks (exploratory, not pre-registered):** these describe the tables above. They were
+not planned, are not tested, and must not be read as findings.
+
+- *Exploratory, not pre-registered:* the overall ROC-AUC of B fell from 0.641 (run 4) to
+  0.579 (run 5), while the mean per-channel ROC-AUC rose from 0.555 to 0.606. The overall
+  measure pools all 560 videos and also depends on how scores compare across channels.
+  The primary metric only ranks videos within each channel and weights the 8 qualifying
+  channels equally. One reading: the run 5 scores rank videos within a channel somewhat
+  better here, but are less comparable across channels. The intervals do not test this.
+- *Exploratory, not pre-registered:* the run 5 threshold did not transfer. At 0.372174, B
+  predicts 75% of holdout videos as above baseline (0.752), and its accuracy (0.500) is
+  below the majority class (0.520). On the Derana test week the same threshold predicted
+  0.342 as above baseline.
+- *Exploratory, not pre-registered:* the per-channel changes from run 4 to run 5 are mixed.
+  Of the 8 counted channels, B's ROC-AUC rose in 3 (channels 3, 4 and 6), was the same to three
+  decimals in 1 (channel 7) and fell in 4 (channels 2, 8, 9 and 10). Channel 3 has 12 videos, and its
+  rise from 0.000 to 0.500 alone adds about 0.06 to the mean.
+
+**Limitations:**
+
+- Both warnings above. The holdout result with the run 4 models was known when the text
+  features were chosen, so this second look is not an independent test.
+- Several comparisons were made, without correction. Only the three pre-registered rules
+  are claims.
+- The same 8 counted channels as the original holdout test. The intervals resample videos
+  within them, so they do not cover other channels, other weeks or other models.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
