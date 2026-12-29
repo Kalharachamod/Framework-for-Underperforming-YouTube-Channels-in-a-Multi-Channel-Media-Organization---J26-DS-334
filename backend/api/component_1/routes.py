@@ -6,7 +6,8 @@ Component1Service. Without C1_DASHBOARD_DB_URL they answer 200 with
 
 /predictions* serve the exported results of the final run (PredictionStore): files
 only, no database. /predictions/plan also needs the optional xgboost package.
-/holdout serves the exported holdout test the same way, without xgboost.
+/holdout serves the exported holdout test the same way, without xgboost, and /predictions/run5 the
+exported run 5 (text-style features, an added experiment beside run 4).
 """
 
 from __future__ import annotations
@@ -126,6 +127,26 @@ def get_holdout(store: Predictions):
     number. Saved results; nothing is computed here."""
     try:
         return store.holdout()
+    except NotExported as exc:
+        return errors.error(404, "not_found", str(exc))
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
+RUN5_ERRORS = {
+    404: {"model": sc.ErrorResponse, "description": "The export has no run 5 results (`not_found`)."},
+    503: {"model": sc.ErrorResponse, "description": "The exported files cannot be read (`storage_unavailable`)."},
+}
+
+
+@router.get("/predictions/run5", response_model=sc.Run5Response, responses=RUN5_ERRORS,
+            summary="Run 5 (text-style features), an added experiment beside the run 4 results")
+def get_run5(store: Predictions):
+    """Run 4 with 20 text-style features of the title, description and tags added: the pre-registered comparison with
+    run 4, three strategies beside run 4, the SHAP share of the text columns and both warnings (the test week is
+    reused; upload-day text is assumed). Saved results; every other answer stays run 4. No XGBoost needed."""
+    try:
+        return store.run5()
     except NotExported as exc:
         return errors.error(404, "not_found", str(exc))
     except PredictionsUnavailable:

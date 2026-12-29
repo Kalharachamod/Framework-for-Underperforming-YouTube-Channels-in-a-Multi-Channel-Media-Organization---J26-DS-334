@@ -28,6 +28,10 @@ const STEPS: { title: string; text: string }[] = [
     title: "Time-based and holdout evaluation",
     text: "Models are trained on earlier collection days and tested on later ones, never the reverse, and are finally checked on a held-out set of channels that is never used for training or tuning.",
   },
+  {
+    title: "Text-style features (added experiment)",
+    text: "An added experiment, reported beside the main results and never in their place: the same models with features describing the form of each video's title, description and tags (length, punctuation, scripts, emoji, links, hashtags and the number of tags), never their words or topics. Two warnings apply: the test week was reused, so it is not a fresh test, and the text was fetched after the videos were published and is assumed to be the text of the upload day.",
+  },
 ];
 
 const TIMELINE: { when: string; what: string; status: "done" | "in progress" | "planned"; link?: string }[] = [
@@ -40,6 +44,8 @@ const TIMELINE: { when: string; what: string; status: "done" | "in progress" | "
   { when: "15 Dec 2026", what: "Top opportunities, confidence levels, predicted class, normalized indicators", status: "done" },
   { when: "15–19 Dec 2026", what: "Research paper", status: "in progress" },
   { when: "28 Dec 2026", what: "Holdout test on unseen channels", status: "done", link: "/c1/holdout" },
+  { when: "29 Dec 2026", what: "Added experiment: text-style features of the title, description and tags (run 5)", status: "done", link: "/c1/predictions" },
+  { when: "29 Dec 2026", what: "Holdout test repeated with the run 5 models (a second look)", status: "done" },
   { when: "Jan 2027", what: "Final report and presentation", status: "planned" },
 ];
 

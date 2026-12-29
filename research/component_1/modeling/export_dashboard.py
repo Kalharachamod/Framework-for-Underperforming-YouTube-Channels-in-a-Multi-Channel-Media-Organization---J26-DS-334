@@ -16,6 +16,10 @@ holdout.json      the holdout test (Refinement 3) for the "Holdout validation" p
                   exists: aggregate results and the anonymized channel rows (channel 1..n) of its
                   summary.md, metrics.csv, classification.csv, channels.csv and run.json only. Never its
                   predictions.csv, which holds video ids and the key to the channel numbers
+run5.json         run 5 (text-style features, an added experiment) for a card beside the run 4 results, if
+                  run5_text/ exists next to run4_final: the primary comparison, three strategies beside run 4, the
+                  paired intervals, the SHAP share of the text columns and the two warnings, from RUN5_FILES only.
+                  No model, score, video or text of a video
 manifest.json     the freeze, the run's commit and a SHA-256 checksum of every file
 
 In plan.json the counts of earlier videos (n_prior_7/14/30) are capped at the highest
@@ -304,6 +308,76 @@ def holdout(folder: Path) -> dict[str, Any]:
     }
 
 
+RUN5_NAME = "run5_text"
+RUN5_FILES = ("primary_comparison.json", "test_metrics.csv", "bootstrap_intervals.csv",
+              "shap/shap_importance_similarity_weighted.csv", "run.json")
+RUN5_PLAN = "docs/component_1_run5_plan.md"
+TOP_FEATURES = 10
+# Words for the model inputs of the run 5 SHAP table (categories joined); the 20 text-style features are marked text.
+TEXT_LABELS = {
+    "title_chars": "Title length (characters)", "title_words": "Title length (words)", "title_has_digit": "Title has a digit",
+    "title_question_count": "Question marks in the title", "title_exclamation_count": "Exclamation marks in the title",
+    "title_emoji_count": "Emoji in the title", "title_upper_share_latin": "Share of capital letters in the title",
+    "title_sinhala_share": "Share of Sinhala letters in the title", "title_latin_share": "Share of Latin letters in the title",
+    "title_tamil_share": "Share of Tamil letters in the title", "title_separator_count": "Separators (| - :) in the title",
+    "title_hashtag_count": "Hashtags in the title", "description_chars": "Description length (characters)",
+    "description_lines": "Description lines", "description_url_count": "Links in the description",
+    "description_hashtag_count": "Hashtags in the description", "description_has_timestamps": "Chapter times in the description",
+    "description_is_empty": "Empty description", "tag_count": "Number of tags", "text_missing": "Text not available",
+}
+OTHER_LABELS = {
+    "duration_seconds": "Video length", "duration_bucket": "Short or long video", "publish_hour": "Publish hour",
+    "publish_weekday": "Publish weekday", "category_id": "Category", "days_since_previous_upload": "Time since previous upload",
+    "is_first_in_data": "First video in the data", "baseline_7": "Channel's usual views (7 days)",
+    "baseline_14": "Channel's usual views (14 days)", "baseline_30": "Channel's usual views (30 days)",
+    "n_prior_7": "Number of earlier videos (7-day count)", "n_prior_14": "Number of earlier videos (14-day count)",
+    "n_prior_30": "Number of earlier videos (30-day count)", "size_band": "Channel size", "size_band_backfilled": "Channel size estimated",
+}
+
+
+def run5(folder: Path, run4_dir: Path) -> dict[str, Any]:
+    """Run 5 (text-style features, an added experiment) for a card beside the run 4 results, from RUN5_FILES only:
+    the primary comparison, the three shown strategies beside run 4, the paired intervals, the SHAP share of the text
+    columns and the two warnings, copied from run.json. Never a model, a score, a video or any text of a video."""
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    primary = json.loads((folder / "primary_comparison.json").read_text(encoding="utf-8"))
+    run4 = json.loads((run4_dir / "run.json").read_text(encoding="utf-8"))
+    if run["content_sha256"] != run4["content_sha256"]:
+        raise ValueError("run 5 was made on another freeze than run 4")
+    overall = lambda d: _main(d / "test_metrics.csv").query("scope == 'overall'").set_index("strategy")
+    five, four = overall(folder), overall(run4_dir)
+    if not (abs(primary["run5"] - five.at[STRATEGY, PRIMARY]) < 1e-9 and abs(primary["run4"] - four.at[STRATEGY, PRIMARY]) < 1e-9):
+        raise ValueError("primary_comparison.json does not match the test metrics of run 5 and run 4")
+    if primary["text_helps"] != (primary["low"] > 0):
+        raise ValueError("primary_comparison.json does not follow its rule")
+    importance = pd.read_csv(folder / "shap/shap_importance_similarity_weighted.csv").set_index("feature")["mean_abs_shap"]
+    unknown = set(importance.index) - set(TEXT_LABELS) - set(OTHER_LABELS)
+    if unknown or set(TEXT_LABELS) - set(importance.index):
+        raise ValueError("the run 5 SHAP table has other features than expected")
+    share = float(importance[list(TEXT_LABELS)].sum() / importance.sum())
+    if abs(share - primary["shap_text_share"]) > 1e-6:
+        raise ValueError("the SHAP share of the text columns does not match primary_comparison.json")
+    intervals = _main(folder / "bootstrap_intervals.csv").query("evaluation == 'test'")
+    number = lambda v: round(float(v), 6)
+    metrics = lambda table, s: {m: number(table.at[s, m]) for m in (PRIMARY, "roc_auc", "pr_auc")}
+    top = importance.sort_values(ascending=False, kind="stable").head(TOP_FEATURES)
+    return {
+        "freeze_id": run["freeze_id"], "run_git_commit": run["git_commit"], "plan": RUN5_PLAN,
+        "train_videos": int(run["train_videos"]), "test_videos": int(run["test_videos"]), "text_features": len(TEXT_LABELS),
+        "warnings": {"test_week_reused": run["test_week_reused"], "upload_day_text": run["assumption"]},
+        "primary": {"strategy": STRATEGY, "run5": number(primary["run5"]), "run4": number(primary["run4"]),
+                    "difference": number(primary["difference"]), "low": number(primary["low"]), "high": number(primary["high"]),
+                    "channels": int(primary["channels"]), "videos": int(primary["videos"]),
+                    "resamples": int(primary["replicates"]), "seed": int(primary["seed"]), "met": bool(primary["text_helps"])},
+        "strategies": [{"strategy": s, "run5": metrics(five, s), "run4": metrics(four, s)} for s in SHOWN],
+        "comparisons": [{"against": r.comparison.split(" - ")[1], "difference": number(r.difference), "low": number(r.low),
+                         "high": number(r.high)} for r in intervals.itertuples()],
+        "shap": {"text_share": number(share),
+                 "top": [{"feature": f, "label": TEXT_LABELS.get(f) or OTHER_LABELS[f], "text": f in TEXT_LABELS,
+                          "value": round(float(v), 4)} for f, v in top.items()]},
+    }
+
+
 def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) -> dict[str, bytes]:
     """The content of every exported file by its path in the artifacts folder."""
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
@@ -318,6 +392,8 @@ def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) ->
              "opportunities.json": dump(opportunities(run_dir, planned, index, found["classification"]["threshold"]))}
     if (run_dir / "holdout").is_dir():
         files["holdout.json"] = dump(holdout(run_dir / "holdout"))
+    if (run_dir.parent / RUN5_NAME / "run.json").is_file():
+        files["run5.json"] = dump(run5(run_dir.parent / RUN5_NAME, run_dir))
     saved = index.set_index("channel_id")["file"]
     files |= {c["model"]: (run_dir / "models" / saved[c["channel_id"]]).read_bytes() for c in planned["channels"]}
     files["manifest.json"] = json.dumps({

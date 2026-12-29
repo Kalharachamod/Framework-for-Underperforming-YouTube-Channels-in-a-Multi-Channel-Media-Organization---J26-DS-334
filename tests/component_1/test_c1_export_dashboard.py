@@ -121,6 +121,132 @@ class HoldoutExportTests(unittest.TestCase):
             export.holdout(folder)
 
 
+RUN5_FIELDS = {"freeze_id", "run_git_commit", "plan", "train_videos", "test_videos", "text_features", "warnings", "primary",
+               "strategies", "comparisons", "shap"}
+RUN5_SECRET = "Invented title that must never be exported"
+
+
+def write_run4_minimal(run4_dir):
+    """The two run 4 files run5() reads: run.json and test_metrics.csv (made up)."""
+    run4_dir.mkdir(parents=True)
+    (run4_dir / "run.json").write_text(json.dumps({"content_sha256": "c" * 64}), encoding="utf-8")
+    pd.DataFrame([{"algorithm": a, "strategy": s, "scope": scope, "group": "all", "mean_channel_roc_auc": v,
+                   "channels": 6.0, "n": 634, "positives": 243, "positive_rate": 0.38, "roc_auc": v + 0.01, "pr_auc": v - 0.05}
+                  for a in ("xgboost", "lightgbm") for scope in ("overall", "size_band")
+                  for s, v in (("channel_only", 0.66), ("traditional_pooled", 0.65), ("similarity_weighted", 0.70),
+                               ("traditional_pooled_bstar", 0.646), ("similarity_weighted_bstar", 0.666))]
+                 ).to_csv(run4_dir / "test_metrics.csv", index=False)
+
+
+def write_run5(folder, run4_dir, gain=0.03):
+    """The five run 5 result files, made up and consistent with run4_dir, plus files the export must never read."""
+    (folder / "shap").mkdir(parents=True)
+    (folder / "models").mkdir()
+    four = pd.read_csv(run4_dir / "test_metrics.csv")
+    five = four.copy()
+    five.loc[five["scope"] == "overall", ["mean_channel_roc_auc", "roc_auc"]] += gain
+    five.to_csv(folder / "test_metrics.csv", index=False)
+    pick = lambda t: float(t.query("algorithm == 'xgboost' and scope == 'overall' and strategy == 'similarity_weighted'")
+                           ["mean_channel_roc_auc"].iloc[0])
+    features = [*export.TEXT_LABELS, *export.OTHER_LABELS]
+    values = pd.Series(np.linspace(0.6, 0.01, len(features)), index=sorted(features))  # text and run 4 inputs mixed
+    values.rename("mean_abs_shap").rename_axis("feature").to_csv(folder / "shap/shap_importance_similarity_weighted.csv")
+    share = float(values[list(export.TEXT_LABELS)].sum() / values.sum())
+    (folder / "primary_comparison.json").write_text(json.dumps({
+        "algorithm": "xgboost", "strategy": "similarity_weighted", "metric": "mean_channel_roc_auc", "run5": pick(five),
+        "run4": pick(four), "difference": gain, "low": gain - 0.02, "high": gain + 0.04, "channels": 6, "videos": 634,
+        "replicates": 5000, "seed": 42, "text_helps": gain - 0.02 > 0, "text_hurts": False, "rule": "made up",
+        "shap_text_share": share}), encoding="utf-8")
+    pd.DataFrame({"algorithm": "xgboost", "comparison": ["similarity_weighted - traditional_pooled", "similarity_weighted - channel_only"],
+                  "difference": [0.025, 0.114], "low": [-0.069, 0.032], "high": [0.106, 0.2], "channels": 6, "evaluation": "test"}
+                 ).to_csv(folder / "bootstrap_intervals.csv", index=False)
+    (folder / "run.json").write_text(json.dumps({
+        "freeze_id": "synthetic", "content_sha256": json.loads((run4_dir / "run.json").read_text(encoding="utf-8"))["content_sha256"],
+        "git_commit": "5" * 40, "train_videos": 3441, "test_videos": 634,
+        "test_week_reused": "The test week is reused (made up).", "assumption": "Upload-day text is assumed (made up)."}), encoding="utf-8")
+    (folder / "test_predictions.csv").write_text(f"video_id,channel_id,score\nsynthetic01,{SECRET},0.5\n", encoding="utf-8")
+    (folder / "models/secret.json").write_text(json.dumps({"title": RUN5_SECRET}), encoding="utf-8")
+
+
+class Run5ExportTests(unittest.TestCase):
+    """run5.json from the five run 5 result files only."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.run4, self.run5 = self.base / "run4_final", self.base / "run5_text"
+        write_run4_minimal(self.run4)
+        write_run5(self.run5, self.run4)
+
+    def test_only_the_five_result_files_are_read_and_nothing_of_a_video(self):
+        self.assertEqual(export.RUN5_FILES, ("primary_comparison.json", "test_metrics.csv", "bootstrap_intervals.csv",
+                                             "shap/shap_importance_similarity_weighted.csv", "run.json"))
+        text = json.dumps(export.run5(self.run5, self.run4))
+        for secret in (SECRET, RUN5_SECRET, "synthetic01"):
+            self.assertNotIn(secret, text)
+        self.assertNotRegex(text, r"(?i)holdout|organi[sz]ation|maharaja|competitor|video_id|channel_id")
+
+    def test_primary_comparison_beside_run_4_and_the_rule(self):
+        got = export.run5(self.run5, self.run4)
+        self.assertEqual(set(got), RUN5_FIELDS)
+        self.assertEqual(got["primary"], {"strategy": "similarity_weighted", "run5": 0.73, "run4": 0.7, "difference": 0.03,
+                                          "low": 0.01, "high": 0.07, "channels": 6, "videos": 634, "resamples": 5000, "seed": 42,
+                                          "met": True})
+        self.assertEqual([s["strategy"] for s in got["strategies"]], list(export.SHOWN))
+        pooled = next(s for s in got["strategies"] if s["strategy"] == "traditional_pooled")
+        self.assertEqual(pooled, {"strategy": "traditional_pooled", "run5": {"mean_channel_roc_auc": 0.68, "roc_auc": 0.69, "pr_auc": 0.6},
+                                  "run4": {"mean_channel_roc_auc": 0.65, "roc_auc": 0.66, "pr_auc": 0.6}})
+        self.assertEqual(got["comparisons"], [{"against": "traditional_pooled", "difference": 0.025, "low": -0.069, "high": 0.106},
+                                              {"against": "channel_only", "difference": 0.114, "low": 0.032, "high": 0.2}])
+        self.assertEqual((got["train_videos"], got["test_videos"], got["text_features"], got["plan"]),
+                         (3441, 634, 20, "docs/component_1_run5_plan.md"))
+        self.assertEqual(got["warnings"], {"test_week_reused": "The test week is reused (made up).",
+                                           "upload_day_text": "Upload-day text is assumed (made up)."})
+        json.dumps(got, allow_nan=False)
+
+    def test_shap_share_of_the_text_columns_and_the_largest_inputs_in_words(self):
+        got = export.run5(self.run5, self.run4)["shap"]
+        values = pd.read_csv(self.run5 / "shap/shap_importance_similarity_weighted.csv").set_index("feature")["mean_abs_shap"]
+        self.assertAlmostEqual(got["text_share"], values[list(export.TEXT_LABELS)].sum() / values.sum(), places=6)
+        self.assertEqual(len(got["top"]), export.TOP_FEATURES)
+        self.assertEqual([f["feature"] for f in got["top"]], list(values.sort_values(ascending=False).index[:10]))
+        self.assertTrue(all(f["label"] and f["text"] == (f["feature"] in export.TEXT_LABELS) for f in got["top"]))
+        self.assertEqual({f["text"] for f in got["top"]}, {True, False})
+        self.assertEqual([f["value"] for f in got["top"]], sorted((f["value"] for f in got["top"]), reverse=True))
+
+    def test_the_text_labels_are_the_20_features_of_text_features_py(self):
+        text_features = load("c1_text_features_for_export_test", ROOT / "research/component_1/preprocessing/text_features.py")
+        self.assertEqual(list(export.TEXT_LABELS), list(text_features.FEATURE_COLUMNS))
+        self.assertFalse(set(export.TEXT_LABELS) & set(export.OTHER_LABELS))
+
+    def test_a_rule_not_met_is_exported_as_not_met(self):
+        write_run4_minimal(self.base / "other4")
+        write_run5(self.base / "other5", self.base / "other4", gain=0.01)  # low end -0.01
+        self.assertFalse(export.run5(self.base / "other5", self.base / "other4")["primary"]["met"])
+
+    def test_inconsistent_files_stop_the_export(self):
+        def edit(name, change):
+            path = self.run5 / name
+            data = json.loads(path.read_text(encoding="utf-8"))
+            change(data)
+            path.write_text(json.dumps(data), encoding="utf-8")
+
+        cases = {
+            "another freeze": lambda: edit("run.json", lambda d: d.update(content_sha256="x")),
+            "does not match the test metrics": lambda: edit("primary_comparison.json", lambda d: d.update(run5=0.9)),
+            "does not follow its rule": lambda: edit("primary_comparison.json", lambda d: d.update(text_helps=False)),
+            "SHAP share": lambda: edit("primary_comparison.json", lambda d: d.update(shap_text_share=0.1)),
+            "other features": lambda: (self.run5 / "shap/shap_importance_similarity_weighted.csv").write_text(
+                "feature,mean_abs_shap\nduration_seconds,0.5\nnew_feature,0.1\n", encoding="utf-8"),
+        }
+        for message, break_it in cases.items():
+            with self.subTest(message=message):
+                self.setUp()
+                break_it()
+                with self.assertRaisesRegex(ValueError, message):
+                    export.run5(self.run5, self.run4)
+
+
 class WordingTests(unittest.TestCase):
     ROW = {"duration_seconds": 1132.0, "publish_hour": 20.0, "publish_weekday": 2.0, "days_since_previous_upload": 0.25,
            "is_first_in_data": 0.0, "baseline_7": 3.0, "n_prior_7": 10.0, "category_id_24": 0.0, "category_id_25": 1.0,
@@ -200,6 +326,7 @@ class ExportTests(unittest.TestCase):
                      ).to_csv(cls.run_dir / "confidence_validation.csv", index=False)
         cls.names = {c: f"Channel {c}" for c in sorted(cls.obs["channel_id"].unique())} | {"UCnone": "Channel without videos"}
         write_holdout(cls.run_dir / "holdout")
+        write_run5(cls.run_dir.parent / "run5_text", cls.run_dir)
         cls.files = export.build(cls.run_dir, cls.obs, runs.CUTOFF, cls.names)
         cls.results, cls.plan, cls.best = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan", "opportunities"))
         cls.rows = pd.read_csv(cls.run_dir / "test_predictions.csv").query(
@@ -345,6 +472,28 @@ class ExportTests(unittest.TestCase):
         self.assertEqual({p.relative_to(out).as_posix() for p in out.rglob("*.json")}, set(self.files))
         self.assertEqual(len(page.PredictionStore(out).overview()["channels"]), self.rows["channel_id"].nunique())
         self.assertEqual(page.PredictionStore(out).holdout()["channels_in_export"], 3)
+        self.assertEqual(json.loads(self.files["run5.json"]), export.run5(self.run_dir.parent / "run5_text", self.run_dir))
+        self.assertEqual(page.PredictionStore(out).run5(), json.loads(self.files["run5.json"]))
+
+    def test_run_5_sits_beside_run_4_and_changes_none_of_its_files(self):
+        got = json.loads(self.files["run5.json"])
+        overall = runs.FinalRunTests.result["metrics"].query("algorithm == 'xgboost' and scope == 'overall'").set_index("strategy")
+        self.assertAlmostEqual(got["primary"]["run4"], overall.at["similarity_weighted", export.PRIMARY], places=6)
+        self.assertAlmostEqual(got["primary"]["run5"], got["primary"]["run4"] + 0.03, places=6)
+        alone = Path(self.folder.name) / "alone/run4_final"
+        for path in self.run_dir.rglob("*"):
+            if path.is_file():
+                (alone / path.relative_to(self.run_dir)).parent.mkdir(parents=True, exist_ok=True)
+                (alone / path.relative_to(self.run_dir)).write_bytes(path.read_bytes())
+        files = export.build(alone, self.obs, runs.CUTOFF, self.names)
+        self.assertNotIn("run5.json", files)
+        self.assertEqual({n: b for n, b in files.items() if n != "manifest.json"},
+                         {n: b for n, b in self.files.items() if n not in ("manifest.json", "run5.json")})
+        out = Path(self.folder.name) / "alone/artifacts"
+        export.write(files, out)
+        self.assertEqual(page.PredictionStore(out).holdout()["channels_in_export"], 3)  # the rest still reads
+        with self.assertRaises(page.NotExported):
+            page.PredictionStore(out).run5()
 
     def test_without_a_holdout_folder_there_is_no_holdout_file(self):
         folder = Path(self.folder.name) / "without_holdout"
@@ -425,6 +574,29 @@ class CommittedFilesTests(unittest.TestCase):
         self.assertEqual(got["derana_test"], {"estimate": 0.702, "channels": 6})
         self.assertEqual([r["met"] for r in got["rules"]], [False, False])
         self.assertEqual(got["threshold"], round(self.results["classification"]["threshold"], 6))  # the same, not re-tuned
+
+    def test_the_run_5_file_gives_the_documented_results_beside_run_4(self):
+        """The run 5 results of 29 Dec 2026 (docs/component_1_model_data.md), on the reused test week."""
+        if "run5.json" not in self.files:
+            self.skipTest("run5.json is not exported yet")
+        text = self.files["run5.json"].decode("utf-8")
+        got = json.loads(text)
+        self.assertEqual(set(got), RUN5_FIELDS)
+        self.assertNotRegex(text, r"UC[\w-]{22}")
+        self.assertNotRegex(text, r"\"(title|description|tags|video_id|channel_id|published_at)\"\s*:")  # keys, not SHAP labels
+        primary = got["primary"]
+        self.assertEqual([round(primary[k], 3) for k in ("run5", "run4", "difference", "low", "high")],
+                         [0.782, 0.702, 0.081, 0.007, 0.159])
+        run4_test_videos = sum(b["videos"] for b in self.results["track_record"])
+        self.assertEqual((primary["met"], primary["channels"], primary["videos"], got["test_videos"]),
+                         (True, 6, run4_test_videos, run4_test_videos))  # the same test week as run 4
+        self.assertAlmostEqual(primary["run4"], next(s["test"] for s in self.results["summary"]["strategies"]
+                                                     if s["strategy"] == "similarity_weighted"), places=4)
+        self.assertEqual(round(got["shap"]["text_share"], 3), 0.462)
+        self.assertEqual({c["against"]: [round(c[k], 3) for k in ("difference", "low", "high")] for c in got["comparisons"]},
+                         {"traditional_pooled": [0.025, -0.069, 0.106], "channel_only": [0.114, 0.032, 0.2]})
+        self.assertTrue(got["warnings"]["test_week_reused"] and got["warnings"]["upload_day_text"])
+        self.assertEqual(got["text_features"], 20)
 
 
 if __name__ == "__main__":

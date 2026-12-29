@@ -405,6 +405,75 @@ class HoldoutResponse(_Strict):
     channels: list[HoldoutChannel]
 
 
+class Run5Warnings(_Strict):
+    """Both warnings of run 5, as written in its results; every report shows them."""
+    test_week_reused: str
+    upload_day_text: str
+
+
+class Run5Primary(_Strict):
+    """Run 5 minus run 4, XGBoost similarity_weighted, mean per-channel ROC-AUC, paired bootstrap on the same videos.
+    `met`: "Text-style features help", the pre-registered rule (interval entirely above 0)."""
+    strategy: Literal["similarity_weighted"]
+    run5: float
+    run4: float
+    difference: float
+    low: float
+    high: float
+    channels: int
+    videos: int
+    resamples: int
+    seed: int
+    met: bool
+
+
+class Run5Metrics(_Strict):
+    mean_channel_roc_auc: float
+    roc_auc: float
+    pr_auc: float
+
+
+class Run5Strategy(_Strict):
+    strategy: Literal["similarity_weighted", "channel_only", "traditional_pooled"]
+    run5: Run5Metrics
+    run4: Run5Metrics
+
+
+class Run5Comparison(_Strict):
+    """Run 5 similarity_weighted minus `against`, paired; described, not tested."""
+    against: Literal["traditional_pooled", "channel_only"]
+    difference: float
+    low: float
+    high: float
+
+
+class Run5Feature(_Strict):
+    feature: str
+    label: str
+    text: bool
+    value: float
+
+
+class Run5Shap(_Strict):
+    text_share: float
+    top: list[Run5Feature]
+
+
+class Run5Response(_Strict):
+    """Run 5 (text-style features), an added experiment beside run 4. Aggregate results only: no video, score or text."""
+    freeze_id: str
+    run_git_commit: str
+    plan: str
+    train_videos: int
+    test_videos: int
+    text_features: int
+    warnings: Run5Warnings
+    primary: Run5Primary
+    strategies: list[Run5Strategy]
+    comparisons: list[Run5Comparison]
+    shap: Run5Shap
+
+
 class ErrorBody(_Strict):
     code: str
     message: str

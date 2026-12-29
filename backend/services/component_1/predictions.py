@@ -6,6 +6,8 @@ in manifest.json. It uses no database, no environment variable and no network.
 
 holdout.json, if exported, holds the holdout test of Refinement 3 for the "Holdout validation" page:
 aggregate results and anonymized channel rows (channel 1..n), never a channel id, video or observation.
+run5.json, if exported, holds run 5 (text-style features), an added experiment shown beside the run 4 results:
+aggregate results and its two warnings only. Every other answer here stays run 4.
 
 The results, the opportunities and the holdout test need nothing but the standard library. "Plan a video" scores one
 made-up video with the channel's saved XGBoost model, and its "How to improve this plan" box searches
@@ -66,7 +68,7 @@ class UnknownChannel(Exception):
 
 
 class NotExported(Exception):
-    """The export has no holdout test results. The message is shown to the user."""
+    """The export has no holdout test or run 5 results. The message is shown to the user."""
 
 
 class InvalidPlan(Exception):
@@ -210,6 +212,13 @@ class PredictionStore:
             raise NotExported("the holdout test results are not in the exported files")
         return data["holdout.json"]
 
+    def run5(self) -> dict[str, Any]:
+        """Run 5 (text-style features), an added experiment, as exported: aggregate results and its two warnings."""
+        data = self._read()
+        if "run5.json" not in data:
+            raise NotExported("the run 5 results are not in the exported files")
+        return data["run5.json"]
+
     def plan(self, channel_id: str, duration_seconds: int, category_id: str, publish_weekday: int, publish_hour: int,
              days_since_previous_upload: float | None = None) -> dict[str, Any]:
         """The estimate for a planned video. Without a gap, the channel's typical one is used."""
@@ -250,7 +259,7 @@ class PredictionStore:
                     for name, expected in files.items():
                         if hashlib.sha256((self._folder / name).read_bytes()).hexdigest() != expected:
                             raise ValueError("a file does not match its checksum")
-                    optional = [name for name in ("holdout.json",) if name in files]  # only if the export wrote it
+                    optional = [name for name in ("holdout.json", "run5.json") if name in files]  # only if the export wrote it
                     self._data = {name: json.loads((self._folder / name).read_bytes())
                                   for name in ("predictions.json", "plan.json", "opportunities.json", *optional)}
                 except (OSError, ValueError, KeyError) as exc:

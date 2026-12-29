@@ -11,8 +11,8 @@ number only, also without a database.
 |---|---|---|
 | Data Collection | `/c1/collection` | Last nightly run (start, end, status), next run "02:00 Asia/Colombo (planned)", Derana channels and videos tracked, snapshots per collection day |
 | Channel Portfolio | `/c1/portfolio` | Per Derana channel: latest subscribers, total views, video count, views per subscriber, change since the previous snapshot, 60-day trend line |
-| Predictions | `/c1/predictions` | Final test results, test videos with class, confidence, reasons and normalized indicators, SHAP importance, top opportunities, and "Plan a video". Exported files, see below |
-| Model & Methodology | `/c1/methodology` | Static description of the method and the project timeline, with a link to Predictions and, from the holdout timeline item, to Holdout validation |
+| Predictions | `/c1/predictions` | Final test results, test videos with class, confidence, reasons and normalized indicators, SHAP importance, top opportunities, and "Plan a video" (all run 4), and a run 5 card beside them (added experiment, both warnings). Exported files, see below |
+| Model & Methodology | `/c1/methodology` | Static description of the method (including the run 5 text-style step, no numbers) and the project timeline, with a link to Predictions, from the run 5 timeline item to Predictions, and from the holdout timeline item to Holdout validation |
 | Holdout validation | `/c1/holdout` | The holdout test on 15 unseen channels: primary metric with its interval next to the Derana test, overall ROC-AUC, similarity-weighted against traditional pooling, the two pre-registered rules, classes against the majority baseline, anonymized per-channel rows and limitations. Exported file, see below |
 
 Every number on the first two pages carries "As of <time> Asia/Colombo · YouTube Data API v3 · collected
@@ -39,6 +39,7 @@ backend/services/component_1/artifacts/ (committed) ── PredictionStore ─�
 | `opportunities.json` | per offered channel: the best of a fixed grid of planned videos |
 | `models/<channel_id>.json` | the 8 saved `similarity_weighted` XGBoost models |
 | `holdout.json` | the holdout test for the Holdout validation page (see below); written only if `run4_final/holdout/` exists |
+| `run5.json` | run 5 (text-style features) for the card beside the run 4 results (see "Run 5 card"); written only if `run5_text/run.json` exists next to `run4_final/` |
 | `manifest.json` | freeze id, run and SHA-256 checksums; the backend refuses files that do not match |
 
 The export writes a fixed list of fields: no secrets, no organization, only owned
@@ -106,6 +107,37 @@ run4_final/holdout/{summary.md, metrics.csv, classification.csv, channels.csv, r
   features' bars in the SHAP figures.
 - The freeze holds no video titles, so a video is shown by its publish time, with a
   link to YouTube.
+
+### Run 5 card
+
+Run 5 (`docs/component_1_run5_plan.md`; results in `docs/component_1_model_data.md`,
+"Run 5: text-style features") is an added experiment. Its card sits below the run 4
+results and above "How to read this page", and never replaces a run 4 number. The
+summary cards, videos, reasons, track record, top opportunities and "Plan a video" stay
+run 4.
+
+```
+run5_text/{primary_comparison.json, test_metrics.csv, bootstrap_intervals.csv,
+           shap/shap_importance_similarity_weighted.csv, run.json}
+── export_dashboard.py run5() ──▶ artifacts/run5.json ── PredictionStore.run5() ──▶ /api/v1/component-1/predictions/run5
+```
+
+- The export reads those five files only, never a run 5 model, score, prediction or any
+  title, description or tag. It stops if run 5 was made on another freeze than run 4,
+  if `primary_comparison.json` does not match both `test_metrics.csv` files, if its
+  `text_helps` does not follow the rule (lower end above 0), if the SHAP table has
+  other features than the 35 known inputs, or if the SHAP share of the 20 text columns
+  recomputed from that table differs from the saved one.
+- Shown: both warnings in bold, copied from `run5_text/run.json` (the test week is reused,
+  so this is not a fresh test; the text is assumed to be that of the upload day); run 5
+  and run 4 similarity-weighted with the difference and its paired 95% interval; the
+  pre-registered rule "Text-style features help" with Met or Not met and the reminder
+  of the reused test week; a table of run 5 beside run 4 for the three strategies; the
+  two paired comparisons against traditional pooling and channel-only (described, not
+  tested); the SHAP share of the text columns and the 10 largest inputs with their
+  kind; a note that SHAP describes the model, not causes.
+- The card is hidden while loading and when the export has no `run5.json` (404); any
+  other error shows inside the card and leaves the rest of the page as it is.
 
 ### Class and confidence
 
@@ -323,6 +355,13 @@ criterion, `met`), `strategies`, `classification`, `f1_all_positive` and `channe
 (by number only). 404 if the export has no `holdout.json`, 503 if the files cannot be
 read. No XGBoost needed.
 
+`GET /api/v1/component-1/predictions/run5`: the exported run 5 results beside run 4.
+Freeze, run commit, plan, train and test videos, number of text features, both
+`warnings`, `primary` (run 5, run 4, difference, low, high, channels, videos, resamples,
+seed, `met`), `strategies` (run 5 and run 4 metrics), `comparisons` and `shap`
+(text share and the largest inputs). No video, score or text. 404 if the export has no
+`run5.json`, 503 if the files cannot be read. No XGBoost needed.
+
 The next run time is computed from the planned 02:00 Asia/Colombo schedule
 (`basis: "planned"`); the real scheduler is outside the `c1` schema.
 
@@ -449,6 +488,24 @@ State on 2026-10-21: 000–004 applied in Supabase on 20 Oct 2026, cohort
   page, `api.ts`, the backend files and `holdout.json` are among the scanned files.
 - `frontend/tests/component1.test.tsx`: the page with a mocked API (numbers, rules,
   tables, errors) and the timeline link from Model & Methodology.
+
+## Validation of the run 5 card (2026-12-29)
+
+- `test_c1_export_dashboard.py`: `run5()` on made-up result files (a planted
+  prediction file and model with an invented title are never read; values, rule, both
+  warnings, SHAP share and largest inputs; the text labels are the 20 features of
+  `text_features.py`; another freeze, a mismatched primary, a broken rule, a wrong
+  share and an unknown feature stop the export), the export with and without a
+  `run5_text/` folder (run 4 files unchanged byte for byte), and the committed
+  `run5.json` once exported (the documented 0.782, 0.702, +0.081, 0.007 to 0.159, met,
+  text share 0.462; skipped until then).
+- `test_c1_predictions_api.py`: `/predictions/run5` served as exported without XGBoost,
+  404 without the file while the rest still works, 503 for a damaged file without paths,
+  a video or text field refused by the schema, and the committed results once exported.
+- `frontend/tests/component1.test.tsx`: the card with a mocked API (both warnings in
+  bold, numbers, Met and Not met, tables, run 4 cards unchanged), hidden on 404, an error
+  inside the card; Model & Methodology with the text-style step and the two new
+  timeline items (no numbers, two links).
 
 ## Limits
 

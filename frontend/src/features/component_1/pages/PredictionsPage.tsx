@@ -11,6 +11,7 @@ import { ChannelIndicatorTable, INDICATOR_HEADERS, IndicatorCells, IndicatorNote
 import { Opportunities } from "../components/Opportunities";
 import { PlanVideo } from "../components/PlanVideo";
 import { lengthText, ReasonList } from "../components/ReasonList";
+import { Run5Card } from "../components/Run5Card";
 import { ClassBadge, ConfidenceBadge, HowToRead } from "../components/Verdict";
 
 const PAGE = 20;
@@ -174,6 +175,7 @@ export function PredictionsPage() {
             <Importance data={state.data} />
             <Trust rows={state.data.track_record} />
           </div>
+          <Run5Card />
           <HowToRead data={state.data} />
           <Opportunities channels={state.data.plan.channels} />
           <PlanVideo options={state.data.plan} />

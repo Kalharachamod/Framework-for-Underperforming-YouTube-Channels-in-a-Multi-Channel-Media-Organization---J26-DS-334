@@ -150,7 +150,25 @@ const holdout = {
   ],
 };
 
-type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/opportunities" | "predictions/plan" | "holdout", { status?: number; body: unknown }>>;
+const run5Metrics = (mean: number) => ({ mean_channel_roc_auc: mean, roc_auc: mean + 0.01, pr_auc: 0.6 });
+const run5 = {
+  freeze_id: "synthetic", run_git_commit: "5".repeat(40), plan: "docs/component_1_run5_plan.md", train_videos: 3441, test_videos: 634,
+  text_features: 20,
+  warnings: { test_week_reused: "Synthetic warning: the test week is reused.", upload_day_text: "Synthetic warning: upload-day text is assumed." },
+  primary: { strategy: "similarity_weighted", run5: 0.782, run4: 0.702, difference: 0.081, low: 0.007, high: 0.159, channels: 6,
+    videos: 634, resamples: 5000, seed: 42, met: true },
+  strategies: [
+    { strategy: "similarity_weighted", run5: run5Metrics(0.782), run4: run5Metrics(0.702) },
+    { strategy: "channel_only", run5: run5Metrics(0.668), run4: run5Metrics(0.66) },
+    { strategy: "traditional_pooled", run5: run5Metrics(0.757), run4: run5Metrics(0.65) },
+  ],
+  comparisons: [{ against: "traditional_pooled", difference: 0.025, low: -0.069, high: 0.106 },
+    { against: "channel_only", difference: 0.114, low: 0.032, high: 0.2 }],
+  shap: { text_share: 0.462, top: [{ feature: "baseline_7", label: "Channel's usual views (7 days)", text: false, value: 0.61 },
+    { feature: "title_chars", label: "Title length (characters)", text: true, value: 0.32 }] },
+};
+
+type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/opportunities" | "predictions/plan" | "predictions/run5" | "holdout", { status?: number; body: unknown }>>;
 
 function api(routes: Routes1) {
   return mockFetch((url) => {
@@ -262,14 +280,22 @@ describe("Component 1 Model & Methodology", () => {
       "15 Dec 2026Top opportunities, confidence levels, predicted class, normalized indicatorsdone",
       "15–19 Dec 2026Research paperin progress",
       "28 Dec 2026Holdout test on unseen channelsdone",
+      "29 Dec 2026Added experiment: text-style features of the title, description and tags (run 5)done",
+      "29 Dec 2026Holdout test repeated with the run 5 models (a second look)done",
       "Jan 2027Final report and presentationplanned",
     ]);
-    expect(within(timeline).getAllByText("done")).toHaveLength(8);
+    expect(within(timeline).getAllByText("done")).toHaveLength(10);
     expect(within(timeline).getAllByText("in progress")).toHaveLength(1);
     expect(within(timeline).getAllByText("planned")).toHaveLength(1);
     expect(within(timeline).queryByText(/catalogue/i)).not.toBeInTheDocument();
-    expect(within(timeline).getAllByRole("link")).toHaveLength(1);
+    expect(within(timeline).getAllByRole("link")).toHaveLength(2);
     expect(within(timeline).getByRole("link", { name: "Holdout test on unseen channels" })).toHaveAttribute("href", "/c1/holdout");
+    expect(within(timeline).getByRole("link", { name: /^Added experiment: text-style features/ })).toHaveAttribute("href", "/c1/predictions");
+    const textStep = screen.getByRole("heading", { name: "Text-style features (added experiment)" }).parentElement;
+    expect(textStep).toHaveTextContent("beside the main results and never in their place");
+    expect(textStep).toHaveTextContent("the test week was reused, so it is not a fresh test");
+    expect(textStep).toHaveTextContent("assumed to be the text of the upload day");
+    expect(textStep).toHaveTextContent("never their words or topics");
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/%/);
     expect(text).not.toMatch(/\d\.\d/);
@@ -309,6 +335,69 @@ describe("Component 1 Predictions", () => {
     expect(screen.getByRole("figure", { name: /Video length: 0\.62; Category: 0\.01/ })).toBeInTheDocument();
     const trust = screen.getByRole("region", { name: "Predicted chance against the actual results" });
     expect(trust).toHaveTextContent("36 (55%)");
+  });
+
+  it("shows run 5 beside run 4 with both warnings, and leaves the run 4 cards unchanged", async () => {
+    const fetchMock = predictionsApi({ "predictions/run5": { body: run5 } });
+    renderAt("/c1/predictions");
+    const card = await screen.findByRole("region", { name: "Added experiment: text-style features (run 5)" });
+    const warnings = within(card).getByRole("complementary", { name: "Run 5 warnings" });
+    expect(warnings).toHaveTextContent(run5.warnings.test_week_reused);
+    expect(warnings).toHaveTextContent(run5.warnings.upload_day_text);
+    expect(within(warnings).getAllByText(/^Synthetic warning/).every((p) => p.tagName === "STRONG")).toBe(true);
+    expect(card).toHaveTextContent("Added experiment, beside the main results, not instead");
+    expect(card).toHaveTextContent(/Everything else on this page, the top opportunities and "Plan a video" use run 4\./);
+    const stats = within(card).getByRole("region", { name: "Run 5 against run 4" });
+    expect(within(stats).getByText("Run 5, similarity-weighted").parentElement).toHaveTextContent("0.782");
+    expect(within(stats).getByText("Run 4, similarity-weighted (main result)").parentElement).toHaveTextContent("0.702");
+    expect(within(stats).getByText("Run 5 minus run 4").parentElement).toHaveTextContent("+0.081");
+    expect(stats).toHaveTextContent("95% interval +0.007 to +0.159; paired, 5,000 resamples, seed 42");
+    const rule = within(card).getByText("Text-style features help (pre-registered rule)").closest("li")!;
+    expect(within(rule).getByText("Met")).toBeInTheDocument();
+    expect(rule).toHaveTextContent("on the reused test week, so this is not a fresh test");
+    const beside = within(card).getByRole("region", { name: "Run 5 beside run 4 on the test week" });
+    expect(within(beside).getByRole("row", { name: /Traditional pooling/ })).toHaveTextContent("0.7570.6500.7670.6600.6000.600");
+    expect(within(beside).getAllByRole("row")).toHaveLength(4);
+    expect(card).toHaveTextContent("Run 5 similarity-weighted minus traditional pooling: +0.025 (95% interval −0.069 to +0.106).");
+    expect(card).toHaveTextContent("Described, not tested");
+    expect(card).toHaveTextContent("tested on the same 634 as run 4");
+    expect(card).toHaveTextContent("The 20 text columns get 46% of the average size");
+    const top = within(card).getByRole("region", { name: "Largest pushes of the run 5 model" });
+    expect(within(top).getByRole("row", { name: /Title length/ })).toHaveTextContent("Text style");
+    expect(within(top).getByRole("row", { name: /usual views/ })).toHaveTextContent("Run 4 input");
+    expect(card).toHaveTextContent("This describes the model, not what causes views.");
+    const cards = screen.getByRole("region", { name: "Final test results" });  // run 4, as before
+    for (const value of ["0.702", "0.660", "0.650", "0.586", "27"]) expect(within(cards).getByText(value)).toBeInTheDocument();
+    expect(cards).not.toHaveTextContent("0.782");
+    expect(asked(fetchMock, "/predictions/run5")).toHaveLength(1);
+  });
+
+  it("says so when the run 5 rule is not met", async () => {
+    predictionsApi({ "predictions/run5": { body: { ...run5, primary: { ...run5.primary, difference: 0.02, low: -0.03, met: false } } } });
+    renderAt("/c1/predictions");
+    const card = await screen.findByRole("region", { name: "Added experiment: text-style features (run 5)" });
+    const rule = within(card).getByText("Text-style features help (pre-registered rule)").closest("li")!;
+    expect(within(rule).getByText("Not met")).toBeInTheDocument();
+    expect(rule).toHaveTextContent("includes 0");
+    expect(within(card).getByRole("complementary", { name: "Run 5 warnings" })).toBeInTheDocument();
+  });
+
+  it("hides the run 5 card when run 5 is not exported", async () => {
+    const fetchMock = predictionsApi();
+    renderAt("/c1/predictions");
+    await screen.findByRole("region", { name: "Final test results" });
+    await waitFor(() => expect(asked(fetchMock, "/predictions/run5")).toHaveLength(1));
+    expect(screen.queryByRole("region", { name: /run 5/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/text-style/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows a run 5 error inside its card, without numbers", async () => {
+    predictionsApi({ "predictions/run5": { status: 503, body: { error: { code: "storage_unavailable", message: "Component 1 data is temporarily unavailable. Try again later." } } } });
+    renderAt("/c1/predictions");
+    const card = await screen.findByRole("region", { name: "Added experiment: text-style features (run 5)" });
+    expect(await within(card).findByRole("alert")).toHaveTextContent("temporarily unavailable");
+    expect(card).not.toHaveTextContent("0.782");
   });
 
   it("does not claim 'not significant' when an interval excludes zero", async () => {

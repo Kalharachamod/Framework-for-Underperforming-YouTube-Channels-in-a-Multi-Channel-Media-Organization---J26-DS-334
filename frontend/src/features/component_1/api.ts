@@ -289,6 +289,48 @@ function isPlan(data: unknown): data is PlanResponse {
     && data.improvement.suggestions.every((s) => hasKeys(s, ["changes", "probability", "confidence"]) && isList(s.changes));
 }
 
+// Run 5: text-style features, an added experiment beside run 4 -------------------------------
+
+export interface Run5Metrics {
+  mean_channel_roc_auc: number;
+  roc_auc: number;
+  pr_auc: number;
+}
+
+/** Run 4 with 20 text-style features of the title, description and tags added. Aggregate results only; every other
+ * result of the Predictions page stays run 4. */
+export interface Run5Response {
+  freeze_id: string;
+  run_git_commit: string;
+  plan: string;
+  train_videos: number;
+  test_videos: number;
+  text_features: number;
+  /** Shown with every run 5 number. */
+  warnings: { test_week_reused: string; upload_day_text: string };
+  /** Run 5 minus run 4, similarity-weighted, mean ROC-AUC per channel; `met`: the pre-registered rule. */
+  primary: { strategy: "similarity_weighted"; run5: number; run4: number; difference: number; low: number; high: number;
+    channels: number; videos: number; resamples: number; seed: number; met: boolean };
+  strategies: { strategy: "similarity_weighted" | "channel_only" | "traditional_pooled"; run5: Run5Metrics; run4: Run5Metrics }[];
+  /** Run 5 similarity-weighted minus `against`, paired; described, not tested. */
+  comparisons: { against: "traditional_pooled" | "channel_only"; difference: number; low: number; high: number }[];
+  shap: { text_share: number; top: { feature: string; label: string; text: boolean; value: number }[] };
+}
+
+function isRun5(data: unknown): data is Run5Response {
+  const metrics = (v: unknown) => hasKeys(v, ["mean_channel_roc_auc", "roc_auc", "pr_auc"]);
+  return hasKeys(data, ["warnings", "primary", "strategies", "comparisons", "shap", "test_videos"])
+    && hasKeys(data.warnings, ["test_week_reused", "upload_day_text"])
+    && typeof data.warnings.test_week_reused === "string" && typeof data.warnings.upload_day_text === "string"
+    && hasKeys(data.primary, ["run5", "run4", "difference", "low", "high", "met"]) && typeof data.primary.met === "boolean"
+    && isList(data.strategies) && data.strategies.every((s) => hasKeys(s, ["strategy", "run5", "run4"]) && metrics(s.run5) && metrics(s.run4))
+    && isList(data.comparisons) && hasKeys(data.shap, ["text_share", "top"]) && isList(data.shap.top);
+}
+
+export function getRun5(signal?: AbortSignal): Promise<Run5Response> {
+  return getJson(`${BASE}/predictions/run5`, {}, isRun5, signal);
+}
+
 // Holdout validation ---------------------------------------------------------------------------
 
 /** One unseen channel, by number only. `neighbour` is the Derana channel whose saved model scored it. */

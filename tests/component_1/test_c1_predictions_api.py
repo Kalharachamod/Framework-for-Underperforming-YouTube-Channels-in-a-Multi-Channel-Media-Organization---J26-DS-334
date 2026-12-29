@@ -87,6 +87,22 @@ HOLDOUT = {
                           "roc_auc_traditional_pooled": None, "pr_auc": None}],
 }
 HOLDOUT_CHANNEL_FIELDS = set(UNSEEN)
+RUN5_API = API + "/run5"
+RUN5_METRICS = {"mean_channel_roc_auc": 0.7, "roc_auc": 0.72, "pr_auc": 0.6}
+RUN5 = {
+    "freeze_id": "synthetic", "run_git_commit": "5" * 40, "plan": "docs/component_1_run5_plan.md", "train_videos": 300,
+    "test_videos": 60, "text_features": 20,
+    "warnings": {"test_week_reused": "The test week is reused (made up).", "upload_day_text": "Upload-day text is assumed (made up)."},
+    "primary": {"strategy": "similarity_weighted", "run5": 0.75, "run4": 0.7, "difference": 0.05, "low": 0.01, "high": 0.09,
+                "channels": 2, "videos": 60, "resamples": 5000, "seed": 42, "met": True},
+    "strategies": [{"strategy": s, "run5": {**RUN5_METRICS, "mean_channel_roc_auc": 0.75}, "run4": RUN5_METRICS}
+                   for s in ("similarity_weighted", "channel_only", "traditional_pooled")],
+    "comparisons": [{"against": "traditional_pooled", "difference": 0.02, "low": -0.05, "high": 0.1},
+                    {"against": "channel_only", "difference": 0.1, "low": 0.03, "high": 0.2}],
+    "shap": {"text_share": 0.4, "top": [{"feature": "title_chars", "label": "Title length (characters)", "text": True, "value": 0.3},
+                                        {"feature": "baseline_7", "label": "Channel's usual views (7 days)", "text": False,
+                                         "value": 0.2}]},
+}
 
 
 @pytest.fixture(autouse=True)
@@ -144,6 +160,21 @@ def holdout_folder(folder):
     manifest["files"]["holdout.json"] = hashlib.sha256((folder / "holdout.json").read_bytes()).hexdigest()
     (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     return folder
+
+
+def add_file(folder, name, data):
+    """Write one more exported file and its checksum into the manifest."""
+    (folder / name).write_text(json.dumps(data), encoding="utf-8")
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    manifest["files"][name] = hashlib.sha256((folder / name).read_bytes()).hexdigest()
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return folder
+
+
+@pytest.fixture
+def run5_folder(folder):
+    """The same files plus run5.json, with its checksum in the manifest."""
+    return add_file(folder, "run5.json", RUN5)
 
 
 def test_overview_has_the_results_and_plan_options_but_no_videos_or_model_internals(client):
@@ -403,6 +434,50 @@ def test_the_committed_holdout_test_is_served():
     assert sum(c["counted"] for c in body["channels"]) == 8 and sum(c["videos"] for c in body["channels"]) == 560
     assert all("Derana" in c["neighbour"] or c["neighbour"] == "Dream Star" for c in body["channels"])  # owned channels only
     assert "UC" not in res.text and "video" not in res.text.replace("videos", "")
+
+
+def test_run_5_is_served_as_exported_beside_run_4(run5_folder, monkeypatch):
+    monkeypatch.setitem(sys.modules, "xgboost", None)  # not needed
+    client = client_for(page.PredictionStore(run5_folder))
+    res = client.get(RUN5_API)
+    assert res.status_code == 200 and res.json() == RUN5
+    assert client.get(API).json()["summary"] == RESULTS["summary"]  # run 4 unchanged
+
+
+def test_an_export_without_run_5_is_a_404_and_the_rest_still_works(client):
+    res = client.get(RUN5_API)
+    assert res.status_code == 404 and res.json()["error"]["code"] == "not_found"
+    assert client.get(API).status_code == 200
+
+
+@pytest.mark.parametrize("damage", ["changed", "missing"])
+def test_a_damaged_run_5_file_is_a_503_without_paths(run5_folder, damage):
+    target = run5_folder / "run5.json"
+    target.unlink() if damage == "missing" else target.write_text(target.read_text(encoding="utf-8").replace("0.75", "0.95"), encoding="utf-8")
+    res = client_for(page.PredictionStore(run5_folder)).get(RUN5_API)
+    assert res.status_code == 503 and res.json()["error"]["code"] == "storage_unavailable"
+    assert str(run5_folder) not in res.text and "run5.json" not in res.text
+
+
+def test_a_run_5_answer_with_a_video_or_its_text_is_refused(run5_folder):
+    """The schema has no field for them, so a changed export cannot leak one through the API."""
+    for data in ({**RUN5, "videos": [{"video_id": "synthetic01"}]}, {**RUN5, "primary": {**RUN5["primary"], "title": "x"}},
+                 {**RUN5, "shap": {**RUN5["shap"], "top": [{**RUN5["shap"]["top"][0], "description": "x"}]}}):
+        add_file(run5_folder, "run5.json", data)
+        with pytest.raises(ResponseValidationError):
+            client_for(page.PredictionStore(run5_folder)).get(RUN5_API)
+
+
+def test_the_committed_run_5_results_are_served():
+    """The documented run 5 results of 29 Dec 2026 (docs/component_1_model_data.md), once exported."""
+    if not (page.ARTIFACTS / "run5.json").is_file():
+        pytest.skip("run5.json is not exported yet")
+    res = TestClient(create_app()).get(RUN5_API)
+    assert res.status_code == 200
+    primary = res.json()["primary"]
+    assert [round(primary[k], 3) for k in ("run5", "run4", "difference", "low", "high")] == [0.782, 0.702, 0.081, 0.007, 0.159]
+    assert primary["met"] is True and round(res.json()["shap"]["text_share"], 3) == 0.462
+    assert "UC" not in res.text and "holdout" not in res.text.lower()
 
 
 def test_the_committed_files_are_served():
