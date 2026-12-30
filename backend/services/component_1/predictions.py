@@ -5,7 +5,8 @@ research/component_1/modeling/export_dashboard.py and checked against the checks
 in manifest.json. It uses no database, no environment variable and no network.
 
 holdout.json, if exported, holds the holdout test of Refinement 3 for the "Holdout validation" page:
-aggregate results and anonymized channel rows (channel 1..n), never a channel id, video or observation.
+aggregate results and anonymized channel rows (channel 1..n), never a channel id, video or observation. It may hold
+"run5", the same test repeated with the run 5 models (a secondary look), with channel numbers and no neighbour names.
 run5.json, if exported, holds run 5 (text-style features), an added experiment shown beside the run 4 results:
 aggregate results and its two warnings only. Every other answer here stays run 4, except plan_run5(): the run 5
 estimate of a planned video with its title, description and number of tags, from the run 5 models, columns and

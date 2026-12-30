@@ -121,6 +121,195 @@ class HoldoutExportTests(unittest.TestCase):
             export.holdout(folder)
 
 
+HOLDOUT_RUN5_FIELDS = {"pre_registered", "section", "run_git_commit", "warnings", "videos", "channels_in_metric", "resamples", "seed",
+                       "same_neighbours", "rules", "overall", "classes", "channels", "small_channel"}
+HOLDOUT_RUN5_CHANNEL_FIELDS = {"channel", "videos", "counted", "roc_auc", "roc_auc_run4", "roc_auc_traditional_pooled"}
+HOLDOUT_RUN5_SECRET = "Invented holdout title that must never be exported"
+HOLDOUT_RUN5_SUMMARY = (
+    "# Holdout run 5 (secondary)\n\nScored by Owned Channel A and Owned Channel B | English (made up).\n\n"
+    "- B generalizes (run 5) (lower end of B's 95% interval above 0.5): **yes**\n"
+    "- Similarity helps on the holdout (run 5) (B minus A entirely above 0): **no**\n"
+    "- Text-style features help on the holdout (B run 5 minus B run 4 entirely above 0): **no**\n")
+
+
+def write_holdout_run5(folder):
+    """The five files holdout_run5.py writes, made up and consistent with write_holdout(): channel 1 counted (B 0.7
+    with run 5, 0.6 with run 4; A 0.6 with run 5), channel 2 not counted. Plus a predictions.csv and a text_missing.csv
+    the export must never read."""
+    folder.mkdir(parents=True)
+    (folder / "summary.md").write_text(HOLDOUT_RUN5_SUMMARY, encoding="utf-8")
+    (folder / "run.json").write_text(json.dumps({
+        "holdout_export": "synthetic_export", "training_freeze": "synthetic", "git_commit": "6" * 40,
+        "pre_registered": "component_1_run5_plan.md, Holdout run 5 (secondary)",
+        "holdout_seen_before": "The holdout was seen before (made up).", "assumption": "Upload-day text is assumed (made up).",
+        "threshold_run5": 0.3721740543842315, "threshold_run4": 0.4321390986, "videos": 9, "counted_channels": 1,
+        "seed": 42, "replicates": 5000,
+        "intervals": {"b": {"estimate": 0.7, "low": 0.55, "high": 0.8, "channels": 1},
+                      "b_minus_a": {"difference": 0.1, "low": -0.05, "high": 0.25, "channels": 1},
+                      "text": {"difference": 0.1, "low": -0.02, "high": 0.2, "channels": 1}},
+        "decisions": {"b_generalizes_run5": True, "similarity_helps_on_holdout_run5": False, "text_helps_on_holdout": False},
+        "run4_recomputed": {"intervals": {"b": {"estimate": 0.6, "low": 0.45, "high": 0.7, "channels": 1},
+                                          "b_minus_a": {"difference": 0.05, "low": -0.1, "high": 0.2, "channels": 1}},
+                            "decisions": {"b_generalizes": False, "similarity_helps_on_holdout": True}, "equals_recorded": True}}),
+        encoding="utf-8")
+    (folder / "metrics.csv").write_text(
+        "run,strategy,mean_channel_roc_auc,channels,n,positives,positive_rate,roc_auc,pr_auc\n\n"
+        "run 5,similarity_weighted,0.7,1,9,4,0.44,0.58,0.52\n\nrun 5,traditional_pooled,0.6,1,9,4,0.44,0.57,0.5\n\n"
+        "run 4 (recomputed),similarity_weighted,0.6,1,9,4,0.44,0.61234567,0.5\n\n"
+        "run 4 (recomputed),traditional_pooled,0.55,1,9,4,0.44,0.58,0.48\n", encoding="utf-8")
+    (folder / "classification.csv").write_text(
+        "model,threshold,n,positives,predicted_positive_rate,accuracy,balanced_accuracy,precision,recall,f1\n\n"
+        "similarity_weighted,0.3721740543842315,9,4,0.777778,0.444444,0.5,0.428571,0.75,0.545455\n\n"
+        "majority class,,9,4,0.0,0.555556,0.5,,0.0,0.0\n", encoding="utf-8")
+    (folder / "channels.csv").write_text(
+        "channel,n,positives,positive_rate,roc_auc_similarity_weighted,pr_auc,counted,roc_auc_traditional_pooled,"
+        "roc_auc_channel_only,neighbour,similarity,roc_auc_similarity_weighted_run4,roc_auc_traditional_pooled_run4\n\n"
+        "channel 1,7,3,0.43,0.7,0.6,True,0.6,0.5,Owned Channel A,0.8,0.6,0.55\n\n"
+        "channel 2,2,1,0.5,,,False,,,Owned Channel B | English,0.39,,\n", encoding="utf-8")
+    (folder / "predictions.csv").write_text(f"video_id,channel_id,channel\nsynthetic01,{SECRET},channel 1\n", encoding="utf-8")
+    (folder / "text_missing.csv").write_text(f"video_id,title\nsynthetic01,{HOLDOUT_RUN5_SECRET}\n", encoding="utf-8")
+
+
+class HoldoutRun5ExportTests(unittest.TestCase):
+    """The "run5" block of holdout.json, from the five result files of run5_text/holdout/ only."""
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.folder.cleanup)
+        cls.root = Path(cls.folder.name)
+        write_holdout(cls.root / "holdout")
+        write_holdout_run5(cls.root / "run5")
+        cls.original = export.holdout(cls.root / "holdout")
+        cls.full = export.holdout(cls.root / "holdout", cls.root / "run5")
+        cls.got = cls.full["run5"]
+
+    def copy(self, change):
+        """A copy of the run 5 holdout folder with change(folder) applied."""
+        folder = Path(tempfile.mkdtemp(dir=self.folder.name)) / "run5"
+        write_holdout_run5(folder)
+        change(folder)
+        return folder
+
+    def test_without_the_run_5_folder_the_result_is_as_before(self):
+        self.assertEqual({k: v for k, v in self.full.items() if k != "run5"}, self.original)
+        self.assertNotIn("run5", self.original)
+        self.assertEqual(set(self.full), HOLDOUT_FIELDS | {"run5"})
+
+    def test_only_the_five_result_files_are_read_and_no_neighbour_is_named(self):
+        self.assertEqual(export.HOLDOUT_RUN5_FILES, ("summary.md", "metrics.csv", "classification.csv", "channels.csv", "run.json"))
+        text = json.dumps(self.got)
+        for secret in (SECRET, "synthetic01", HOLDOUT_RUN5_SECRET, "Owned Channel", "\"neighbour\"", "\"similarity\""):
+            self.assertNotIn(secret, text)
+        self.assertNotRegex(text, r"(?i)organi[sz]ation|maharaja|competitor|UC[\w-]{22}|video_id|channel_id")
+
+    def test_predictions_and_missing_text_are_never_opened(self):
+        def unreadable(folder):  # a read of either would now fail
+            for name in ("predictions.csv", "text_missing.csv"):
+                (folder / name).unlink()
+                (folder / name).mkdir()
+                (folder / name / "secret.txt").write_text(HOLDOUT_RUN5_SECRET, encoding="utf-8")
+        self.assertEqual(export.holdout(self.root / "holdout", self.copy(unreadable))["run5"], self.got)
+
+    def test_the_block_has_its_plan_warnings_and_counts(self):
+        self.assertEqual(set(self.got), HOLDOUT_RUN5_FIELDS)
+        self.assertEqual((self.got["pre_registered"], self.got["section"]), ("docs/component_1_run5_plan.md", "Holdout run 5 (secondary)"))
+        self.assertEqual(self.got["run_git_commit"], "6" * 40)
+        self.assertEqual(self.got["warnings"], {"holdout_seen_before": "The holdout was seen before (made up).",
+                                                "upload_day_text": "Upload-day text is assumed (made up)."})
+        self.assertEqual((self.got["videos"], self.got["channels_in_metric"], self.got["resamples"], self.got["seed"]), (9, 1, 5000, 42))
+        self.assertIs(self.got["same_neighbours"], True)
+        json.dumps(self.got, allow_nan=False)  # no NaN left
+
+    def test_the_three_rules_with_values_and_intervals(self):
+        self.assertEqual(self.got["rules"], [
+            {"rule": "generalizes_run5", "label": "B generalizes (run 5)", "criterion": "The lower end of B's 95% interval is above 0.5",
+             "met": True, "estimate": 0.7, "low": 0.55, "high": 0.8},
+            {"rule": "similarity_helps_run5", "label": "Similarity helps on the holdout (run 5)",
+             "criterion": "The 95% interval of B minus A is entirely above 0", "met": False, "estimate": 0.1, "low": -0.05, "high": 0.25},
+            {"rule": "text_helps", "label": "Text-style features help on the holdout",
+             "criterion": "The 95% interval of B (run 5) minus B (run 4), on the same videos, is entirely above 0", "met": False,
+             "estimate": 0.1, "low": -0.02, "high": 0.2}])
+        self.assertEqual([r["met"] for r in self.full["rules"]], [False, True])  # the original rules are unchanged
+
+    def test_overall_classes_and_channels_by_number_only(self):
+        self.assertEqual(self.got["overall"], {"run5": {"mean_channel_roc_auc": 0.7, "roc_auc": 0.58},
+                                               "run4": {"mean_channel_roc_auc": 0.6, "roc_auc": 0.612346}})
+        self.assertEqual(self.got["classes"], {"threshold": 0.372174, "predicted_positive_rate": 0.777778, "accuracy": 0.444444,
+                                               "majority_accuracy": 0.555556})
+        self.assertEqual(self.got["channels"], [
+            {"channel": 1, "videos": 7, "counted": True, "roc_auc": 0.7, "roc_auc_run4": 0.6, "roc_auc_traditional_pooled": 0.6},
+            {"channel": 2, "videos": 2, "counted": False, "roc_auc": None, "roc_auc_run4": None, "roc_auc_traditional_pooled": None}])
+        self.assertTrue(all(set(c) == HOLDOUT_RUN5_CHANNEL_FIELDS for c in self.got["channels"]))
+
+    def test_the_small_channel_note_is_exploratory(self):
+        small = self.got["small_channel"]
+        self.assertEqual(small, {"channel": 1, "videos": 7, "run5": 0.7, "run4": 0.6, "contribution": 0.1, "gain": 0.1,
+                                 "others": {"channels": 0, "run5": None, "run4": None}, "pre_registered": False})
+
+    def test_the_largest_contribution_to_the_change_of_the_mean(self):
+        rows = pd.DataFrame({"channel": [1, 3, 5], "videos": [40, 12, 30], "run5": [0.65, 0.5, 0.6], "run4": [0.6, 0.0, 0.62]})
+        got = export.largest_contribution(rows)
+        self.assertEqual((got["channel"], got["videos"], got["run5"], got["run4"]), (3, 12, 0.5, 0.0))
+        self.assertEqual((got["contribution"], got["gain"]), (round(0.5 / 3, 6), round(0.53 / 3, 6)))
+        self.assertEqual(got["others"], {"channels": 2, "run5": 0.625, "run4": 0.61})
+        self.assertIs(got["pre_registered"], False)
+        falls = export.largest_contribution(rows.assign(run4=[0.6, 0.45, 0.9]))  # the largest change may be a fall
+        self.assertEqual((falls["channel"], falls["contribution"]), (5, round(-0.3 / 3, 6)))
+        self.assertIsNone(export.largest_contribution(rows.iloc[:0]))
+
+    def test_files_that_disagree_stop_the_export(self):
+        def run_json(**changes):
+            def change(folder):
+                run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+                for path, value in changes.items():
+                    *parents, key = path.split(".")
+                    target = run
+                    for p in parents:
+                        target = target[p]
+                    target[key] = value
+                (folder / "run.json").write_text(json.dumps(run), encoding="utf-8")
+            return change
+
+        def replace(name, old, new):
+            def change(folder):
+                text = (folder / name).read_text(encoding="utf-8")
+                self.assertIn(old, text)
+                (folder / name).write_text(text.replace(old, new), encoding="utf-8")
+            return change
+
+        cases = (
+            (run_json(training_freeze="another"), "another freeze or holdout export"),
+            (run_json(holdout_export="another"), "another freeze or holdout export"),
+            (run_json(pre_registered="component_1_run5_plan.md, Another section"), "not run under its plan section"),
+            (run_json(pre_registered="another_plan.md, Holdout run 5 (secondary)"), "not run under its plan section"),
+            (run_json(**{"run4_recomputed.equals_recorded": False}), "is not the original holdout result"),
+            (run_json(**{"run4_recomputed.intervals.b.low": 0.44}), "is not the original holdout result"),
+            (run_json(**{"run4_recomputed.decisions.b_generalizes": True}), "is not the original holdout result"),
+            (run_json(videos=10), "scored other videos"),
+            (replace("channels.csv", "channel 1,7,3", "channel 1,8,3"), "channel rows differ"),
+            (replace("channels.csv", "channel 1,7,3", "channel 1,7,2"), "channel rows differ"),
+            (replace("channels.csv", "0.8,0.6,0.55", "0.8,0.65,0.55"), "channel rows differ"),
+            (replace("channels.csv", "0.8,0.6,0.55", "0.8,0.6,0.5"), "channel rows differ"),
+            (replace("channels.csv", "Owned Channel A", "Owned Channel C"), "neighbours differ"),
+            (replace("metrics.csv", "run 5,similarity_weighted,0.7", "run 5,similarity_weighted,0.71"), "metrics.csv"),
+            (replace("metrics.csv", "0.61234567", "0.62"), "metrics.csv"),
+            (run_json(**{"decisions.b_generalizes_run5": False}), "do not follow its rules"),
+            (run_json(**{"decisions.text_helps_on_holdout": True}), "do not follow its rules"),
+            (replace("summary.md", "(run 5) (lower end of B's 95% interval above 0.5): **yes**",
+                     "(run 5) (lower end of B's 95% interval above 0.5): **no**"), "expected rule lines"),
+            (replace("summary.md", "- Text-style features help", "Text-style features help"), "expected rule lines"),
+            (run_json(counted_channels=2), "counts other channels"),
+            (run_json(**{"intervals.text.difference": 0.2}), "does not match its channel rows"),
+            (replace("classification.csv", "0.3721740543842315", "0.4321390986"), "does not use its run 5 threshold"),
+        )
+        for change, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                export.holdout(self.root / "holdout", self.copy(change))
+        with self.assertRaisesRegex(ValueError, "decisions do not follow"):  # the bar is strict: a lower end of 0 is not above 0
+            export.holdout(self.root / "holdout", self.copy(run_json(**{"decisions.text_helps_on_holdout": True,
+                                                                         "intervals.text.low": 0.0})))
+
+
 RUN5_FIELDS = {"freeze_id", "run_git_commit", "plan", "train_videos", "test_videos", "text_features", "warnings", "primary",
                "strategies", "comparisons", "shap"}
 RUN5_SECRET = "Invented title that must never be exported"
@@ -371,6 +560,7 @@ class ExportTests(unittest.TestCase):
         cls.run5_dir = cls.run_dir.parent / "run5_text"
         write_run5(cls.run5_dir, cls.run_dir)
         write_run5_models(cls.run5_dir, cls.run_dir)
+        write_holdout_run5(cls.run5_dir / "holdout")
         cls.files = export.build(cls.run_dir, cls.obs, runs.CUTOFF, cls.names)
         cls.results, cls.plan, cls.best = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan", "opportunities"))
         cls.rows = pd.read_csv(cls.run_dir / "test_predictions.csv").query(
@@ -508,7 +698,8 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(export.build(self.run_dir, self.obs, runs.CUTOFF, self.names), self.files)
         manifest = json.loads(self.files["manifest.json"])
         self.assertEqual(manifest["files"], {n: hashlib.sha256(b).hexdigest() for n, b in self.files.items() if n != "manifest.json"})
-        self.assertEqual(json.loads(self.files["holdout.json"]), export.holdout(self.run_dir / "holdout"))
+        self.assertEqual(json.loads(self.files["holdout.json"]), export.holdout(self.run_dir / "holdout", self.run5_dir / "holdout"))
+        self.assertIn("run5", json.loads(self.files["holdout.json"]))
         out = Path(self.folder.name) / "artifacts"
         (out / "models").mkdir(parents=True)
         (out / "models/old.json").write_text("{}")
@@ -516,6 +707,7 @@ class ExportTests(unittest.TestCase):
         self.assertEqual({p.relative_to(out).as_posix() for p in out.rglob("*.json")}, set(self.files))
         self.assertEqual(len(page.PredictionStore(out).overview()["channels"]), self.rows["channel_id"].nunique())
         self.assertEqual(page.PredictionStore(out).holdout()["channels_in_export"], 3)
+        self.assertEqual(page.PredictionStore(out).holdout()["run5"], json.loads(self.files["holdout.json"])["run5"])
         self.assertEqual(json.loads(self.files["run5.json"]), export.run5(self.run_dir.parent / "run5_text", self.run_dir))
         self.assertEqual(page.PredictionStore(out).run5(), json.loads(self.files["run5.json"]))
 
@@ -532,13 +724,17 @@ class ExportTests(unittest.TestCase):
         files = export.build(alone, self.obs, runs.CUTOFF, self.names)
         self.assertNotIn("run5.json", files)
         self.assertFalse([n for n in files if n.startswith("run5_models/")])
-        run5_only = lambda n: n in ("manifest.json", "run5.json", "plan.json") or n.startswith("run5_models/")
+        run5_only = lambda n: n in ("manifest.json", "run5.json", "plan.json", "holdout.json") or n.startswith("run5_models/")
         self.assertEqual({n: b for n, b in files.items() if not run5_only(n)},
                          {n: b for n, b in self.files.items() if not run5_only(n)})  # byte for byte
+        compact = lambda d: json.dumps(d, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
         without = {k: v for k, v in self.plan.items() if k != "run5"}
-        self.assertEqual(files["plan.json"], json.dumps(without, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode())
+        self.assertEqual(files["plan.json"], compact(without))
+        holdout_without = {k: v for k, v in json.loads(self.files["holdout.json"]).items() if k != "run5"}
+        self.assertEqual(files["holdout.json"], compact(holdout_without))  # the original holdout result, unchanged
         self.assertEqual(list(json.loads(files["manifest.json"])["files"]),
-                         [n for n in json.loads(self.files["manifest.json"])["files"] if not run5_only(n) or n == "plan.json"])
+                         [n for n in json.loads(self.files["manifest.json"])["files"]
+                          if not run5_only(n) or n in ("plan.json", "holdout.json")])
         out = Path(self.folder.name) / "alone/artifacts"
         export.write(self.files, out)
         export.write(files, out)  # an export without run 5 removes the run 5 models
@@ -657,7 +853,7 @@ class ExportTests(unittest.TestCase):
             if path.is_file() and "holdout" not in path.relative_to(self.run_dir).parts:
                 (folder / path.relative_to(self.run_dir)).parent.mkdir(parents=True, exist_ok=True)
                 (folder / path.relative_to(self.run_dir)).write_bytes(path.read_bytes())
-        files = export.build(folder, self.obs, runs.CUTOFF, self.names)
+        files = export.build(folder, self.obs, runs.CUTOFF, self.names)  # run5_text/holdout/ is still beside it
         self.assertNotIn("holdout.json", files)
         self.assertNotIn("holdout.json", json.loads(files["manifest.json"])["files"])
         self.assertEqual({n: b for n, b in files.items() if n != "manifest.json"},
@@ -719,7 +915,7 @@ class CommittedFilesTests(unittest.TestCase):
         """The documented results of 28 Dec 2026 (docs/component_1_model_data.md); no channel id, video or observation."""
         text = self.files["holdout.json"].decode("utf-8")
         got = json.loads(text)
-        self.assertEqual(set(got), HOLDOUT_FIELDS)
+        self.assertEqual(set(got) - {"run5"}, HOLDOUT_FIELDS)  # "run5" only once the holdout run 5 is exported
         self.assertNotRegex(text, r"UC[\w-]{22}")
         self.assertNotRegex(text, r"video_id|channel_id|observed_at|view_count|published_at")
         self.assertEqual([c["channel"] for c in got["channels"]], list(range(1, 13)))
@@ -730,6 +926,40 @@ class CommittedFilesTests(unittest.TestCase):
         self.assertEqual(got["derana_test"], {"estimate": 0.702, "channels": 6})
         self.assertEqual([r["met"] for r in got["rules"]], [False, False])
         self.assertEqual(got["threshold"], round(self.results["classification"]["threshold"], 6))  # the same, not re-tuned
+
+    def test_the_holdout_run_5_block_has_the_documented_results_and_no_neighbour(self):
+        """The holdout run 5 of 29 Dec 2026 (docs/component_1_model_data.md), secondary; channels by number only."""
+        got = json.loads(self.files["holdout.json"])
+        if "run5" not in got:
+            self.skipTest("the holdout run 5 is not exported yet")
+        five = got["run5"]
+        self.assertEqual(set(five), HOLDOUT_RUN5_FIELDS)
+        self.assertEqual((five["pre_registered"], five["section"]), ("docs/component_1_run5_plan.md", "Holdout run 5 (secondary)"))
+        self.assertIn("no longer unseen", five["warnings"]["holdout_seen_before"])
+        self.assertIn("upload day", five["warnings"]["upload_day_text"])
+        self.assertEqual((five["videos"], five["channels_in_metric"], five["resamples"], five["seed"]), (560, 8, 5000, 42))
+        rounded = lambda r: [round(r[k], 3) for k in ("estimate", "low", "high")]
+        self.assertEqual([(r["rule"], r["met"], rounded(r)) for r in five["rules"]], [
+            ("generalizes_run5", True, [0.606, 0.523, 0.68]), ("similarity_helps_run5", False, [0.054, -0.021, 0.131]),
+            ("text_helps", False, [0.051, -0.043, 0.145])])
+        self.assertEqual([r["met"] for r in got["rules"]], [False, False])  # the original stays as it was
+        self.assertEqual({k: round(v["roc_auc"], 3) for k, v in five["overall"].items()}, {"run5": 0.579, "run4": 0.641})
+        self.assertEqual(five["overall"]["run4"]["mean_channel_roc_auc"], got["primary"]["estimate"])
+        self.assertEqual(round(five["classes"]["threshold"], 6), 0.372174)
+        self.assertEqual([round(five["classes"][k], 3) for k in ("predicted_positive_rate", "accuracy", "majority_accuracy")],
+                         [0.752, 0.5, 0.52])
+        self.assertEqual([c["channel"] for c in five["channels"]], [c["channel"] for c in got["channels"]])
+        self.assertTrue(all(set(c) == HOLDOUT_RUN5_CHANNEL_FIELDS for c in five["channels"]))
+        self.assertEqual([c["roc_auc_run4"] for c in five["channels"]], [c["roc_auc"] for c in got["channels"]])
+        small = five["small_channel"]
+        self.assertEqual((small["channel"], small["videos"], small["run4"], small["run5"]), (3, 12, 0.0, 0.5))
+        self.assertEqual((round(small["contribution"], 4), round(small["gain"], 6)), (0.0625, 0.050686))
+        self.assertEqual((small["others"]["channels"], round(small["others"]["run5"], 3), round(small["others"]["run4"], 3)), (7, 0.621, 0.635))
+        self.assertIs(small["pre_registered"], False)
+        neighbours = {c["neighbour"] for c in got["channels"]}
+        text = json.dumps(five)
+        self.assertFalse([n for n in neighbours if n in text])
+        self.assertNotIn("\"neighbour\"", text)
 
     def test_the_run_5_plan_part_has_its_columns_threshold_and_a_model_per_offered_channel(self):
         if "run5" not in self.plan:

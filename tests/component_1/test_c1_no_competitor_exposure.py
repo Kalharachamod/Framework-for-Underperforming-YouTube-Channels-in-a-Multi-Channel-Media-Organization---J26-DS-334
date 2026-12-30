@@ -2,8 +2,10 @@
 
 Text checks only. Names and channel ids of every non-owned cohort member are read
 from the 004 bootstrap and searched for in the dashboard source and its tests, and in
-holdout.json, the exported holdout test served by the "Holdout validation" page.
+holdout.json, the exported holdout test served by the "Holdout validation" page
+(with its run 5 block, if exported, which names no neighbour).
 """
+import json
 from pathlib import Path
 import re
 import unittest
@@ -53,6 +55,19 @@ class C1NoCompetitorExposureTests(unittest.TestCase):
         self.assertNotRegex(text, r'UC[\w-]{22}')  # no channel id at all, owned or not
         self.assertNotRegex(text, r'video_id|channel_id|channel_name|observed_at|youtube\.com|youtu\.be')
         self.assertRegex(text, r'"channel":1,')
+
+    def test_the_holdout_run_5_block_names_no_neighbour(self):
+        """The run 5 block (once exported) lists channels by number only: no neighbour field or name."""
+        holdout = json.loads(self.texts['backend/services/component_1/artifacts/holdout.json'])
+        if 'run5' not in holdout:
+            self.skipTest('the holdout run 5 is not exported yet')
+        text = json.dumps(holdout['run5'])
+        self.assertNotIn('"neighbour"', text)
+        self.assertNotIn('"similarity"', text)
+        for name in {c['neighbour'] for c in holdout['channels']}:
+            self.assertNotIn(name, text)
+        self.assertTrue(all(set(c) == {'channel', 'videos', 'counted', 'roc_auc', 'roc_auc_run4', 'roc_auc_traditional_pooled'}
+                            for c in holdout['run5']['channels']))
 
     def test_no_non_owned_channel_name_or_id(self):
         for path, text in self.texts.items():

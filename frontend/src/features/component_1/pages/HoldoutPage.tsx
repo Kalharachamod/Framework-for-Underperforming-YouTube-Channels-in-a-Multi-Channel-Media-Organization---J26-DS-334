@@ -205,6 +205,93 @@ function Limitations({ data }: { data: HoldoutResponse }) {
   );
 }
 
+export const RUN5_TITLE = "Second look with text-style features (run 5, secondary)";
+const EXPLORATORY = "Exploratory, not pre-registered:";
+
+/** The holdout test repeated with the run 5 models (if exported). A secondary look at videos seen before: the original
+ * result above stays primary, and its badge and rules are unchanged. Channels by number only, no neighbour names. */
+function Run5Block({ data, run5 }: { data: HoldoutResponse; run5: NonNullable<HoldoutResponse["run5"]> }) {
+  const originalMet = data.rules.find((r) => r.rule === "generalizes")?.met;
+  const { overall, classes, small_channel: small } = run5;
+  const value = (r: (typeof run5.rules)[number]) => r.rule === "generalizes_run5"
+    ? `B (run 5): ${num(r.estimate)}, 95% interval ${range(r.low, r.high)}`
+    : `Estimate ${signed(r.estimate)}, 95% interval ${signed(r.low)} to ${signed(r.high)}`;
+  const moved = (from: number, to: number) => (to < from ? "fell" : to > from ? "rose" : "stayed");
+  return (
+    <Card title={RUN5_TITLE}>
+      <p><Badge tone="neutral">The result above stays primary</Badge></p>
+      <aside className="notice c1-run5__warnings" aria-label="Holdout run 5 warnings">
+        <p><strong>{run5.warnings.holdout_seen_before}</strong></p>
+        <p><strong>{run5.warnings.upload_day_text}</strong></p>
+      </aside>
+      <p>The same {int(run5.videos)} holdout videos, scored once more with the run 5 models: the run 4 inputs plus 20 text-style
+        features of the title, description and tags. B is similarity-weighted (the run 5 model of the most similar Derana channel),
+        A is traditional pooling. The rules were written in {run5.pre_registered}, “{run5.section}”, before any run 5 result
+        existed; the run ended at commit {run5.run_git_commit.slice(0, 7)} and is reported whatever the result.</p>
+      <ul className="c1-rules" aria-label="Holdout run 5 rules">
+        {run5.rules.map((r) => (
+          <li key={r.rule}>
+            {r.met ? <Badge tone="ok">Met</Badge> : <Badge tone="bad">Not met</Badge>}
+            <div>
+              <strong>{r.label}</strong>
+              <p className="muted">{r.criterion}. {value(r)}.</p>
+              {r.rule === "generalizes_run5" && r.met && originalMet === false && (
+                <p>A second look at videos seen before: it does not overturn the original “not met” above.</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="c1-note"><em>{EXPLORATORY}</em> the ROC-AUC of B over all {int(run5.videos)} holdout videos{" "}
+        {moved(overall.run4.roc_auc, overall.run5.roc_auc)} from {num(overall.run4.roc_auc)} (run 4) to {num(overall.run5.roc_auc)} (run
+        5), while the primary metric {moved(overall.run4.mean_channel_roc_auc, overall.run5.mean_channel_roc_auc)} from{" "}
+        {num(overall.run4.mean_channel_roc_auc)} to {num(overall.run5.mean_channel_roc_auc)}. The overall measure also depends on how
+        scores compare across channels; the primary metric ranks videos within each channel.</p>
+      <p className="c1-note"><em>{EXPLORATORY}</em> at the run 5 threshold {num(classes.threshold)} (Derana validation week, not
+        re-tuned), B predicts {pct(classes.predicted_positive_rate)} of holdout videos as above baseline, and its accuracy
+        ({num(classes.accuracy)}) is {classes.accuracy < classes.majority_accuracy ? "below" : "not below"} that of always saying
+        “not above” ({num(classes.majority_accuracy)}).</p>
+      <TableWrap label="Holdout channels by number, run 5">
+        <table className="table table--compact">
+          <thead>
+            <tr>
+              <th scope="col">Channel</th>
+              <th scope="col" className="c1-num">Videos</th>
+              <th scope="col">In primary metric</th>
+              <th scope="col" className="c1-num">ROC-AUC, B (run 5)</th>
+              <th scope="col" className="c1-num">ROC-AUC, B (run 4)</th>
+              <th scope="col" className="c1-num">ROC-AUC, A (run 5)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {run5.channels.map((c) => (
+              <tr key={c.channel}>
+                <th scope="row">Channel {c.channel}</th>
+                <td className="c1-num">{int(c.videos)}</td>
+                <td>{c.counted ? <Badge tone="ok">Yes</Badge> : <Badge tone="neutral">No, too few</Badge>}</td>
+                <td className="c1-num">{num(c.roc_auc)}</td>
+                <td className="c1-num">{num(c.roc_auc_run4)}</td>
+                <td className="c1-num">{num(c.roc_auc_traditional_pooled)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableWrap>
+      <p className="muted c1-note">Same neighbours as above: each channel was scored by the run 5 model of the same Derana channel
+        as in the original test. {DASH} means not defined.</p>
+      {small && (
+        <p className="c1-note"><em>{EXPLORATORY}</em> channel {small.channel} ({int(small.videos)} videos) went from {num(small.run4)}{" "}
+          to {num(small.run5)}, which alone moves the mean by {signed(small.contribution)} of the {signed(small.gain)} change.
+          {small.others.channels > 0 && small.others.run5 !== null && small.others.run4 !== null
+            && ` The other ${small.others.channels} counted channels average ${num(small.others.run5)} with run 5 and ${num(small.others.run4)} with run 4.`}</p>
+      )}
+      <p className="muted c1-note">The intervals resample videos within the {run5.channels_in_metric} counted channels
+        ({int(run5.resamples)} resamples, seed {run5.seed}, paired) and are not corrected for the number of comparisons. Only the
+        three rules are claims.</p>
+    </Card>
+  );
+}
+
 export function HoldoutPage() {
   const state = useApi((signal) => getHoldout(signal), []);
   return (
@@ -225,6 +312,7 @@ export function HoldoutPage() {
           </div>
           <Channels data={state.data} />
           <Limitations data={state.data} />
+          {state.data.run5 && <Run5Block data={state.data} run5={state.data.run5} />}
         </>
       )}
     </div>

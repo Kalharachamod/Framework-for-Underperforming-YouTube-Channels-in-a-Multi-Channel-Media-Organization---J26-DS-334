@@ -121,12 +121,13 @@ HOLDOUT_ERRORS = {
 }
 
 
-@router.get("/holdout", response_model=sc.HoldoutResponse, responses=HOLDOUT_ERRORS,
+@router.get("/holdout", response_model=sc.HoldoutResponse, response_model_exclude_unset=True, responses=HOLDOUT_ERRORS,
             summary="Holdout test on unseen channels (Refinement 3), aggregate and anonymized")
 def get_holdout(store: Predictions):
     """The saved run 4 models on channels they never saw, scored once with rules fixed beforehand: the primary metric
     with its interval, the comparison with traditional pooling, the two rules, the classes and one row per channel by
-    number. Saved results; nothing is computed here."""
+    number. If exported, also `run5`: the same test repeated with the run 5 models, a secondary look at videos seen
+    before (channel numbers only, no neighbour names). Saved results; nothing is computed here."""
     try:
         return store.holdout()
     except NotExported as exc:

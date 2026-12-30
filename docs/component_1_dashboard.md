@@ -12,8 +12,8 @@ number only, also without a database.
 | Data Collection | `/c1/collection` | Last nightly run (start, end, status), next run "02:00 Asia/Colombo (planned)", Derana channels and videos tracked, snapshots per collection day |
 | Channel Portfolio | `/c1/portfolio` | Per Derana channel: latest subscribers, total views, video count, views per subscriber, change since the previous snapshot, 60-day trend line |
 | Predictions | `/c1/predictions` | Final test results, test videos with class, confidence, reasons and normalized indicators, SHAP importance, top opportunities, and "Plan a video" (all run 4), and a run 5 card beside them (added experiment, both warnings). "Plan a video" also takes an optional title, description and number of tags; when one is filled, a run 5 line is added under the run 4 estimate. Exported files, see below |
-| Model & Methodology | `/c1/methodology` | Static description of the method (including the run 5 text-style step, no numbers) and the project timeline, with a link to Predictions, from the run 5 timeline item to Predictions, and from the holdout timeline item to Holdout validation |
-| Holdout validation | `/c1/holdout` | The holdout test on 15 unseen channels: primary metric with its interval next to the Derana test, overall ROC-AUC, similarity-weighted against traditional pooling, the two pre-registered rules, classes against the majority baseline, anonymized per-channel rows and limitations. Exported file, see below |
+| Model & Methodology | `/c1/methodology` | Static description of the method (including the run 5 text-style step, no numbers) and the project timeline, with a link to Predictions, from the run 5 timeline item to Predictions, and from the holdout and holdout run 5 timeline items to Holdout validation |
+| Holdout validation | `/c1/holdout` | The holdout test on 15 unseen channels: primary metric with its interval next to the Derana test, overall ROC-AUC, similarity-weighted against traditional pooling, the two pre-registered rules, classes against the majority baseline, anonymized per-channel rows and limitations. Below them, once exported, the holdout run 5 as a secondary second look (see "Holdout run 5 block"). Exported file, see below |
 
 Every number on the first two pages carries "As of <time> Asia/Colombo · YouTube Data API v3 · collected
 nightly". The old mock-up paths redirect: `/c1/growth-prediction` (and
@@ -38,7 +38,7 @@ backend/services/component_1/artifacts/ (committed) ── PredictionStore ─�
 | `plan.json` | per offered channel: its state at the freeze cutoff, what its training videos look like, and the length and gap grid of "How to improve this plan" |
 | `opportunities.json` | per offered channel: the best of a fixed grid of planned videos |
 | `models/<channel_id>.json` | the 8 saved `similarity_weighted` XGBoost models |
-| `holdout.json` | the holdout test for the Holdout validation page (see below); written only if `run4_final/holdout/` exists |
+| `holdout.json` | the holdout test for the Holdout validation page (see below); written only if `run4_final/holdout/` exists. With `run5_text/holdout/` beside it, also `run5` (see "Holdout run 5 block"); without it the file is byte for byte as before |
 | `run5.json` | run 5 (text-style features) for the card beside the run 4 results (see "Run 5 card"); written only if `run5_text/run.json` exists next to `run4_final/` |
 | `run5_models/<channel_id>.json` | with run 5: the 8 saved run 5 `similarity_weighted` XGBoost models of the offered channels, for the run 5 estimate of "Plan a video" (see "Plan a video with text"); `plan.json` then also holds `run5` (the 42 run 5 columns in their saved order, the run 5 threshold, each channel's model path, each channel's median text features for a blank field, and the run 5 track record on the reused test week) |
 | `manifest.json` | freeze id, run and SHA-256 checksums; the backend refuses files that do not match |
@@ -93,6 +93,59 @@ run4_final/holdout/{summary.md, metrics.csv, classification.csv, channels.csv, r
   data was read; limitations. Every number comes from `holdout.json`.
 - Nothing is recomputed: the page and the endpoint show the saved results of the single
   run. `holdout.py` is never run again.
+
+### Holdout run 5 block
+
+The holdout test repeated with the run 5 models (`docs/component_1_run5_plan.md`,
+"Holdout run 5 (secondary)"; results in `docs/component_1_model_data.md`). It is a second
+look at videos already seen, so the original result above stays primary: its badge,
+rules and text do not change.
+
+```
+run5_text/holdout/{summary.md, metrics.csv, classification.csv, channels.csv, run.json}
+── export_dashboard.py holdout_run5() ──▶ holdout.json "run5" ── PredictionStore.holdout() ──▶ /api/v1/component-1/holdout
+```
+
+- The export reads those five files only, never either `predictions.csv` (of
+  `run4_final/holdout/` or `run5_text/holdout/`) and never `text_missing.csv`. It
+  stops unless the files agree with the original holdout result:
+  - the same freeze and holdout export, and the plan section above;
+  - run 4 recomputed equal to the recorded result;
+  - the same videos, channel rows, counted channels and neighbours. The names are
+    compared but not written.
+  - It also stops unless the decisions follow the three rules and match the rule lines
+    of `summary.md`, the run 5 minus run 4 difference equals the mean of the counted
+    channel rows, and the classes use the run 5 threshold.
+- It writes:
+  - the plan and section, the run commit and both warnings;
+  - the three rules with their 95% intervals;
+  - B's overall ROC-AUC and primary metric with run 5 and run 4;
+  - B's classes at the run 5 threshold against the majority class;
+  - one row per channel by number only: videos, counted, ROC-AUC of B with run 5 and
+    with run 4, and of A with run 5. There is no neighbour field (`same_neighbours:
+    true`), and the schema has none, so a changed file cannot pass one through.
+- `small_channel` is exploratory and not pre-registered. It is computed from
+  `channels.csv`: the counted channel whose change moves the mean most, its share of
+  the change (its change divided by the number of counted channels), and the mean of
+  the other counted channels with each run.
+- Shown under the limitations, as the card "Second look with text-style features (run 5,
+  secondary)":
+  - the badge "The result above stays primary" and both warnings in bold;
+  - the three rules, with values and intervals:
+    - B generalizes (run 5): 0.606 (0.523 to 0.680), met. Since the original rule is
+      not met, the page says this second look does not overturn the original "not met".
+    - B minus A: +0.054 (−0.021 to +0.131), not met.
+    - Text-style features (B run 5 minus B run 4): +0.051 (−0.043 to +0.145), not met.
+  - exploratory notes: the overall ROC-AUC fell from 0.641 to 0.579 while the primary
+    metric rose. At the run 5 threshold, 75% of the videos are predicted above, with
+    accuracy 0.500 against the majority class's 0.520.
+  - the per-channel table (channel, videos, counted, B run 5, B run 4, A run 5), with
+    "Same neighbours as above";
+  - the small-channel note, also exploratory: channel 3 (12 videos) went from 0.000 to
+    0.500, which alone moves the mean by +0.063 of the +0.051 change. The other 7
+    counted channels average 0.621 with run 5 and 0.635 with run 4.
+- Without `run5_text/holdout/`, `holdout.json` has no `run5`, the endpoint has no
+  `run5` key and the page shows no block.
 
 ### Results
 
@@ -425,8 +478,10 @@ cannot be read or XGBoost is missing.
 export, scored and counted, videos, threshold, resamples and seed; `primary` (estimate,
 low, high), `derana_test`, `difference` (against `traditional_pooled`), `rules` (label,
 criterion, `met`), `strategies`, `classification`, `f1_all_positive` and `channels`
-(by number only). 404 if the export has no `holdout.json`, 503 if the files cannot be
-read. No XGBoost needed.
+(by number only), and `run5` only if exported (the holdout run 5: plan, warnings,
+three rules with intervals, `overall`, `classes`, `channels` by number without
+neighbour, `small_channel`). 404 if the export has no `holdout.json`, 503 if the files
+cannot be read. No XGBoost needed.
 
 `GET /api/v1/component-1/predictions/run5`: the exported run 5 results beside run 4.
 Freeze, run commit, plan, train and test videos, number of text features, both
@@ -638,6 +693,47 @@ State on 2026-10-21: 000–004 applied in Supabase on 20 Oct 2026, cohort
     localStorage or sessionStorage, neither holds the text, and the route stays
     `/c1/predictions`.
 - `npx tsc -b` passes; the full frontend suite passes.
+
+## Validation of the holdout run 5 block (2026-12-30)
+
+- `test_c1_export_dashboard.py`:
+  - `holdout_run5()` on made-up files consistent with the original made-up holdout:
+    - a planted `predictions.csv` and `text_missing.csv` hold secrets, and the
+      export still works when both are replaced by folders, so neither is opened;
+    - no neighbour name or field in the block;
+    - the plan, warnings, three rules, overall, classes, channels and small-channel
+      note;
+    - the original part is unchanged.
+  - `largest_contribution()`: a rise, a fall, and no counted channel.
+  - 23 ways the files can disagree, each of which stops the export (a lower end of
+    exactly 0 does not meet "entirely above 0").
+  - The full export with the run 5 folder. Without it, or without `run5_text/`,
+    `holdout.json` is the original result byte for byte.
+  - The committed block once exported, against the documented values (skipped until
+    then).
+- `test_c1_predictions_api.py`:
+  - the block served as exported, and no `run5` key without it;
+  - a neighbour, similarity, channel id or video in a channel row, an extra field,
+    `same_neighbours: false`, a pre-registered small-channel note or an unknown rule,
+    each refused by the schema;
+  - the committed block once exported.
+- `test_c1_no_competitor_exposure.py`: the committed block, once exported, has no
+  neighbour field or name.
+- `frontend/tests/component1.test.tsx`, with a mocked API:
+  - the block after the per-channel table and limitations, with its badge and both
+    warnings in bold;
+  - the original badge and rules unchanged;
+  - the three rules with values and intervals, and the "does not overturn" text, shown
+    only when the original rule is not met;
+  - both exploratory notes;
+  - the six-column table by number, with no neighbour;
+  - "Same neighbours as above" and the small-channel note, and the block without that
+    note;
+  - a block of the wrong shape refused;
+  - no block without `run5`;
+  - the Methodology "Holdout run 5" timeline link to `/c1/holdout`.
+- The export was not run here. On the real files, `holdout()` without the run 5 folder
+  gave the committed bytes, and with it every other key was unchanged.
 
 ## Limits
 

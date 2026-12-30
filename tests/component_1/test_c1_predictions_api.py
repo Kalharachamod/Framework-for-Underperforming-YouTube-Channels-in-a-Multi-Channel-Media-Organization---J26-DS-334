@@ -88,6 +88,25 @@ HOLDOUT = {
                           "roc_auc_traditional_pooled": None, "pr_auc": None}],
 }
 HOLDOUT_CHANNEL_FIELDS = set(UNSEEN)
+HOLDOUT_RUN5_CHANNEL = {"channel": 1, "videos": 30, "counted": True, "roc_auc": 0.7, "roc_auc_run4": 0.6,
+                        "roc_auc_traditional_pooled": 0.62}
+HOLDOUT_RUN5 = {
+    "pre_registered": "docs/component_1_run5_plan.md", "section": "Holdout run 5 (secondary)", "run_git_commit": "6" * 40,
+    "warnings": {"holdout_seen_before": "The holdout was seen before (made up).", "upload_day_text": "Upload-day text is assumed (made up)."},
+    "videos": 33, "channels_in_metric": 1, "resamples": 5000, "seed": 42, "same_neighbours": True,
+    "rules": [{"rule": "generalizes_run5", "label": "B generalizes (run 5)", "criterion": "Lower end above 0.5", "met": True,
+               "estimate": 0.7, "low": 0.55, "high": 0.8},
+              {"rule": "similarity_helps_run5", "label": "Similarity helps (run 5)", "criterion": "Interval above 0", "met": False,
+               "estimate": 0.08, "low": -0.05, "high": 0.2},
+              {"rule": "text_helps", "label": "Text helps", "criterion": "Interval above 0", "met": False,
+               "estimate": 0.1, "low": -0.02, "high": 0.2}],
+    "overall": {"run5": {"mean_channel_roc_auc": 0.7, "roc_auc": 0.58}, "run4": {"mean_channel_roc_auc": 0.6, "roc_auc": 0.62}},
+    "classes": {"threshold": 0.372174, "predicted_positive_rate": 0.75, "accuracy": 0.5, "majority_accuracy": 0.52},
+    "channels": [HOLDOUT_RUN5_CHANNEL, {**HOLDOUT_RUN5_CHANNEL, "channel": 2, "videos": 3, "counted": False, "roc_auc": None,
+                                        "roc_auc_run4": None, "roc_auc_traditional_pooled": None}],
+    "small_channel": {"channel": 1, "videos": 30, "run5": 0.7, "run4": 0.6, "contribution": 0.1, "gain": 0.1,
+                      "others": {"channels": 0, "run5": None, "run4": None}, "pre_registered": False},
+}
 RUN5_API = API + "/run5"
 RUN5_METRICS = {"mean_channel_roc_auc": 0.7, "roc_auc": 0.72, "pr_auc": 0.6}
 RUN5 = {
@@ -390,6 +409,30 @@ def test_the_holdout_test_is_served_as_exported(holdout_folder, monkeypatch):
     monkeypatch.setitem(sys.modules, "xgboost", None)  # not needed
     res = client_for(page.PredictionStore(holdout_folder)).get(HOLDOUT_API)
     assert res.status_code == 200 and res.json() == HOLDOUT
+    assert "run5" not in res.json()  # an export without the holdout run 5 is served as before, with no run5 key
+
+
+def test_the_holdout_test_with_its_run_5_block_is_served_as_exported(holdout_folder, monkeypatch):
+    monkeypatch.setitem(sys.modules, "xgboost", None)  # not needed
+    add_file(holdout_folder, "holdout.json", {**HOLDOUT, "run5": HOLDOUT_RUN5})
+    res = client_for(page.PredictionStore(holdout_folder)).get(HOLDOUT_API)
+    assert res.status_code == 200 and res.json() == {**HOLDOUT, "run5": HOLDOUT_RUN5}
+    add_file(holdout_folder, "holdout.json", {**HOLDOUT, "run5": {**HOLDOUT_RUN5, "small_channel": None}})
+    res = client_for(page.PredictionStore(holdout_folder)).get(HOLDOUT_API)
+    assert res.status_code == 200 and res.json()["run5"]["small_channel"] is None
+
+
+def test_a_holdout_run_5_block_with_a_neighbour_a_channel_id_or_a_video_is_refused(holdout_folder):
+    """The run 5 block has no neighbour field (channels by number only) and no field for ids or videos."""
+    changes = [{"channels": [{**HOLDOUT_RUN5_CHANNEL, **extra}]} for extra in (
+        {"neighbour": "Owned Channel A"}, {"similarity": 0.8}, {"channel_id": "UC_synthetic_x"}, {"video_id": "synthetic01"})]
+    changes += [{"neighbours": ["Owned Channel A"]}, {"same_neighbours": False},
+                {"small_channel": {**HOLDOUT_RUN5["small_channel"], "pre_registered": True}},
+                {"rules": [{**HOLDOUT_RUN5["rules"][0], "rule": "another"}]}]
+    for change in changes:
+        add_file(holdout_folder, "holdout.json", {**HOLDOUT, "run5": {**HOLDOUT_RUN5, **change}})
+        with pytest.raises(ResponseValidationError):
+            client_for(page.PredictionStore(holdout_folder)).get(HOLDOUT_API)
 
 
 def test_an_export_without_the_holdout_test_is_a_404_and_the_rest_still_works(client):
@@ -435,6 +478,22 @@ def test_the_committed_holdout_test_is_served():
     assert sum(c["counted"] for c in body["channels"]) == 8 and sum(c["videos"] for c in body["channels"]) == 560
     assert all("Derana" in c["neighbour"] or c["neighbour"] == "Dream Star" for c in body["channels"])  # owned channels only
     assert "UC" not in res.text and "video" not in res.text.replace("videos", "")
+
+
+def test_the_committed_holdout_run_5_block_is_served():
+    """The holdout run 5 of 29 Dec 2026 (docs/component_1_model_data.md): secondary, channels by number, no neighbour."""
+    body = TestClient(create_app()).get(HOLDOUT_API).json()
+    if "run5" not in body:
+        pytest.skip("the holdout run 5 is not exported yet")
+    five = body["run5"]
+    assert [(r["rule"], r["met"]) for r in five["rules"]] == [
+        ("generalizes_run5", True), ("similarity_helps_run5", False), ("text_helps", False)]
+    assert [round(five["rules"][0][k], 3) for k in ("estimate", "low", "high")] == [0.606, 0.523, 0.68]
+    assert (round(five["overall"]["run5"]["roc_auc"], 3), round(five["overall"]["run4"]["roc_auc"], 3)) == (0.579, 0.641)
+    assert [r["met"] for r in body["rules"]] == [False, False]  # the original result is unchanged
+    assert [c["channel"] for c in five["channels"]] == list(range(1, 13))
+    assert all("neighbour" not in c for c in five["channels"])
+    assert five["small_channel"]["channel"] == 3 and five["small_channel"]["pre_registered"] is False
 
 
 def test_run_5_is_served_as_exported_beside_run_4(run5_folder, monkeypatch):

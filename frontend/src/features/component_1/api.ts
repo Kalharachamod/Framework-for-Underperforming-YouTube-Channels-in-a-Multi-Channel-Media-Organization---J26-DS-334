@@ -446,6 +446,49 @@ export interface HoldoutInterval {
   high: number;
 }
 
+/** One unseen channel in the holdout run 5, by number only; scored by the same neighbour as in the original test. */
+export interface HoldoutRun5Channel {
+  channel: number;
+  videos: number;
+  counted: boolean;
+  /** B (similarity-weighted) with the run 5 models, B with the run 4 models, A (traditional pooling) with run 5. */
+  roc_auc: number | null;
+  roc_auc_run4: number | null;
+  roc_auc_traditional_pooled: number | null;
+}
+
+/** Exploratory, not pre-registered: the counted channel that moves the mean most, and the other counted channels. */
+export interface HoldoutRun5SmallChannel {
+  channel: number;
+  videos: number;
+  run5: number;
+  run4: number;
+  /** Its change divided by the number of counted channels: its share of the change of the mean. */
+  contribution: number;
+  gain: number;
+  others: { channels: number; run5: number | null; run4: number | null };
+  pre_registered: false;
+}
+
+/** The holdout test repeated with the run 5 models: a secondary look at videos seen before; the original stays primary. */
+export interface HoldoutRun5 {
+  pre_registered: string;
+  section: string;
+  run_git_commit: string;
+  warnings: { holdout_seen_before: string; upload_day_text: string };
+  videos: number;
+  channels_in_metric: number;
+  resamples: number;
+  seed: number;
+  same_neighbours: true;
+  rules: (HoldoutInterval & { rule: "generalizes_run5" | "similarity_helps_run5" | "text_helps"; label: string; criterion: string;
+    met: boolean })[];
+  overall: Record<"run5" | "run4", { mean_channel_roc_auc: number; roc_auc: number }>;
+  classes: { threshold: number; predicted_positive_rate: number; accuracy: number; majority_accuracy: number };
+  channels: HoldoutRun5Channel[];
+  small_channel: HoldoutRun5SmallChannel | null;
+}
+
 /** The holdout test (Refinement 3): saved run 4 models on channels they never saw, scored once. Aggregate results
  * and anonymized channel rows only. */
 export interface HoldoutResponse {
@@ -473,16 +516,29 @@ export interface HoldoutResponse {
     balanced_accuracy: number; precision: number | null; recall: number; f1: number }[];
   f1_all_positive: number;
   channels: HoldoutChannel[];
+  /** Only if the export has the holdout run 5. */
+  run5?: HoldoutRun5;
+}
+
+const isInterval = (v: unknown) => hasKeys(v, ["estimate", "low", "high"]) && typeof v.estimate === "number";
+
+function isHoldoutRun5(data: unknown): data is HoldoutRun5 {
+  return hasKeys(data, ["warnings", "rules", "overall", "classes", "channels", "small_channel"])
+    && hasKeys(data.warnings, ["holdout_seen_before", "upload_day_text"])
+    && isList(data.rules) && data.rules.every((r) => isInterval(r) && hasKeys(r, ["rule", "label", "criterion", "met"]) && typeof r.met === "boolean")
+    && hasKeys(data.overall, ["run5", "run4"]) && hasKeys(data.classes, ["threshold", "predicted_positive_rate", "accuracy", "majority_accuracy"])
+    && isList(data.channels) && data.channels.every((c) => hasKeys(c, ["channel", "videos", "counted", "roc_auc", "roc_auc_run4"]))
+    && (data.small_channel === null || hasKeys(data.small_channel, ["channel", "videos", "run5", "run4", "contribution", "gain", "others"]));
 }
 
 function isHoldout(data: unknown): data is HoldoutResponse {
-  const interval = (v: unknown) => hasKeys(v, ["estimate", "low", "high"]) && typeof v.estimate === "number";
   return hasKeys(data, ["period", "channels_in_export", "channels_in_metric", "videos", "primary", "derana_test", "difference", "rules",
     "strategies", "classification", "channels"])
-    && interval(data.primary) && interval(data.difference) && hasKeys(data.derana_test, ["estimate", "channels"])
+    && isInterval(data.primary) && isInterval(data.difference) && hasKeys(data.derana_test, ["estimate", "channels"])
     && isList(data.rules) && data.rules.every((r) => hasKeys(r, ["label", "criterion", "met"]) && typeof r.met === "boolean")
     && isList(data.strategies) && isList(data.classification)
-    && isList(data.channels) && data.channels.every((c) => hasKeys(c, ["channel", "videos", "counted", "roc_auc", "neighbour", "similarity"]));
+    && isList(data.channels) && data.channels.every((c) => hasKeys(c, ["channel", "videos", "counted", "roc_auc", "neighbour", "similarity"]))
+    && (data.run5 === undefined || data.run5 === null || isHoldoutRun5(data.run5));
 }
 
 export function getHoldout(signal?: AbortSignal): Promise<HoldoutResponse> {

@@ -163,6 +163,31 @@ const holdout = {
     unseen(3, { videos: 12, roc_auc: 0, roc_auc_traditional_pooled: 0.25 }),
   ],
 };
+const HOLDOUT_SEEN = "Synthetic warning: these holdout videos were seen before.";
+const HOLDOUT_TEXT = "Synthetic warning: the text is as it was on the upload day.";
+const holdoutRun5 = {
+  pre_registered: "docs/component_1_run5_plan.md", section: "Holdout run 5 (secondary)", run_git_commit: "9".repeat(40),
+  warnings: { holdout_seen_before: HOLDOUT_SEEN, upload_day_text: HOLDOUT_TEXT },
+  videos: 560, channels_in_metric: 8, resamples: 5000, seed: 42, same_neighbours: true,
+  rules: [
+    { rule: "generalizes_run5", label: "B generalizes (run 5)", criterion: "The lower end of B's 95% interval is above 0.5", met: true,
+      estimate: 0.606139, low: 0.523396, high: 0.679734 },
+    { rule: "similarity_helps_run5", label: "Similarity helps on the holdout (run 5)", criterion: "The 95% interval of B minus A is entirely above 0",
+      met: false, estimate: 0.054397, low: -0.020867, high: 0.130755 },
+    { rule: "text_helps", label: "Text-style features help on the holdout",
+      criterion: "The 95% interval of B (run 5) minus B (run 4), on the same videos, is entirely above 0", met: false,
+      estimate: 0.050686, low: -0.042955, high: 0.144844 },
+  ],
+  overall: { run5: { mean_channel_roc_auc: 0.606139, roc_auc: 0.579274 }, run4: { mean_channel_roc_auc: 0.555454, roc_auc: 0.640574 } },
+  classes: { threshold: 0.372174, predicted_positive_rate: 0.751786, accuracy: 0.5, majority_accuracy: 0.519643 },
+  channels: [
+    { channel: 1, videos: 1, counted: false, roc_auc: null, roc_auc_run4: null, roc_auc_traditional_pooled: null },
+    { channel: 2, videos: 40, counted: true, roc_auc: 0.65, roc_auc_run4: 0.6, roc_auc_traditional_pooled: 0.58 },
+    { channel: 3, videos: 12, counted: true, roc_auc: 0.5, roc_auc_run4: 0, roc_auc_traditional_pooled: 0.4 },
+  ],
+  small_channel: { channel: 3, videos: 12, run5: 0.5, run4: 0, contribution: 0.0625, gain: 0.050686,
+    others: { channels: 7, run5: 0.621302, run4: 0.634804 }, pre_registered: false },
+};
 
 const run5Metrics = (mean: number) => ({ mean_channel_roc_auc: mean, roc_auc: mean + 0.01, pr_auc: 0.6 });
 const run5 = {
@@ -302,9 +327,11 @@ describe("Component 1 Model & Methodology", () => {
     expect(within(timeline).getAllByText("in progress")).toHaveLength(1);
     expect(within(timeline).getAllByText("planned")).toHaveLength(1);
     expect(within(timeline).queryByText(/catalogue/i)).not.toBeInTheDocument();
-    expect(within(timeline).getAllByRole("link")).toHaveLength(2);
+    expect(within(timeline).getAllByRole("link")).toHaveLength(3);
     expect(within(timeline).getByRole("link", { name: "Holdout test on unseen channels" })).toHaveAttribute("href", "/c1/holdout");
     expect(within(timeline).getByRole("link", { name: /^Added experiment: text-style features/ })).toHaveAttribute("href", "/c1/predictions");
+    expect(within(timeline).getByRole("link", { name: "Holdout test repeated with the run 5 models (a second look)" }))
+      .toHaveAttribute("href", "/c1/holdout");
     const textStep = screen.getByRole("heading", { name: "Text-style features (added experiment)" }).parentElement;
     expect(textStep).toHaveTextContent("beside the main results and never in their place");
     expect(textStep).toHaveTextContent("the test week was reused, so it is not a fresh test");
@@ -898,6 +925,106 @@ describe("Component 1 Holdout validation", () => {
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/\bUC[\w-]{22}/); // no channel id
     expect(text).not.toMatch(/organi[sz]ation/i);
+  });
+
+  it("has no run 5 block when the export has none", async () => {
+    api({ holdout: { body: holdout } });
+    renderAt("/c1/holdout");
+    await screen.findByRole("region", { name: "Holdout channels by number" });
+    expect(screen.queryByRole("region", { name: "Second look with text-style features (run 5, secondary)" })).not.toBeInTheDocument();
+    expect(screen.queryByText("The result above stays primary")).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/run 5/i);
+  });
+
+  it("shows the run 5 second look after the limitations, secondary, with both warnings in bold", async () => {
+    api({ holdout: { body: { ...holdout, run5: holdoutRun5 } } });
+    renderAt("/c1/holdout");
+    const block = await screen.findByRole("region", { name: "Second look with text-style features (run 5, secondary)" });
+    expect(within(block).getByRole("heading", { name: "Second look with text-style features (run 5, secondary)" })).toBeInTheDocument();
+    expect(within(block).getByText("The result above stays primary")).toBeInTheDocument();
+    const limits = screen.getByRole("complementary", { name: "Research limitations" });
+    const table = screen.getByRole("region", { name: "Holdout channels by number" });
+    for (const before of [limits, table]) expect(before.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const warnings = within(block).getByRole("complementary", { name: "Holdout run 5 warnings" });
+    for (const text of [HOLDOUT_SEEN, HOLDOUT_TEXT]) expect(within(warnings).getByText(text).tagName).toBe("STRONG");
+    expect(block).toHaveTextContent("The same 560 holdout videos, scored once more with the run 5 models");
+    expect(block).toHaveTextContent("docs/component_1_run5_plan.md, “Holdout run 5 (secondary)”");
+    expect(block).toHaveTextContent("commit 9999999");
+    // The original result is unchanged: its badge, its rules and its text.
+    expect(screen.getByText("Pre-registered rules not met: 2 of 2")).toBeInTheDocument();
+    const rules = screen.getByRole("region", { name: "Pre-registered rules" });
+    expect(within(rules).getAllByText("Not met")).toHaveLength(2);
+    expect(within(rules).queryByText("Met")).not.toBeInTheDocument();
+    expect(rules).toHaveTextContent("Neither rule is met");
+    expect(rules).not.toHaveTextContent(/run 5/i);
+  });
+
+  it("shows the three run 5 rules with values and intervals, and that the met rule does not overturn the original", async () => {
+    api({ holdout: { body: { ...holdout, run5: holdoutRun5 } } });
+    renderAt("/c1/holdout");
+    const list = await screen.findByRole("list", { name: "Holdout run 5 rules" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent("Met");
+    expect(items[0]).toHaveTextContent("B generalizes (run 5)");
+    expect(items[0]).toHaveTextContent("The lower end of B's 95% interval is above 0.5. B (run 5): 0.606, 95% interval 0.523 to 0.680.");
+    expect(items[0]).toHaveTextContent("A second look at videos seen before: it does not overturn the original “not met” above.");
+    expect(items[1]).toHaveTextContent("Not met");
+    expect(items[1]).toHaveTextContent("Similarity helps on the holdout (run 5)");
+    expect(items[1]).toHaveTextContent("Estimate +0.054, 95% interval −0.021 to +0.131.");
+    expect(items[2]).toHaveTextContent("Not met");
+    expect(items[2]).toHaveTextContent("Text-style features help on the holdout");
+    expect(items[2]).toHaveTextContent("Estimate +0.051, 95% interval −0.043 to +0.145.");
+    for (const item of items.slice(1)) expect(item).not.toHaveTextContent("does not overturn");
+  });
+
+  it("does not say the met rule overturns anything when the original rule was met", async () => {
+    api({ holdout: { body: { ...holdout, rules: [{ ...holdout.rules[0], met: true }, holdout.rules[1]], run5: holdoutRun5 } } });
+    renderAt("/c1/holdout");
+    const list = await screen.findByRole("list", { name: "Holdout run 5 rules" });
+    expect(list).not.toHaveTextContent("does not overturn");
+  });
+
+  it("notes the overall ROC-AUC and the threshold as exploratory", async () => {
+    api({ holdout: { body: { ...holdout, run5: holdoutRun5 } } });
+    renderAt("/c1/holdout");
+    const block = await screen.findByRole("region", { name: "Second look with text-style features (run 5, secondary)" });
+    expect(block).toHaveTextContent("Exploratory, not pre-registered: the ROC-AUC of B over all 560 holdout videos fell from 0.641 (run 4) to 0.579 (run 5), while the primary metric rose from 0.555 to 0.606.");
+    expect(block).toHaveTextContent("Exploratory, not pre-registered: at the run 5 threshold 0.372 (Derana validation week, not re-tuned), B predicts 75% of holdout videos as above baseline, and its accuracy (0.500) is below that of always saying “not above” (0.520).");
+    expect(block).toHaveTextContent("5,000 resamples, seed 42, paired");
+  });
+
+  it("lists the run 5 channels by number only, with the same neighbours as above and the small-channel note", async () => {
+    api({ holdout: { body: { ...holdout, run5: holdoutRun5 } } });
+    renderAt("/c1/holdout");
+    const table = await screen.findByRole("region", { name: "Holdout channels by number, run 5" });
+    const header = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+    expect(header).toEqual(["Channel", "Videos", "In primary metric", "ROC-AUC, B (run 5)", "ROC-AUC, B (run 4)", "ROC-AUC, A (run 5)"]);
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((r) => within(r).getByRole("rowheader").textContent)).toEqual(["Channel 1", "Channel 2", "Channel 3"]);
+    expect(rows[0]).toHaveTextContent("No, too few");
+    expect(within(rows[0]).getAllByText("—")).toHaveLength(3);
+    expect(rows[2]).toHaveTextContent(/^Channel 3\s*12\s*● Yes\s*0\.500\s*0\.000\s*0\.400$/);
+    expect(table).not.toHaveTextContent("Owned Channel");
+    const block = screen.getByRole("region", { name: "Second look with text-style features (run 5, secondary)" });
+    expect(block).toHaveTextContent("Same neighbours as above: each channel was scored by the run 5 model of the same Derana channel as in the original test.");
+    expect(block).toHaveTextContent("Exploratory, not pre-registered: channel 3 (12 videos) went from 0.000 to 0.500, which alone moves the mean by +0.063 of the +0.051 change. The other 7 counted channels average 0.621 with run 5 and 0.635 with run 4.");
+    expect(within(block).queryByText(/Owned Channel/)).not.toBeInTheDocument();
+  });
+
+  it("shows the run 5 block without a small-channel note when there is none", async () => {
+    api({ holdout: { body: { ...holdout, run5: { ...holdoutRun5, small_channel: null } } } });
+    renderAt("/c1/holdout");
+    const block = await screen.findByRole("region", { name: "Second look with text-style features (run 5, secondary)" });
+    expect(block).not.toHaveTextContent("alone moves the mean");
+    expect(block).toHaveTextContent("Same neighbours as above");
+  });
+
+  it("refuses a run 5 block of the wrong shape", async () => {
+    api({ holdout: { body: { ...holdout, run5: { ...holdoutRun5, rules: [{ rule: "text_helps", met: "yes" }] } } } });
+    renderAt("/c1/holdout");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
   it("shows an error without any numbers when the results cannot be read or were not exported", async () => {

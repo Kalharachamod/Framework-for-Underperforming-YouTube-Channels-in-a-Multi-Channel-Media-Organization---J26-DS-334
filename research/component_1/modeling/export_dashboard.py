@@ -19,7 +19,12 @@ models/<channel>.json  the saved similarity_weighted models of those channels
 holdout.json      the holdout test (Refinement 3) for the "Holdout validation" page, if run4_final/holdout/
                   exists: aggregate results and the anonymized channel rows (channel 1..n) of its
                   summary.md, metrics.csv, classification.csv, channels.csv and run.json only. Never its
-                  predictions.csv, which holds video ids and the key to the channel numbers
+                  predictions.csv, which holds video ids and the key to the channel numbers. If
+                  run5_text/holdout/ exists, also "run5": the holdout test repeated with the run 5 models (a
+                  secondary look), from the same five files of that folder only (holdout_run5()): its rules
+                  with their intervals, B's metrics beside run 4, the classes, the channel rows by number
+                  without neighbour names, and an exploratory note on the channel that moves the mean most.
+                  Never that folder's predictions.csv or text_missing.csv. Without it, holdout.json is as before
 run5.json         run 5 (text-style features, an added experiment) for a card beside the run 4 results, if
                   run5_text/ exists next to run4_final: the primary comparison, three strategies beside run 4, the
                   paired intervals, the SHAP share of the text columns and the two warnings, from RUN5_FILES only.
@@ -272,9 +277,17 @@ HOLDOUT_RULES = (  # the success rules of docs/component_1_refinement_plan.md, "
 )
 
 
-def holdout(folder: Path) -> dict[str, Any]:
+def holdout(folder: Path, run5_folder: Path | None = None) -> dict[str, Any]:
     """The holdout test for the dashboard, from the files of HOLDOUT_FILES only: aggregate results and the
-    anonymized channel rows. No channel id, video id or observation is in them."""
+    anonymized channel rows. No channel id, video id or observation is in them. With run5_folder (run5_text/holdout/)
+    also "run5", the secondary look with the run 5 models (holdout_run5()); without it the result is as before."""
+    result = _holdout(folder)
+    if run5_folder is not None:
+        result["run5"] = holdout_run5(run5_folder, result)
+    return result
+
+
+def _holdout(folder: Path) -> dict[str, Any]:
     read = {name: (folder / name).read_text(encoding="utf-8") for name in HOLDOUT_FILES if not name.endswith(".csv")}
     run = json.loads(read["run.json"])
     metrics, classes, channels = (pd.read_csv(folder / f"{name}.csv").set_index(key) for name, key in
@@ -313,6 +326,123 @@ def holdout(folder: Path) -> dict[str, Any]:
                       "roc_auc": number(r["roc_auc_similarity_weighted"]), "roc_auc_traditional_pooled": number(r["roc_auc_traditional_pooled"]),
                       "pr_auc": number(r["pr_auc"]), "neighbour": str(r["neighbour"]), "similarity": number(r["similarity"])}
                      for name, r in channels.iterrows()],
+    }
+
+
+HOLDOUT_RUN5_FILES = HOLDOUT_FILES  # of run5_text/holdout/; never its predictions.csv (the key) or text_missing.csv
+HOLDOUT_RUN5_SECTION = "Holdout run 5 (secondary)"
+HOLDOUT_RUN5_RULES = (  # docs/component_1_run5_plan.md, "Holdout run 5 (secondary)": rule, run.json key, interval
+    ("generalizes_run5", "b_generalizes_run5", "b", 0.5, "B generalizes (run 5)",
+     "The lower end of B's 95% interval is above 0.5"),
+    ("similarity_helps_run5", "similarity_helps_on_holdout_run5", "b_minus_a", 0.0, "Similarity helps on the holdout (run 5)",
+     "The 95% interval of B minus A is entirely above 0"),
+    ("text_helps", "text_helps_on_holdout", "text", 0.0, "Text-style features help on the holdout",
+     "The 95% interval of B (run 5) minus B (run 4), on the same videos, is entirely above 0"),
+)
+SAME = 1e-6  # numbers of the holdout run 5 against the original holdout result, both rounded to 6 decimals here
+
+
+def largest_contribution(rows: pd.DataFrame) -> dict[str, Any] | None:
+    """Exploratory, not pre-registered: the counted channel whose change from run 4 to run 5 moves the mean per-channel
+    ROC-AUC most, its share of the change (its change divided by the number of counted channels), and the mean of the
+    other counted channels with each run. rows: one per counted channel, with channel, videos, run5 and run4."""
+    if rows.empty:
+        return None
+    number = lambda v: None if pd.isna(v) else round(float(v), 6)
+    share = (rows["run5"] - rows["run4"]) / len(rows)
+    top = share.abs().idxmax()
+    others = rows.drop(index=top)
+    return {"channel": int(rows.at[top, "channel"]), "videos": int(rows.at[top, "videos"]),
+            "run5": number(rows.at[top, "run5"]), "run4": number(rows.at[top, "run4"]), "contribution": number(share[top]),
+            "gain": number(share.sum()),
+            "others": {"channels": len(others), "run5": number(others["run5"].mean()), "run4": number(others["run4"].mean())},
+            "pre_registered": False}
+
+
+def holdout_run5(folder: Path, original: Mapping[str, Any]) -> dict[str, Any]:
+    """The holdout test repeated with the run 5 models (secondary; the original result stays primary), from the files
+    of HOLDOUT_RUN5_FILES of run5_text/holdout/ only. original: holdout() of the original test, which it must match: the
+    same freeze and export, run 4 recomputed to the original result, the same channel rows and the same neighbours.
+    Neighbour names are compared, never exported. Stops if the files disagree with each other or with the original."""
+    summary = (folder / "summary.md").read_text(encoding="utf-8")
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    metrics = pd.read_csv(folder / "metrics.csv").set_index(["run", "strategy"])
+    classes = pd.read_csv(folder / "classification.csv").set_index("model")
+    channels = pd.read_csv(folder / "channels.csv")
+    number = lambda v: None if pd.isna(v) else round(float(v), 6)
+    same = lambda a, b: (a is None and b is None) or (a is not None and b is not None and abs(a - b) <= SAME)
+    if (run["training_freeze"], run["holdout_export"]) != (original["training_freeze"], original["export_id"]):
+        raise ValueError("the holdout run 5 was made on another freeze or holdout export")
+    plan, _, section = str(run["pre_registered"]).partition(", ")
+    if f"docs/{plan}" != RUN5_PLAN or section != HOLDOUT_RUN5_SECTION:
+        raise ValueError("the holdout run 5 was not run under its plan section")
+    four, spans = run["run4_recomputed"], run["intervals"]
+    recorded = {"b": original["primary"], "b_minus_a": original["difference"]}
+    if four.get("equals_recorded") is not True or not all(
+            same(number(four["intervals"][part][key]), recorded[part]["estimate" if key in ("estimate", "difference") else key])
+            for part in recorded for key in four["intervals"][part] if key != "channels"):
+        raise ValueError("the run 4 result recomputed by the holdout run 5 is not the original holdout result")
+    met = {r["rule"]: r["met"] for r in original["rules"]}
+    if {rule: four["decisions"].get(key) for rule, key, *_ in HOLDOUT_RULES} != met:
+        raise ValueError("the run 4 result recomputed by the holdout run 5 is not the original holdout result")
+    if int(run["videos"]) != original["videos"]:
+        raise ValueError("the holdout run 5 scored other videos than the original holdout test")
+    counted = channels["counted"].astype(str) == "True"
+    rows = [{"channel": int(re.fullmatch(r"channel (\d+)", str(r["channel"])).group(1)), "videos": int(r["n"]),
+             "counted": bool(c), "roc_auc": number(r["roc_auc_similarity_weighted"]),
+             "roc_auc_run4": number(r["roc_auc_similarity_weighted_run4"]),
+             "roc_auc_traditional_pooled": number(r["roc_auc_traditional_pooled"])}
+            for (_, r), c in zip(channels.iterrows(), counted)]
+    before = original["channels"]
+    if ([(r["channel"], r["videos"], r["counted"]) for r in rows] != [(c["channel"], c["videos"], c["counted"]) for c in before]
+            or list(channels["positives"].astype(int)) != [c["above_baseline"] for c in before]
+            or not all(same(r["roc_auc_run4"], c["roc_auc"]) for r, c in zip(rows, before))
+            or not all(same(number(r), c["roc_auc_traditional_pooled"])
+                       for r, c in zip(channels["roc_auc_traditional_pooled_run4"], before))):
+        raise ValueError("the holdout run 5 channel rows differ from the original holdout test")
+    if list(channels["neighbour"].astype(str)) != [c["neighbour"] for c in before]:
+        raise ValueError("the holdout run 5 neighbours differ from the original holdout test")
+    b5, b4 = metrics.loc[("run 5", STRATEGY)], metrics.loc[("run 4 (recomputed)", STRATEGY)]
+    ours = next(s for s in original["strategies"] if s["strategy"] == STRATEGY)
+    if not (same(number(b5["mean_channel_roc_auc"]), number(spans["b"]["estimate"]))
+            and same(number(b4["mean_channel_roc_auc"]), original["primary"]["estimate"])
+            and same(number(b4["roc_auc"]), ours["roc_auc"])):
+        raise ValueError("metrics.csv of the holdout run 5 does not match its run.json or the original holdout result")
+    rules = []
+    for rule, key, part, bar, label, criterion in HOLDOUT_RUN5_RULES:
+        span = spans[part]
+        estimate = span["estimate"] if part == "b" else span["difference"]
+        met = bool(run["decisions"][key])
+        if met != bool(np.isfinite(span["low"]) and span["low"] > bar):
+            raise ValueError("the holdout run 5 decisions do not follow its rules")
+        stated = re.search(rf"^- {re.escape(label)} \(.*\): \*\*(yes|no)\*\*$", summary, re.MULTILINE)
+        if stated is None or (stated.group(1) == "yes") != met:
+            raise ValueError("summary.md of the holdout run 5 does not have the expected rule lines")
+        rules.append({"rule": rule, "label": label, "criterion": criterion, "met": met, "estimate": number(estimate),
+                      "low": number(span["low"]), "high": number(span["high"])})
+    table = pd.DataFrame({"channel": [r["channel"] for r in rows], "videos": channels["n"].astype(int).to_numpy(),
+                          "run5": channels["roc_auc_similarity_weighted"].astype(float).to_numpy(),
+                          "run4": channels["roc_auc_similarity_weighted_run4"].astype(float).to_numpy()})[counted.to_numpy()]
+    table = table.reset_index(drop=True)  # the counted channels, unrounded
+    if len(table) != int(run["counted_channels"]) or len(table) != original["channels_in_metric"]:
+        raise ValueError("the holdout run 5 counts other channels than the original holdout test")
+    if len(table) and not same(number(table["run5"].mean() - table["run4"].mean()), number(spans["text"]["difference"])):
+        raise ValueError("the run 5 minus run 4 difference of the holdout run 5 does not match its channel rows")
+    ours5 = classes.loc[STRATEGY]
+    if not same(number(ours5["threshold"]), number(run["threshold_run5"])):
+        raise ValueError("classification.csv of the holdout run 5 does not use its run 5 threshold")
+    return {
+        "pre_registered": RUN5_PLAN, "section": HOLDOUT_RUN5_SECTION, "run_git_commit": run["git_commit"],
+        "warnings": {"holdout_seen_before": run["holdout_seen_before"], "upload_day_text": run["assumption"]},
+        "videos": int(run["videos"]), "channels_in_metric": len(table), "resamples": int(run["replicates"]), "seed": int(run["seed"]),
+        "same_neighbours": True,
+        "rules": rules,
+        "overall": {name: {"mean_channel_roc_auc": number(r["mean_channel_roc_auc"]), "roc_auc": number(r["roc_auc"])}
+                    for name, r in (("run5", b5), ("run4", b4))},
+        "classes": {"threshold": number(ours5["threshold"]), "predicted_positive_rate": number(ours5["predicted_positive_rate"]),
+                    "accuracy": number(ours5["accuracy"]), "majority_accuracy": number(classes.loc["majority class", "accuracy"])},
+        "channels": rows,
+        "small_channel": largest_contribution(table),
     }
 
 
@@ -449,7 +579,8 @@ def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) ->
              "plan.json": dump(planned),
              "opportunities.json": dump(opportunities(run_dir, planned, index, found["classification"]["threshold"]))}
     if (run_dir / "holdout").is_dir():
-        files["holdout.json"] = dump(holdout(run_dir / "holdout"))
+        second = run_dir.parent / RUN5_NAME / "holdout"  # the secondary look with the run 5 models, if it was run
+        files["holdout.json"] = dump(holdout(run_dir / "holdout", second if second.is_dir() else None))
     if run5_results is not None:
         files["run5.json"] = dump(run5_results)
     saved = index.set_index("channel_id")["file"]

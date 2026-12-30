@@ -380,6 +380,88 @@ class HoldoutChannel(_Strict):
     similarity: float
 
 
+class HoldoutRun5Rule(HoldoutInterval):
+    """A rule of the holdout run 5, fixed in docs/component_1_run5_plan.md before any run 5 result existed. estimate:
+    B's mean per-channel ROC-AUC, B minus A, or B (run 5) minus B (run 4), with its 95% interval."""
+    rule: Literal["generalizes_run5", "similarity_helps_run5", "text_helps"]
+    label: str
+    criterion: str
+    met: bool
+
+
+class HoldoutRun5Warnings(_Strict):
+    """Both warnings of the holdout run 5, as written in its results; the page shows them in bold."""
+    holdout_seen_before: str
+    upload_day_text: str
+
+
+class HoldoutRun5Metric(_Strict):
+    mean_channel_roc_auc: float
+    roc_auc: float
+
+
+class HoldoutRun5Overall(_Strict):
+    """B (similarity-weighted) on all holdout videos with the run 5 models and with the run 4 models."""
+    run5: HoldoutRun5Metric
+    run4: HoldoutRun5Metric
+
+
+class HoldoutRun5Classes(_Strict):
+    """B's classes at the run 5 threshold (Derana validation week, not re-tuned) and the majority class's accuracy."""
+    threshold: float
+    predicted_positive_rate: float
+    accuracy: float
+    majority_accuracy: float
+
+
+class HoldoutRun5Channel(_Strict):
+    """One unseen channel by number only, scored by the same neighbour as in the original test. No neighbour name."""
+    channel: int
+    videos: int
+    counted: bool
+    roc_auc: float | None
+    roc_auc_run4: float | None
+    roc_auc_traditional_pooled: float | None
+
+
+class HoldoutRun5Others(_Strict):
+    channels: int
+    run5: float | None
+    run4: float | None
+
+
+class HoldoutRun5SmallChannel(_Strict):
+    """Exploratory, not pre-registered: the counted channel whose change moves the mean most, its share of the change,
+    and the mean of the other counted channels with each run."""
+    channel: int
+    videos: int
+    run5: float
+    run4: float
+    contribution: float
+    gain: float
+    others: HoldoutRun5Others
+    pre_registered: Literal[False]
+
+
+class HoldoutRun5(_Strict):
+    """The holdout test repeated with the run 5 models: a secondary look at videos seen before. The original result
+    stays primary."""
+    pre_registered: str
+    section: str
+    run_git_commit: str
+    warnings: HoldoutRun5Warnings
+    videos: int
+    channels_in_metric: int
+    resamples: int
+    seed: int
+    same_neighbours: Literal[True]
+    rules: list[HoldoutRun5Rule]
+    overall: HoldoutRun5Overall
+    classes: HoldoutRun5Classes
+    channels: list[HoldoutRun5Channel]
+    small_channel: HoldoutRun5SmallChannel | None
+
+
 class HoldoutResponse(_Strict):
     export_id: str
     training_freeze: str
@@ -403,6 +485,8 @@ class HoldoutResponse(_Strict):
     classification: list[HoldoutClasses]
     f1_all_positive: float
     channels: list[HoldoutChannel]
+    # Only if the export has the holdout run 5; left out of the answer otherwise (the route excludes unset fields).
+    run5: HoldoutRun5 | None = None
 
 
 class Run5Warnings(_Strict):
