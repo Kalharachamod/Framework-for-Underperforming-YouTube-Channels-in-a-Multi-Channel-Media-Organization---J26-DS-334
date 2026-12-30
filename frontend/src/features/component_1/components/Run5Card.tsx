@@ -110,7 +110,8 @@ function Content({ data }: { data: Run5Response }) {
       <p><Badge tone="neutral">Added experiment, beside the main results, not instead</Badge></p>
       <p>Run 4 with {data.text_features} text-style features added: the form of each video's title, description and tags
         (length, punctuation, scripts, emoji, links, hashtags and the number of tags), never their words or topics.
-        Everything else on this page, the top opportunities and "Plan a video" use run 4.</p>
+        Everything else on this page, the top opportunities and "Plan a video" use run 4 (Plan a video adds a run 5 line
+        when a title, description or number of tags is filled).</p>
       <Warnings data={data} />
       <Primary data={data} />
       <Beside data={data} />

@@ -11,7 +11,7 @@ number only, also without a database.
 |---|---|---|
 | Data Collection | `/c1/collection` | Last nightly run (start, end, status), next run "02:00 Asia/Colombo (planned)", Derana channels and videos tracked, snapshots per collection day |
 | Channel Portfolio | `/c1/portfolio` | Per Derana channel: latest subscribers, total views, video count, views per subscriber, change since the previous snapshot, 60-day trend line |
-| Predictions | `/c1/predictions` | Final test results, test videos with class, confidence, reasons and normalized indicators, SHAP importance, top opportunities, and "Plan a video" (all run 4), and a run 5 card beside them (added experiment, both warnings). Exported files, see below |
+| Predictions | `/c1/predictions` | Final test results, test videos with class, confidence, reasons and normalized indicators, SHAP importance, top opportunities, and "Plan a video" (all run 4), and a run 5 card beside them (added experiment, both warnings). "Plan a video" also takes an optional title, description and number of tags; when one is filled, a run 5 line is added under the run 4 estimate. Exported files, see below |
 | Model & Methodology | `/c1/methodology` | Static description of the method (including the run 5 text-style step, no numbers) and the project timeline, with a link to Predictions, from the run 5 timeline item to Predictions, and from the holdout timeline item to Holdout validation |
 | Holdout validation | `/c1/holdout` | The holdout test on 15 unseen channels: primary metric with its interval next to the Derana test, overall ROC-AUC, similarity-weighted against traditional pooling, the two pre-registered rules, classes against the majority baseline, anonymized per-channel rows and limitations. Exported file, see below |
 
@@ -115,7 +115,8 @@ Run 5 (`docs/component_1_run5_plan.md`; results in `docs/component_1_model_data.
 "Run 5: text-style features") is an added experiment. Its card sits below the run 4
 results and above "How to read this page", and never replaces a run 4 number. The
 summary cards, videos, reasons, track record, top opportunities and "Plan a video" stay
-run 4.
+run 4; the card says that "Plan a video" adds a run 5 line when a title, description or
+number of tags is filled.
 
 ```
 run5_text/{primary_comparison.json, test_metrics.csv, bootstrap_intervals.csv,
@@ -253,6 +254,37 @@ improve this plan", the top opportunities and the confidence levels stay run 4.
   response schema has no field for it, validation errors name the field only, and
   the answer carries `Cache-Control: no-store`. `test_c1_predictions_api.py` checks all
   of this with a marker text, including that no file is opened for writing.
+
+### Plan a video with text (run 5, page)
+
+- **Fields:** Title, Description and Number of tags sit inside the "Plan a video" form,
+  with the other inputs and the same Estimate button, under "Text of the video
+  (optional)". The hint reads "Optional. A blank field uses this channel's typical
+  value." The title takes up to 100 characters, the description up to 5,000, the tags
+  a whole number from 0 to 500 (anything else disables Estimate).
+- **When run 5 is asked:** only when at least one field is filled (a title or
+  description of white space only counts as blank). The run 4 estimate is asked as
+  before, with GET and the same parameters. Run 5 is a POST with a JSON body: the run 4
+  inputs plus `title`, `description` and, only when filled, `tag_count`. The POST helper
+  lives in the C1 `api.ts` only (the shared `apiClient.ts` is GET only and unchanged);
+  it sends `cache: "no-store"`, no credentials and no referrer, and does not dedupe or
+  log.
+- **Where run 5 shows:** inside the same result box, under the run 4 lines and reasons.
+  The heading reads "Run 5 (added experiment, text-style features); confidence checked
+  for run 4 only". Then the run 5 probability, the class at the run 5 threshold, the
+  text reasons (title style, description style, number of tags; a reason that used the
+  channel's typical value carries a "Typical value" badge), the run 5 track record with
+  its reused-test-week note, and one warning in bold: run 5 was tested on a reused test
+  week, and on the holdout the text-style features did not meet their rule. There is no
+  confidence level for run 5.
+- **Run 4 stays as it was:** the run 4 estimate, its confidence, track record, warnings
+  and reasons are unchanged, and "How to improve this plan" stays run 4, under the box.
+- **When run 5 cannot answer:** a 404 (run 5 not exported, or no run 5 model for the
+  channel) shows nothing extra. Any other error shows only inside the run 5 line, with
+  the run 4 estimate and "How to improve this plan" still shown.
+- **The text is never kept:** it lives only in the form's state and the POST body, never
+  in localStorage, sessionStorage or the URL. A change of any field clears the shown
+  estimate, and a change of channel clears the three fields (the form is mounted anew).
 
 ### How to improve this plan
 
@@ -586,6 +618,26 @@ State on 2026-10-21: 000–004 applied in Supabase on 20 Oct 2026, cohort
   reproduce every saved run 5 test score, `plan.json` without run 5 gives the committed
   bytes, every offered channel has all 20 medians (none null), and the run 5 track
   record covers the same 634 test videos as run 4.
+
+## Validation of Plan a video with text, page (2026-12-30)
+
+- `frontend/tests/component1.test.tsx`, with a mocked API and invented text:
+  - the three fields and the hint inside the form, one Estimate button, the limits
+    (100 and 5,000 characters, a whole number of tags from 0 to 500);
+  - no POST when all three are blank or the title is white space only;
+  - the POST: method, path without a query, JSON body with the run 4 inputs, title,
+    description and `tag_count` (left out when blank), an empty title when only the
+    description is filled; no text in any URL; run 4 asked with GET as before;
+  - the run 5 line inside the same result box after the run 4 lines: label,
+    probability, class, run 5 threshold, no confidence, the three reasons with one
+    "Typical value" badge, the run 5 track record and note, the warning in bold;
+    "How to improve this plan" outside the box and still run 4;
+  - a 404 shows nothing extra and no alert; a 503 shows its alert only inside the run 5
+    line, with run 4 and "How to improve this plan" still shown;
+  - a channel change clears the three fields and the run 5 line; no `setItem` call on
+    localStorage or sessionStorage, neither holds the text, and the route stays
+    `/c1/predictions`.
+- `npx tsc -b` passes; the full frontend suite passes.
 
 ## Limits
 

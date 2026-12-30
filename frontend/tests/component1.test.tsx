@@ -1,10 +1,10 @@
 /**
  * Component 1 dashboard pages with a mocked API (synthetic owned channels only; no backend).
  */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { C1Routes } from "../src/features/component_1/C1Routes";
 import { API_BASE_URL } from "../src/services/apiClient";
 import { mockFetch } from "./fixtures";
@@ -107,6 +107,20 @@ const plannedBelow = {
   ] }),
 };
 
+// Run 5 answer for a plan with text: reasons in counts only (the API never repeats the text); one field was blank.
+const plannedRun5 = {
+  channel_id: "UC_synthetic_owned_A", probability: 0.5812, predicted_above: true, threshold: 0.3721740543842315, days_since_previous_upload: 0.25,
+  reasons: [
+    { reason: "title", label: "Title style", push: 0.31, typical: false, text: "Title style (a title of 44 characters) raised the run 5 estimate." },
+    { reason: "description", label: "Description style", push: -0.12, typical: true, text: "Description style (this channel's typical value) lowered the run 5 estimate." },
+    { reason: "tags", label: "Number of tags", push: 0.05, typical: false, text: "Number of tags (4) raised the run 5 estimate." },
+  ],
+  track_record: { low: 0.4, high: 0.6, videos: 120, above_baseline: 50 },
+  track_record_note: "Synthetic note: run 5 test predictions on the reused test week, not a fresh test.",
+};
+const PLAN_TITLE = "Synthetic plan title, invented for the test";
+const PLAN_DESCRIPTION = "Invented first line of a description";
+
 const slot = (hour: number, overrides = {}) => ({
   duration_seconds: 1350, publish_weekday: 0, publish_hour: hour, category_id: "25", category: "News & Politics", probability: 0.768,
   confidence: "High", warnings: [], reasons: [reason("A length of 22 min 30 s raised the estimate.")], ...overrides,
@@ -168,7 +182,7 @@ const run5 = {
     { feature: "title_chars", label: "Title length (characters)", text: true, value: 0.32 }] },
 };
 
-type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/opportunities" | "predictions/plan" | "predictions/run5" | "holdout", { status?: number; body: unknown }>>;
+type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/opportunities" | "predictions/plan" | "predictions/plan/run5" | "predictions/run5" | "holdout", { status?: number; body: unknown }>>;
 
 function api(routes: Routes1) {
   return mockFetch((url) => {
@@ -346,7 +360,8 @@ describe("Component 1 Predictions", () => {
     expect(warnings).toHaveTextContent(run5.warnings.upload_day_text);
     expect(within(warnings).getAllByText(/^Synthetic warning/).every((p) => p.tagName === "STRONG")).toBe(true);
     expect(card).toHaveTextContent("Added experiment, beside the main results, not instead");
-    expect(card).toHaveTextContent(/Everything else on this page, the top opportunities and "Plan a video" use run 4\./);
+    expect(card).toHaveTextContent('Everything else on this page, the top opportunities and "Plan a video" use run 4 '
+      + "(Plan a video adds a run 5 line when a title, description or number of tags is filled).");
     const stats = within(card).getByRole("region", { name: "Run 5 against run 4" });
     expect(within(stats).getByText("Run 5, similarity-weighted").parentElement).toHaveTextContent("0.782");
     expect(within(stats).getByText("Run 4, similarity-weighted (main result)").parentElement).toHaveTextContent("0.702");
@@ -620,6 +635,193 @@ describe("Component 1 Predictions", () => {
     predictionsApi({ predictions: failed("The Component 1 predictions could not be read on this server.") });
     renderAt("/c1/predictions");
     expect(await screen.findByRole("alert")).toHaveTextContent("Component 1 predictions could not be loaded");
+  });
+
+  // Plan a video with text (run 5, an added experiment) -------------------------------------------
+  const posts = (fetchMock: ReturnType<typeof predictionsApi>) => fetchMock.mock.calls
+    .map((c) => ({ url: new URL(String(c[0])), init: (c as unknown[])[1] as RequestInit | undefined }))
+    .filter((c) => c.init?.method === "POST");
+  const RUN5_LABEL = "Run 5 (added experiment, text-style features); confidence checked for run 4 only";
+  const RUN5_WARNING = "Read with care: run 5 was tested on a reused test week, and on the holdout the text-style features did not meet their rule.";
+
+  async function fillText(user: ReturnType<typeof userEvent.setup>, card: { getByLabelText: (text: string) => HTMLElement }, tags = "4") {
+    await user.type(card.getByLabelText("Title"), PLAN_TITLE);
+    await user.type(card.getByLabelText("Description"), PLAN_DESCRIPTION);
+    if (tags !== "") await user.type(card.getByLabelText("Number of tags"), tags);
+  }
+
+  it("puts the optional title, description and number of tags in the form, and asks run 5 only when one is filled", async () => {
+    const user = userEvent.setup();
+    const fetchMock = predictionsApi({ "predictions/plan/run5": { body: plannedRun5 } });
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    const form = within(card.getByRole("form", { name: "Plan a video" }));
+    for (const label of ["Title", "Description", "Number of tags"]) {
+      const field = form.getByLabelText(label) as HTMLInputElement;
+      expect(field.value).toBe("");
+      expect(field).toHaveAccessibleDescription(/Optional\. A blank field uses this channel's typical value\./);
+    }
+    expect(form.getByLabelText("Title")).toHaveAttribute("maxLength", "100");
+    expect(form.getByLabelText("Description").tagName).toBe("TEXTAREA");
+    expect(form.getByLabelText("Description")).toHaveAttribute("maxLength", "5000");
+    expect(form.getByText("Optional. A blank field uses this channel's typical value.")).toBeInTheDocument();
+    expect(form.getAllByRole("button", { name: "Estimate" })).toHaveLength(1);  // the same button for both runs
+    expect(screen.queryByRole("region", { name: "Added experiment: text-style features (run 5)" })).not.toBeInTheDocument();
+
+    await user.click(card.getByRole("button", { name: "Estimate" }));  // all three blank: run 4 only
+    expect(await card.findByText("72%")).toBeInTheDocument();
+    expect(card.getByRole("region", { name: "How to improve this plan" })).toBeInTheDocument();
+    expect(posts(fetchMock)).toHaveLength(0);
+    expect(card.queryByRole("region", { name: "Run 5 estimate" })).not.toBeInTheDocument();
+    expect(card.queryByText(/Run 5/)).not.toBeInTheDocument();
+
+    await user.type(card.getByLabelText("Number of tags"), "2.5");
+    expect(card.getByRole("button", { name: "Estimate" })).toBeDisabled();  // a whole number of tags from 0 to 500
+    await user.clear(card.getByLabelText("Number of tags"));
+    await user.type(card.getByLabelText("Number of tags"), "501");
+    expect(card.getByRole("button", { name: "Estimate" })).toBeDisabled();
+    await user.clear(card.getByLabelText("Number of tags"));
+    await user.type(card.getByLabelText("Title"), "   ");  // white space only counts as blank
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    await card.findByText("72%");
+    expect(posts(fetchMock)).toHaveLength(0);
+  });
+
+  it("sends the text in a POST body and shows run 5 under the run 4 line in the same box", async () => {
+    const user = userEvent.setup();
+    const fetchMock = predictionsApi({ "predictions/plan/run5": { body: plannedRun5 } });
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    await fillText(user, card);
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    const run5 = await card.findByRole("region", { name: "Run 5 estimate" });
+
+    const sent = posts(fetchMock);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url.pathname).toBe("/api/v1/component-1/predictions/plan/run5");
+    expect(sent[0].url.search).toBe("");
+    expect(new Headers(sent[0].init!.headers).get("Content-Type")).toBe("application/json");
+    expect(sent[0].init!.cache).toBe("no-store");
+    expect(JSON.parse(String(sent[0].init!.body))).toEqual({
+      channel_id: "UC_synthetic_owned_A", duration_seconds: 125, category_id: "25", publish_weekday: 0, publish_hour: 18,
+      title: PLAN_TITLE, description: PLAN_DESCRIPTION, tag_count: 4 });
+    const urls = fetchMock.mock.calls.map((c) => decodeURIComponent(String(c[0])));
+    expect(urls.filter((u) => u.includes("Synthetic plan") || u.includes("Invented first") || /[?&](title|description|tag_count)=/.test(u))).toEqual([]);
+    expect(Object.fromEntries(asked(fetchMock, "/plan")[0].searchParams)).toEqual({  // run 4 is asked as before
+      channel_id: "UC_synthetic_owned_A", duration_seconds: "125", category_id: "25", publish_weekday: "0", publish_hour: "18" });
+
+    const box = run5.closest('[role="status"]') as HTMLElement;  // the same result box as run 4
+    expect(box).not.toBeNull();
+    const run4 = within(box).getByText("72%");
+    expect(run4.compareDocumentPosition(run5) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(box).getAllByText("Predicted above")[0].parentElement).toHaveTextContent(/Predicted above Confidence: .*Low/);
+    expect(box).toHaveTextContent(/Track record: of the 66 test videos with an estimate of 60% to 80%, 36 \(55%\) really were above/);
+    expect(within(box).getByRole("heading", { name: "Your choices" })).toBeInTheDocument();
+
+    const line = within(run5);
+    expect(line.getByRole("heading", { name: RUN5_LABEL })).toBeInTheDocument();
+    expect(run5).toHaveTextContent("58% estimated chance by run 5. ● Predicted above (run 5 threshold 37%)");
+    expect(run5).not.toHaveTextContent("Confidence:");
+    const reasons = line.getByRole("list", { name: "Run 5 text reasons" }).querySelectorAll("li");
+    expect(Array.from(reasons, (li) => li.textContent)).toEqual([
+      "▲ Title style (a title of 44 characters) raised the run 5 estimate.",
+      "▼ Description style (this channel's typical value) lowered the run 5 estimate. ○ Typical value",
+      "▲ Number of tags (4) raised the run 5 estimate.",
+    ]);
+    expect(line.getAllByText("Typical value")).toHaveLength(1);
+    expect(run5).toHaveTextContent("Track record (run 5): of the 120 test videos with an estimate of 40% to 60%, 50 (42%) really were above their channel's baseline.");
+    expect(line.getByText(plannedRun5.track_record_note)).toBeInTheDocument();
+    const warning = line.getByText(RUN5_WARNING);
+    expect(warning.tagName).toBe("STRONG");
+    expect(line.getAllByText(/reused test week/)).toHaveLength(2);  // the track record note and the one warning
+    expect(card.getByRole("region", { name: "Run 5 estimate" })).not.toHaveTextContent(PLAN_TITLE);
+
+    const improve = card.getByRole("region", { name: "How to improve this plan" });  // still run 4, outside the box
+    expect(box).not.toContainElement(improve);
+    expect(improve).toHaveTextContent("The best reachable estimate is 40%.");
+    expect(improve).not.toHaveTextContent(/run 5/i);
+
+    await user.clear(card.getByLabelText("Number of tags"));  // a blank number of tags is left out of the body
+    expect(card.queryByRole("region", { name: "Run 5 estimate" })).not.toBeInTheDocument();
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    await card.findByRole("region", { name: "Run 5 estimate" });
+    const body = JSON.parse(String(posts(fetchMock)[1].init!.body));
+    expect(body).not.toHaveProperty("tag_count");
+    expect([body.title, body.description]).toEqual([PLAN_TITLE, PLAN_DESCRIPTION]);
+  });
+
+  it("sends an empty title when only the description is filled", async () => {
+    const user = userEvent.setup();
+    const fetchMock = predictionsApi({ "predictions/plan/run5": { body: plannedRun5 } });
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    await user.type(card.getByLabelText("Description"), PLAN_DESCRIPTION);
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    await card.findByRole("region", { name: "Run 5 estimate" });
+    expect(JSON.parse(String(posts(fetchMock)[0].init!.body))).toMatchObject({ title: "", description: PLAN_DESCRIPTION });
+  });
+
+  it("shows nothing extra when run 5 is not exported", async () => {
+    const user = userEvent.setup();
+    const fetchMock = predictionsApi();  // no run 5 route: 404 not_found
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    await fillText(user, card);
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    expect(await card.findByText("72%")).toBeInTheDocument();
+    await waitFor(() => expect(posts(fetchMock)).toHaveLength(1));
+    await act(async () => { await Promise.all(fetchMock.mock.results.map((r) => r.value)); await new Promise((r) => setTimeout(r, 20)); });
+    expect(card.queryByRole("region", { name: "Run 5 estimate" })).not.toBeInTheDocument();
+    expect(card.queryByText(/Run 5|run 5/)).not.toBeInTheDocument();
+    expect(card.queryByRole("alert")).not.toBeInTheDocument();
+    expect(card.getByRole("region", { name: "How to improve this plan" })).toBeInTheDocument();
+  });
+
+  it("shows a run 5 error only inside the run 5 line", async () => {
+    const user = userEvent.setup();
+    predictionsApi({ "predictions/plan/run5": { status: 503, body: { error: { code: "storage_unavailable", message: "Synthetic: run 5 is temporarily unavailable." } } } });
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    await fillText(user, card);
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    const run5 = await card.findByRole("region", { name: "Run 5 estimate" });
+    expect(await within(run5).findByRole("alert")).toHaveTextContent("Synthetic: run 5 is temporarily unavailable.");
+    expect(card.getAllByRole("alert")).toHaveLength(1);
+    expect(run5).not.toHaveTextContent("58%");
+    expect(within(run5).getByText(RUN5_WARNING)).toBeInTheDocument();
+    expect(card.getByText("72%")).toBeInTheDocument();  // run 4 as before
+    expect(card.getByRole("region", { name: "How to improve this plan" })).toBeInTheDocument();
+  });
+
+  it("clears the text on channel change and never stores it or puts it in the URL", async () => {
+    const user = userEvent.setup();
+    const fetchMock = predictionsApi({ "predictions/plan/run5": { body: plannedRun5 } });
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    try {
+      renderAt("/c1/predictions");
+      const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+      setItem.mockClear();
+      await fillText(user, card);
+      await user.click(card.getByRole("button", { name: "Estimate" }));
+      await card.findByRole("region", { name: "Run 5 estimate" });
+      expect(setItem).not.toHaveBeenCalled();
+      for (const storage of [localStorage, sessionStorage]) {
+        const all = Array.from({ length: storage.length }, (_, i) => `${storage.key(i)}=${storage.getItem(storage.key(i)!)}`).join(" ");
+        expect(all).not.toContain("Synthetic plan");
+        expect(all).not.toContain("Invented first");
+      }
+      expect(screen.getByTestId("where")).toHaveTextContent(/^\/c1\/predictions$/);
+      expect(window.location.href).not.toContain("Synthetic");
+
+      await user.selectOptions(card.getByLabelText("Channel"), "UC_synthetic_owned_C");
+      expect(card.queryByRole("region", { name: "Run 5 estimate" })).not.toBeInTheDocument();
+      expect(["Title", "Description", "Number of tags"].map((l) => (card.getByLabelText(l) as HTMLInputElement).value)).toEqual(["", "", ""]);
+      expect(card.queryByDisplayValue(PLAN_TITLE)).not.toBeInTheDocument();
+      expect(setItem).not.toHaveBeenCalled();
+      expect(posts(fetchMock)).toHaveLength(1);
+    } finally {
+      setItem.mockRestore();
+    }
   });
 });
 

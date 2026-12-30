@@ -56,3 +56,10 @@
 .c1-run5__warnings { margin: 12px 0; }
 .c1-run5__warnings p { margin: 0 0 6px; }
 .c1-run5__warnings p:last-child { margin-bottom: 0; }
+.c1-form__text { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; }
+.c1-form__text legend { padding: 0 4px; font-weight: 600; }
+.c1-form__text .c1-hint { grid-column: 1 / -1; }
+.c1-form textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: inherit; min-width: 0; resize: vertical; }
+.c1-run5-plan { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.c1-run5-plan h3 { margin: 0; font-size: 0.95rem; }
+.c1-run5-plan__warning { color: var(--muted); }
