@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class _Strict(BaseModel):
@@ -472,6 +472,52 @@ class Run5Response(_Strict):
     strategies: list[Run5Strategy]
     comparisons: list[Run5Comparison]
     shap: Run5Shap
+
+
+class Run5PlanRequest(_Strict):
+    """A planned video for the run 5 estimate: the inputs of GET /predictions/plan plus its text. The title and
+    description are only turned into the 20 text-style features: never logged, stored, cached or returned. A field
+    left blank (white space only, or no tag count) takes the channel's typical values, like the gap; at least one
+    must be filled. A tag count of 0 means no tags."""
+    channel_id: str = Field(min_length=1, max_length=64)
+    duration_seconds: int = Field(ge=1, le=43_200)
+    category_id: str = Field(pattern=r"^\d{1,3}$")
+    publish_weekday: int = Field(ge=0, le=6, description="0 = Monday, Asia/Colombo")
+    publish_hour: int = Field(ge=0, le=23, description="Asia/Colombo")
+    days_since_previous_upload: float | None = Field(default=None, ge=0, le=365,
+                                                     description="the channel's typical gap if left out")
+    title: str = Field(default="", max_length=100, description="YouTube allows up to 100 characters")
+    description: str = Field(default="", max_length=5000, description="YouTube allows up to 5,000")
+    tag_count: int | None = Field(default=None, ge=0, le=500, description="the channel's typical count if left out")
+
+    @model_validator(mode="after")
+    def _some_text(self) -> "Run5PlanRequest":
+        if not (self.title.strip() or self.description.strip() or self.tag_count is not None):
+            raise ValueError("fill in a title, a description or a number of tags")  # quotes nothing
+        return self
+
+
+class Run5PlanReason(_Strict):
+    """One text group of the run 5 model (SHAP, log-odds), in counts only: never any part of the text.
+    `typical`: the field was left blank and the channel's typical values were used."""
+    reason: Literal["title", "description", "tags"]
+    label: str
+    push: float
+    typical: bool
+    text: str
+
+
+class Run5PlanResponse(_Strict):
+    """The run 5 estimate of a planned video, classed at the run 5 threshold, with the run 5 track record on the
+    reused test week (`track_record_note` says so). No field for the text."""
+    channel_id: str
+    probability: float
+    predicted_above: bool
+    threshold: float
+    days_since_previous_upload: float
+    reasons: list[Run5PlanReason]
+    track_record: TrackRecord
+    track_record_note: str
 
 
 class ErrorBody(_Strict):

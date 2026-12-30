@@ -5,6 +5,7 @@ No database, no network: psycopg.connect is refused and the service reads only a
 import hashlib
 import importlib.util
 import json
+import os
 import sys
 
 import psycopg
@@ -480,6 +481,215 @@ def test_the_committed_run_5_results_are_served():
     assert "UC" not in res.text and "holdout" not in res.text.lower()
 
 
+RUN5_PLAN_API = API + "/plan/run5"
+RUN5_COLUMNS = [*COLUMNS, *page.text_style.FEATURE_COLUMNS]
+TYPICAL = {name: float(i % 7) for i, name in enumerate(page.text_style.FEATURE_COLUMNS)} | {
+    "title_chars": 45.0, "title_words": 7.0, "title_sinhala_share": 0.8, "title_tamil_share": None, "tag_count": 9.0,
+    "text_missing": 0.0}
+RUN5_TRACK = [{"low": i / 5, "high": (i + 1) / 5, "videos": 20 * (i + 1), "above_baseline": 3 * i} for i in range(5)]
+RUN5_PLAN = {"columns": RUN5_COLUMNS, "threshold": 0.37, "models": {c: f"run5_models/{c}.json" for c in (A, D)},
+             "typical": {A: TYPICAL, D: TYPICAL}, "track_record": RUN5_TRACK,
+             "track_record_note": "Test videos of the reused test week (made up)."}
+SENTINEL = "zqx-invented-sentinel-title"  # must never leave the request
+SINHALA_SENTINEL = "\u0dc3\u0dd2\u0d82\u0dc4\u0dbd zqx-sentinel-description"
+BODY = {**QUERY, "title": SENTINEL, "description": SINHALA_SENTINEL + "\n00:00 Start\nhttps://example.org/a", "tag_count": 4}
+
+
+def tiny_run5_model(path):
+    """Run 4 inputs plus the 20 text columns; longer videos and longer titles do better."""
+    import numpy as np
+    import xgboost
+    rng = np.random.default_rng(5)
+    X = rng.uniform(0, 1, (600, len(RUN5_COLUMNS)))
+    X[:, 0] *= 1200
+    at = RUN5_COLUMNS.index("title_chars")
+    X[:, at] = rng.integers(0, 100, 600)
+    y = (X[:, 0] / 1200 + X[:, at] / 100 + rng.normal(0, 0.2, 600) > 1.0).astype(int)
+    model = xgboost.train({"objective": "binary:logistic", "max_depth": 2, "nthread": 1, "seed": 0},
+                          xgboost.DMatrix(X, y, feature_names=RUN5_COLUMNS), 30)
+    model.save_model(path)
+
+
+@pytest.fixture
+def run5_plan_folder(folder):
+    """The same files with the run 5 part of plan.json and run 5 models for channels A and D (not C)."""
+    plan = {**PLAN, "run5": RUN5_PLAN}
+    (folder / "run5_models").mkdir()
+    for name in RUN5_PLAN["models"].values():
+        tiny_run5_model(folder / name)
+    add_file(folder, "plan.json", plan)
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    manifest["files"] |= {n: hashlib.sha256((folder / n).read_bytes()).hexdigest() for n in RUN5_PLAN["models"].values()}
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return folder
+
+
+def run5_expected(folder, body):
+    import numpy as np
+    import xgboost
+    row = page.plan_row(RUN5_COLUMNS, CHANNEL, body["duration_seconds"], body["category_id"], body["publish_weekday"],
+                        body["publish_hour"], body.get("days_since_previous_upload", CHANNEL["typical_gap_days"]))
+    filled = lambda text: None if not text.strip() else text  # blank: the channel's typical values
+    row |= page.text_style.features(filled(body.get("title", "")), filled(body.get("description", "")),
+                                    body.get("tag_count"), TYPICAL)
+    model = xgboost.Booster()
+    model.load_model(folder / RUN5_PLAN["models"][A])
+    return float(model.predict(xgboost.DMatrix(np.array([[row[c] for c in RUN5_COLUMNS]]), feature_names=RUN5_COLUMNS))[0])
+
+
+@needs_xgboost
+def test_the_run_5_estimate_is_the_run_5_model_on_the_plan_and_its_text(run5_plan_folder):
+    client = client_for(page.PredictionStore(run5_plan_folder))
+    res = client.post(RUN5_PLAN_API, json=BODY)
+    assert res.status_code == 200, res.text
+    assert res.headers["cache-control"] == "no-store"
+    body = res.json()
+    assert set(body) == {"channel_id", "probability", "predicted_above", "threshold", "days_since_previous_upload", "reasons",
+                         "track_record", "track_record_note"}
+    expected = run5_expected(run5_plan_folder, BODY)
+    assert body["probability"] == pytest.approx(expected, abs=1e-4)
+    assert (body["threshold"], body["predicted_above"]) == (0.37, expected >= 0.37)
+    assert body["days_since_previous_upload"] == 0.25  # the channel's typical gap
+    assert body["reasons"] and {r["reason"] for r in body["reasons"]} <= {"title", "description", "tags"}
+    assert all(r["text"].endswith(".") and "run 5 estimate" in r["text"] and not r["typical"] for r in body["reasons"])
+    sizes = [abs(r["push"]) for r in body["reasons"]]
+    assert sizes == sorted(sizes, reverse=True)
+    assert body["track_record"] in RUN5_TRACK and body["track_record"]["low"] <= body["probability"] < body["track_record"]["high"]
+    assert body["track_record_note"] == RUN5_PLAN["track_record_note"]
+    ask = lambda **changes: client.post(RUN5_PLAN_API, json={**BODY, **changes}).json()["probability"]
+    assert ask(title="x" * 90) > ask(title="x")  # the text changes the estimate
+    assert client.get(f"{API}/plan", params=QUERY).json()["predicted_above"] is not None  # run 4 still answers
+
+
+@needs_xgboost
+def test_a_blank_field_uses_the_channel_typical_values_and_says_so(run5_plan_folder):
+    client = client_for(page.PredictionStore(run5_plan_folder))
+    cases = [{"title": "", "description": "  \n", "tag_count": 2}, {"title": SENTINEL}, {"description": SINHALA_SENTINEL},
+             {"title": " ", "tag_count": 0}, {"title": SENTINEL, "tag_count": None}]
+    for case in cases:
+        body = {**QUERY, **case}
+        res = client.post(RUN5_PLAN_API, json=body)
+        assert res.status_code == 200, res.text
+        got = res.json()
+        assert got["probability"] == pytest.approx(run5_expected(run5_plan_folder, body), abs=1e-4)
+        blank = {"title": not body.get("title", "").strip(), "description": not body.get("description", "").strip(),
+                 "tags": body.get("tag_count") is None}
+        for reason in got["reasons"]:
+            assert reason["typical"] is blank[reason["reason"]]
+            assert ("typical" in reason["text"]) is blank[reason["reason"]]
+    typical_only = client.post(RUN5_PLAN_API, json={**QUERY, "tag_count": 3}).json()["probability"]
+    zero = client.post(RUN5_PLAN_API, json={**QUERY, "title": "", "description": "", "tag_count": 0}).json()["probability"]
+    assert typical_only == pytest.approx(run5_expected(run5_plan_folder, {**QUERY, "tag_count": 3}), abs=1e-4)
+    assert zero == pytest.approx(run5_expected(run5_plan_folder, {**QUERY, "tag_count": 0}), abs=1e-4)  # 0 tags is filled
+
+
+@needs_xgboost
+def test_without_run_5_models_the_run_5_estimate_is_a_404_and_run_4_still_works(client):
+    res = client.post(RUN5_PLAN_API, json=BODY)
+    assert res.status_code == 404 and res.json()["error"]["code"] == "not_found"
+    assert res.headers["cache-control"] == "no-store"
+    assert client.get(f"{API}/plan", params=QUERY).status_code == 200
+
+
+@needs_xgboost
+def test_a_channel_without_a_run_5_model_or_an_unused_category(run5_plan_folder):
+    client = client_for(page.PredictionStore(run5_plan_folder))
+    for channel in (C, "UCnobody"):  # C is offered for run 4 but has no run 5 model
+        res = client.post(RUN5_PLAN_API, json={**BODY, "channel_id": channel})
+        assert res.status_code == 404 and res.json()["error"]["code"] == "not_found"
+    res = client.post(RUN5_PLAN_API, json={**BODY, "category_id": "24"})
+    assert res.status_code == 422 and res.json()["error"]["message"] == "this channel has not used this category in the training data"
+
+
+INVALID = {  # body -> the location the answer must name
+    "title too long": ({**BODY, "title": SENTINEL * 4}, "body.title"),
+    "description too long": ({**BODY, "description": SINHALA_SENTINEL * 200}, "body.description"),
+    "title not text": ({**BODY, "title": 5}, "body.title"),
+    "negative tags": ({**BODY, "tag_count": -1}, "body.tag_count"),
+    "too many tags": ({**BODY, "tag_count": 501}, "body.tag_count"),
+    "tags as words": ({**BODY, "tag_count": SENTINEL}, "body.tag_count"),
+    "the tags themselves": ({**BODY, "tags": [SENTINEL]}, "body.tags"),
+    "nothing filled": ({**BODY, "title": "  ", "description": "\n", "tag_count": None}, "body"),
+    "no channel": ({k: v for k, v in BODY.items() if k != "channel_id"}, "body.channel_id"),
+    "hour": ({**BODY, "publish_hour": 24}, "body.publish_hour"),
+}
+
+
+@pytest.mark.parametrize("case", INVALID)
+def test_validation_errors_name_the_field_only(client, case):
+    body, location = INVALID[case]
+    res = client.post(RUN5_PLAN_API, json=body)
+    assert res.status_code == 422 and res.json()["error"]["code"] == "invalid_parameter"
+    assert location in [d["location"] for d in res.json()["error"]["details"]]
+    assert "zqx" not in res.text and "\u0dc3\u0dd2" not in res.text
+
+
+def test_a_body_that_is_not_json_is_refused_without_quoting_it(client):
+    res = client.post(RUN5_PLAN_API, content=b'{"title": "' + SENTINEL.encode() + b'", broken',
+                      headers={"Content-Type": "application/json"})
+    assert res.status_code == 422 and "zqx" not in res.text
+    assert client.get(RUN5_PLAN_API).status_code == 405  # never in a URL
+
+
+@needs_xgboost
+def test_a_run_5_answer_with_the_text_is_refused(run5_plan_folder, monkeypatch):
+    """The response schema has no field for the text, so a change in the store cannot return it."""
+    store = page.PredictionStore(run5_plan_folder)
+    real = store.plan_run5
+    for extra in ({"title": SENTINEL}, {"description": SENTINEL}, {"tags": [SENTINEL]}):
+        monkeypatch.setattr(store, "plan_run5", lambda *a, extra=extra, **k: {**real(*a, **k), **extra})
+        with pytest.raises(ResponseValidationError):
+            client_for(store).post(RUN5_PLAN_API, json=BODY)
+
+
+_writes: list[str] | None = None
+
+
+def _record_writes(event, args):
+    """An audit hook: every file opened for writing while _writes is a list."""
+    if _writes is None or event != "open":
+        return
+    path, mode, flags = (list(args) + [None, None])[:3]
+    writing = any(m in mode for m in "wax+") if isinstance(mode, str) else \
+        bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND))
+    if writing and not str(path).endswith(".pyc"):
+        _writes.append(str(path))
+
+
+sys.addaudithook(_record_writes)
+
+
+@needs_xgboost
+def test_the_text_is_never_logged_printed_written_kept_or_returned(run5_plan_folder, caplog, capfd, monkeypatch):
+    global _writes
+    import logging
+    store = page.PredictionStore(run5_plan_folder)
+    client = client_for(store)
+    assert client.post(RUN5_PLAN_API, json=BODY).status_code == 200  # loads the model before anything is recorded
+    caplog.set_level(logging.DEBUG)
+    answers, _writes = [], []
+    try:
+        answers.append(client.post(RUN5_PLAN_API, json=BODY))
+        answers.append(client.post(RUN5_PLAN_API, json={**BODY, "channel_id": C}))  # 404
+        answers.append(client.post(RUN5_PLAN_API, json={**BODY, "category_id": "24"}))  # 422 from the store
+        answers += [client.post(RUN5_PLAN_API, json=body) for body, _ in INVALID.values()]  # 422 from the schema
+        monkeypatch.setitem(sys.modules, "xgboost", None)
+        answers.append(client_for(page.PredictionStore(run5_plan_folder)).post(RUN5_PLAN_API, json=BODY))  # 503, logs a warning
+        monkeypatch.undo()
+        written, _writes = _writes, None
+    finally:
+        _writes = None
+    assert [a.status_code for a in answers[:3]] == [200, 404, 422] and answers[-1].status_code == 503
+    assert written == []  # no file opened for writing
+    out, err = capfd.readouterr()
+    logged = " ".join(f"{r.getMessage()} {r.args}" for r in caplog.records)
+    assert any(r.levelno >= logging.WARNING for r in caplog.records)  # the 503 was logged, by type only
+    for text in (" ".join(a.text + str(dict(a.headers)) for a in answers), logged, out, err, repr(vars(store))):
+        assert "zqx" not in text and "\u0dc3\u0dd2\u0d82" not in text
+    for path in run5_plan_folder.rglob("*"):  # nor in any exported file
+        assert not path.is_file() or b"zqx" not in path.read_bytes()
+
+
 def test_the_committed_files_are_served():
     client = TestClient(create_app())
     body = client.get(API).json()
@@ -518,3 +728,21 @@ def test_every_offered_channel_gives_an_estimate_for_its_typical_video():
             "category_id": c["categories"][0]["category_id"], "publish_hour": c["typical_hour"]})
         assert res.status_code == 200, res.text
         assert 0 < res.json()["probability"] < 1 and res.json()["warnings"] == []
+
+
+@needs_xgboost
+def test_every_offered_channel_gives_a_run_5_estimate_with_invented_text():
+    """Once the run 5 models are exported: the saved run 5 models, classed at 0.372174."""
+    if "run5" not in json.loads((page.ARTIFACTS / "plan.json").read_bytes()):
+        pytest.skip("the run 5 models are not exported yet")
+    client = TestClient(create_app())
+    for c in client.get(API).json()["plan"]["channels"]:
+        plan = {"channel_id": c["channel_id"], "duration_seconds": c["typical_length"], "publish_weekday": 0,
+                "category_id": c["categories"][0]["category_id"], "publish_hour": c["typical_hour"]}
+        res = client.post(RUN5_PLAN_API, json={**plan, "title": "Invented title | 2026", "description": "", "tag_count": 3})
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert 0 < body["probability"] < 1 and round(body["threshold"], 6) == 0.372174
+        assert body["predicted_above"] is (body["probability"] >= body["threshold"])
+        assert "Invented" not in res.text
+        assert client.get(f"{API}/plan", params=plan).status_code == 200  # run 4 beside it

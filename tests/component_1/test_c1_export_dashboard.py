@@ -168,6 +168,48 @@ def write_run5(folder, run4_dir, gain=0.03):
     (folder / "models/secret.json").write_text(json.dumps({"title": RUN5_SECRET}), encoding="utf-8")
 
 
+RUN5_THRESHOLD = 0.37
+
+
+def write_run5_models(folder, run4_dir):
+    """Tiny run 5 similarity_weighted models, one per run 4 model channel, on the run 4 inputs plus 20 made-up
+    text-style columns, the inputs they score, their test scores and the classification file, as run5_text.py
+    writes them. Replaces the planted test_predictions.csv of write_run5()."""
+    import xgboost
+    rng = np.random.default_rng(5)
+    text = list(export.TEXT_LABELS)
+
+    def with_text(inputs):
+        added = pd.DataFrame(rng.integers(0, 40, (len(inputs), len(text))).astype("float64"), index=inputs.index, columns=text)
+        added["title_sinhala_share"] = np.where(rng.random(len(inputs)) < 0.1, np.nan, rng.random(len(inputs)))
+        added["text_missing"] = (rng.random(len(inputs)) < 0.05).astype("float64")  # as in the data: all NaN, missing 1
+        added.loc[added["text_missing"] == 1, text[:-1]] = np.nan
+        return pd.concat([inputs, added], axis=1)
+
+    train, test = (with_text(pd.read_parquet(run4_dir / f"models/inputs_base_{p}.parquet")) for p in ("train", "test"))
+    train.to_parquet(folder / "models/inputs_base_train.parquet")
+    test.to_parquet(folder / "models/inputs_base_test.parquet")
+    columns = list(train.columns)
+    rows = pd.read_csv(run4_dir / "test_predictions.csv", dtype={"video_id": str, "channel_id": str}).query(
+        "algorithm == 'xgboost' and strategy == 'similarity_weighted'")
+    index, scores = [], []
+    for c in sorted(pd.read_csv(run4_dir / "models/index.csv").query("strategy == 'similarity_weighted'")["channel_id"]):
+        y = (train["title_chars"] + rng.normal(0, 5, len(train)) > 20).astype(int)
+        model = xgboost.train({"objective": "binary:logistic", "max_depth": 2, "nthread": 1, "seed": 0},
+                              xgboost.DMatrix(train.to_numpy(), y, feature_names=columns), 5)
+        model.save_model(folder / f"models/similarity_weighted__{c}.json")
+        index.append({"strategy": "similarity_weighted", "channel_id": c, "file": f"similarity_weighted__{c}.json",
+                      "train_rows": len(train), "inputs": "base", "settings": "{}"})
+        own = rows[rows["channel_id"] == c]
+        scores.append(own.assign(score=model.predict(xgboost.DMatrix(test.loc[own["video_id"]].to_numpy(), feature_names=columns))))
+    index.append({**index[0], "strategy": "channel_only", "file": "not_exported.json"})
+    pd.DataFrame(index).to_csv(folder / "models/index.csv", index=False)
+    scored = pd.concat(scores)
+    pd.concat([scored, scored.assign(algorithm="lightgbm", score=0.5)]).to_csv(folder / "test_predictions.csv", index=False)
+    pd.DataFrame({"strategy": ["channel_only", "similarity_weighted", "majority_class"], "threshold": [0.2, RUN5_THRESHOLD, np.nan],
+                  "accuracy": 0.5}).to_csv(folder / "classification_metrics.csv", index=False)
+
+
 class Run5ExportTests(unittest.TestCase):
     """run5.json from the five run 5 result files only."""
     def setUp(self):
@@ -326,7 +368,9 @@ class ExportTests(unittest.TestCase):
                      ).to_csv(cls.run_dir / "confidence_validation.csv", index=False)
         cls.names = {c: f"Channel {c}" for c in sorted(cls.obs["channel_id"].unique())} | {"UCnone": "Channel without videos"}
         write_holdout(cls.run_dir / "holdout")
-        write_run5(cls.run_dir.parent / "run5_text", cls.run_dir)
+        cls.run5_dir = cls.run_dir.parent / "run5_text"
+        write_run5(cls.run5_dir, cls.run_dir)
+        write_run5_models(cls.run5_dir, cls.run_dir)
         cls.files = export.build(cls.run_dir, cls.obs, runs.CUTOFF, cls.names)
         cls.results, cls.plan, cls.best = (json.loads(cls.files[f"{n}.json"]) for n in ("predictions", "plan", "opportunities"))
         cls.rows = pd.read_csv(cls.run_dir / "test_predictions.csv").query(
@@ -487,13 +531,125 @@ class ExportTests(unittest.TestCase):
                 (alone / path.relative_to(self.run_dir)).write_bytes(path.read_bytes())
         files = export.build(alone, self.obs, runs.CUTOFF, self.names)
         self.assertNotIn("run5.json", files)
-        self.assertEqual({n: b for n, b in files.items() if n != "manifest.json"},
-                         {n: b for n, b in self.files.items() if n not in ("manifest.json", "run5.json")})
+        self.assertFalse([n for n in files if n.startswith("run5_models/")])
+        run5_only = lambda n: n in ("manifest.json", "run5.json", "plan.json") or n.startswith("run5_models/")
+        self.assertEqual({n: b for n, b in files.items() if not run5_only(n)},
+                         {n: b for n, b in self.files.items() if not run5_only(n)})  # byte for byte
+        without = {k: v for k, v in self.plan.items() if k != "run5"}
+        self.assertEqual(files["plan.json"], json.dumps(without, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode())
+        self.assertEqual(list(json.loads(files["manifest.json"])["files"]),
+                         [n for n in json.loads(self.files["manifest.json"])["files"] if not run5_only(n) or n == "plan.json"])
         out = Path(self.folder.name) / "alone/artifacts"
-        export.write(files, out)
+        export.write(self.files, out)
+        export.write(files, out)  # an export without run 5 removes the run 5 models
+        self.assertFalse((out / "run5_models").exists())
+        self.assertEqual({p.relative_to(out).as_posix() for p in out.rglob("*.json")}, set(files) | {"run5.json"})
+        (out / "run5.json").unlink()
         self.assertEqual(page.PredictionStore(out).holdout()["channels_in_export"], 3)  # the rest still reads
         with self.assertRaises(page.NotExported):
             page.PredictionStore(out).run5()
+
+    def test_the_run_5_plan_part_and_models(self):
+        part, saved = self.plan["run5"], pd.read_csv(self.run5_dir / "models/index.csv").query("strategy == 'similarity_weighted'")
+        self.assertEqual(set(part), {"columns", "threshold", "models", "typical", "track_record", "track_record_note"})
+        self.assertEqual(part["columns"], [*self.plan["columns"], *export.TEXT_LABELS])  # the saved order
+        self.assertEqual(part["threshold"], RUN5_THRESHOLD)
+        offered = [c["channel_id"] for c in self.plan["channels"]]
+        self.assertEqual(part["models"], {c: f"run5_models/{c}.json" for c in offered})
+        self.assertEqual({n for n in self.files if n.startswith("run5_models/")}, set(part["models"].values()))
+        files = saved.set_index("channel_id")["file"]
+        for c in offered:
+            self.assertEqual(self.files[part["models"][c]], (self.run5_dir / "models" / files[c]).read_bytes())
+        self.assertNotEqual(self.files[part["models"][offered[0]]], self.files[f"models/{offered[0]}.json"])
+        self.assertTrue(all(set(c) == PLAN_FIELDS for c in self.plan["channels"]))  # no run 5 field per channel
+
+    def test_the_typical_text_features_are_the_channel_medians_of_its_run_5_training_rows_with_text(self):
+        typical, train = self.plan["run5"]["typical"], pd.read_parquet(self.run5_dir / "models/inputs_base_train.parquet")
+        owner = runs.FinalRunTests.table.set_index("video_id").loc[train.index, "channel_id"].to_numpy()
+        self.assertEqual(list(typical), [c["channel_id"] for c in self.plan["channels"]])
+        for c, medians in typical.items():
+            self.assertEqual(list(medians), list(export.TEXT_LABELS))
+            own = train[(owner == c) & (train["text_missing"] == 0)]
+            for name, value in medians.items():
+                self.assertAlmostEqual(value, own[name].median(), places=6)
+            self.assertEqual(medians["text_missing"], 0)
+        self.assertGreater((train["text_missing"] == 1).sum(), 0)  # rows without text exist and are left out
+        json.dumps(typical, allow_nan=False)  # numbers only
+
+    def test_the_run_5_track_record_is_from_the_run_5_test_scores_on_the_reused_test_week(self):
+        part = self.plan["run5"]
+        rows = pd.read_csv(self.run5_dir / "test_predictions.csv").query("algorithm == 'xgboost' and strategy == 'similarity_weighted'")
+        self.assertEqual([(b["low"], b["high"]) for b in part["track_record"]],
+                         [(b["low"], b["high"]) for b in self.results["track_record"]])  # the run 4 bands
+        for band in part["track_record"]:
+            own = rows[(rows["score"] >= band["low"]) & (rows["score"] < band["high"])]
+            self.assertEqual((band["videos"], band["above_baseline"]), (len(own), int(own[runs.LABEL].sum())))
+        self.assertEqual(sum(b["videos"] for b in part["track_record"]), len(rows))
+        self.assertNotEqual(part["track_record"], self.results["track_record"])  # run 5 scores, not run 4
+        self.assertIn("reused test week", part["track_record_note"])
+        self.assertIn("not a fresh test", part["track_record_note"])
+
+    def test_the_run_5_estimate_is_the_saved_run_5_model_on_the_plan_and_its_text(self):
+        import xgboost
+        out = Path(self.folder.name) / "run5_store"
+        export.write(self.files, out)
+        store = page.PredictionStore(out)
+        c = self.plan["channels"][0]
+        plan = dict(channel_id=c["channel_id"], duration_seconds=c["typical_length"], category_id=c["categories"][0]["category_id"],
+                    publish_weekday=2, publish_hour=c["typical_hour"], days_since_previous_upload=None)
+        columns, typical = self.plan["run5"]["columns"], self.plan["run5"]["typical"][c["channel_id"]]
+        model = xgboost.Booster()
+        model.load_model(self.run5_dir / "models" / f"similarity_weighted__{c['channel_id']}.json")
+        for text, used in ((("Invented title", "Invented\nlines", 3), ("Invented title", "Invented\nlines", 3)),
+                           (("", " \n", None), (None, None, None)), (("Invented title", "", 0), ("Invented title", None, 0))):
+            got = store.plan_run5(**plan, title=text[0], description=text[1], tag_count=text[2])
+            row = page.plan_row(columns, c, c["typical_length"], plan["category_id"], 2, c["typical_hour"], c["typical_gap_days"])
+            row |= page.text_style.features(*used, typical)  # a blank field takes the channel's medians
+            expected = float(model.predict(xgboost.DMatrix(np.array([[row[n] for n in columns]]), feature_names=columns))[0])
+            self.assertAlmostEqual(got["probability"], expected, places=4)
+            self.assertEqual((got["threshold"], got["predicted_above"]), (RUN5_THRESHOLD, expected >= RUN5_THRESHOLD))
+            self.assertTrue({r["reason"] for r in got["reasons"]} <= {"title", "description", "tags"})
+            self.assertEqual({r["reason"] for r in got["reasons"] if r["typical"]},
+                             {g for g, u in zip(("title", "description", "tags"), used) if u is None} & {r["reason"] for r in got["reasons"]})
+            self.assertTrue(got["track_record"]["low"] <= got["probability"] < got["track_record"]["high"])
+            self.assertIn(got["track_record"], self.plan["run5"]["track_record"])
+            self.assertNotIn("Invented", json.dumps(got))
+
+    def test_run_5_models_that_do_not_fit_stop_the_export(self):
+        without = {k: v for k, v in self.plan.items() if k != "run5"}
+
+        def broken(change):
+            folder = Path(tempfile.mkdtemp(dir=self.folder.name)) / "run5_text"
+            for path in self.run5_dir.rglob("*"):
+                if path.is_file():
+                    (folder / path.relative_to(self.run5_dir)).parent.mkdir(parents=True, exist_ok=True)
+                    (folder / path.relative_to(self.run5_dir)).write_bytes(path.read_bytes())
+            change(folder)
+            return folder
+
+        def scores(folder):
+            path = folder / "test_predictions.csv"
+            rows = pd.read_csv(path)
+            rows.loc[rows["algorithm"] == "xgboost", "score"] = 1 - rows["score"]
+            rows.to_csv(path, index=False)
+
+        def no_model(folder):  # an offered channel without its run 5 model
+            path = folder / "models/index.csv"
+            index = pd.read_csv(path)
+            index[index["channel_id"] != without["channels"][0]["channel_id"]].to_csv(path, index=False)
+
+        def columns(folder):
+            path = folder / "models/inputs_base_train.parquet"
+            pd.read_parquet(path).drop(columns="tag_count").to_parquet(path)
+
+        for change, message in ((scores, "do not reproduce the saved run 5 test scores"), (no_model, "has no run 5 model"),
+                                (columns, "not the run 4 columns plus the 20 text columns")):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                export.run5_plan(broken(change), without, runs.FinalRunTests.table.set_index("video_id")["channel_id"])
+        owners = runs.FinalRunTests.table.set_index("video_id")["channel_id"]
+        first = pd.read_parquet(self.run5_dir / "models/inputs_base_train.parquet").index[0]
+        with self.assertRaisesRegex(ValueError, "training row has no channel"):
+            export.run5_plan(self.run5_dir, without, owners.drop(first))
 
     def test_without_a_holdout_folder_there_is_no_holdout_file(self):
         folder = Path(self.folder.name) / "without_holdout"
@@ -574,6 +730,31 @@ class CommittedFilesTests(unittest.TestCase):
         self.assertEqual(got["derana_test"], {"estimate": 0.702, "channels": 6})
         self.assertEqual([r["met"] for r in got["rules"]], [False, False])
         self.assertEqual(got["threshold"], round(self.results["classification"]["threshold"], 6))  # the same, not re-tuned
+
+    def test_the_run_5_plan_part_has_its_columns_threshold_and_a_model_per_offered_channel(self):
+        if "run5" not in self.plan:
+            self.skipTest("the run 5 models are not exported yet")
+        part = self.plan["run5"]
+        run4 = self.plan["columns"]
+        self.assertEqual([c for c in part["columns"] if c in run4], run4)  # the run 4 columns, same relative order
+        self.assertEqual(sorted(c for c in part["columns"] if c not in run4), sorted(export.TEXT_LABELS))  # plus the 20
+        self.assertEqual(len(part["columns"]), len(run4) + len(export.TEXT_LABELS))
+        saved = ROOT / "research/component_1/results/modeling" / json.loads(self.files["manifest.json"])["freeze_id"] \
+            / "run5_text/models/inputs_base_train.parquet"
+        if saved.is_file():  # column names only; the order the run 5 models were trained on
+            self.assertEqual(part["columns"], list(pd.read_parquet(saved).columns))
+        self.assertEqual(round(part["threshold"], 6), 0.372174)
+        self.assertEqual(part["models"], {c["channel_id"]: f"run5_models/{c['channel_id']}.json" for c in self.plan["channels"]})
+        self.assertEqual({n for n in self.files if n.startswith("run5_models/")}, set(part["models"].values()))
+        self.assertEqual(list(part["typical"]), [c["channel_id"] for c in self.plan["channels"]])
+        for medians in part["typical"].values():
+            self.assertEqual(list(medians), list(export.TEXT_LABELS))
+            self.assertTrue(all(v is None or isinstance(v, (int, float)) for v in medians.values()))  # numbers only
+            self.assertEqual(medians["text_missing"], 0)
+        bands = part["track_record"]
+        self.assertEqual([(b["low"], b["high"]) for b in bands], [(b["low"], b["high"]) for b in self.results["track_record"]])
+        self.assertEqual(sum(b["videos"] for b in bands), sum(b["videos"] for b in self.results["track_record"]))  # 634
+        self.assertIn("reused test week", part["track_record_note"])
 
     def test_the_run_5_file_gives_the_documented_results_beside_run_4(self):
         """The run 5 results of 29 Dec 2026 (docs/component_1_model_data.md), on the reused test week."""

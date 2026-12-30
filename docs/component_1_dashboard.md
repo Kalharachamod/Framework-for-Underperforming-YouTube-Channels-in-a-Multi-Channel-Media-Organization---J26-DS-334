@@ -40,6 +40,7 @@ backend/services/component_1/artifacts/ (committed) ── PredictionStore ─�
 | `models/<channel_id>.json` | the 8 saved `similarity_weighted` XGBoost models |
 | `holdout.json` | the holdout test for the Holdout validation page (see below); written only if `run4_final/holdout/` exists |
 | `run5.json` | run 5 (text-style features) for the card beside the run 4 results (see "Run 5 card"); written only if `run5_text/run.json` exists next to `run4_final/` |
+| `run5_models/<channel_id>.json` | with run 5: the 8 saved run 5 `similarity_weighted` XGBoost models of the offered channels, for the run 5 estimate of "Plan a video" (see "Plan a video with text"); `plan.json` then also holds `run5` (the 42 run 5 columns in their saved order, the run 5 threshold, each channel's model path, each channel's median text features for a blank field, and the run 5 track record on the reused test week) |
 | `manifest.json` | freeze id, run and SHA-256 checksums; the backend refuses files that do not match |
 
 The export writes a fixed list of fields: no secrets, no organization, only owned
@@ -213,6 +214,46 @@ video with the channel's saved model. Nothing is stored.
 - The estimate describes patterns in past videos. It does not show that changing the
   hour or the length would cause more views.
 
+### Plan a video with text (run 5, backend)
+
+An optional second estimate from the run 5 models (amendment of 30 Dec 2026 in
+`docs/component_1_run5_plan.md`). The run 4 estimate above stays the default; "How to
+improve this plan", the top opportunities and the confidence levels stay run 4.
+
+- **Inputs:** the plan above plus a title (up to 100 characters), a description (up to
+  5,000) and a number of tags (0 to 500), in the body of
+  `POST /api/v1/component-1/predictions/plan/run5`. At least one must be filled. A field
+  left blank (a title or description of white space only, or no tag count) takes the
+  channel's typical values, like the gap: the medians of that group's features over the
+  channel's run 5 training videos with text, exported in `plan.json` (numbers only).
+  Only the fields the planner fills are computed from the text. A tag count of 0 means
+  no tags. A planned video always has its text, so `text_missing` is 0.
+- **Features:** the 20 text-style features of run 5, computed on the server by
+  `backend/services/component_1/text_style.py`, a standard-library copy of
+  `research/component_1/preprocessing/text_features.py`. `test_c1_text_style.py`
+  checks that both give the same values on invented Sinhala, Tamil, English and mixed
+  text with emoji, joiners, chapters, links and empty fields, and on seeded random
+  strings.
+- **Model:** the channel's saved run 5 `similarity_weighted` model on the run 4 inputs of
+  the plan (the same row as the run 4 estimate, counts of earlier videos capped) plus the
+  20 features. The class uses the run 5 threshold (0.372, the highest F1 on the
+  validation week), not the run 4 one. The export checks that the saved run 5 models
+  reproduce every saved run 5 test score before it copies them.
+- **Reasons:** three groups of the model's SHAP values: title style, description style
+  and number of tags. Their texts give counts only (characters, words, lines, links,
+  tags) and the feature with the largest push, never any part of the text. A reason for
+  a blank field is marked `typical` and says that the channel's typical value was used.
+- **Track record:** how often run 5 test videos in the same range of probabilities were
+  above baseline (the bands of the run 4 track record, from the saved run 5
+  `similarity_weighted` test scores), with a note that these are the videos of the reused
+  test week, not a fresh test.
+- **What the text never does:** it is sent in the request body, so it is in no URL and no
+  access log. The backend turns it into the 20 numbers and drops it. It is never
+  logged, printed, written to a file, kept in memory between requests or returned; the
+  response schema has no field for it, validation errors name the field only, and
+  the answer carries `Cache-Control: no-store`. `test_c1_predictions_api.py` checks all
+  of this with a marker text, including that no file is opened for writing.
+
 ### How to improve this plan
 
 A box under the estimate of "Plan a video". It uses the rules of Refinement 1, method
@@ -362,6 +403,18 @@ seed, `met`), `strategies` (run 5 and run 4 metrics), `comparisons` and `shap`
 (text share and the largest inputs). No video, score or text. 404 if the export has no
 `run5.json`, 503 if the files cannot be read. No XGBoost needed.
 
+`POST /api/v1/component-1/predictions/plan/run5`: the run 5 estimate of a planned video.
+JSON body: `channel_id`, `duration_seconds`, `category_id`, `publish_weekday`,
+`publish_hour`, optional `days_since_previous_upload` (as for `/predictions/plan`), and
+`title`, `description`, optional `tag_count` (a blank field takes the channel's typical
+values). Answer: `channel_id`, `probability`, `predicted_above` (at the run 5 threshold),
+`threshold`, `days_since_previous_upload`, `reasons` (`title`, `description`, `tags`,
+strongest first, each with `typical`), `track_record` (run 5) and `track_record_note`
+(the reused test week). No field for the text.
+404 if the export has no run 5 models or the channel has none, 422 for an invalid field
+(named by its location only) or an unused category, 503 if the files cannot be read or
+XGBoost is missing. Every answer from the route carries `Cache-Control: no-store`.
+
 The next run time is computed from the planned 02:00 Asia/Colombo schedule
 (`basis: "planned"`); the real scheduler is outside the `c1` schema.
 
@@ -506,6 +559,33 @@ State on 2026-10-21: 000–004 applied in Supabase on 20 Oct 2026, cohort
   bold, numbers, Met and Not met, tables, run 4 cards unchanged), hidden on 404, an error
   inside the card; Model & Methodology with the text-style step and the two new
   timeline items (no numbers, two links).
+
+## Validation of Plan a video with text, backend (2026-12-30)
+
+- `test_c1_text_style.py`: parity with `text_features.py` on 19 invented titles x 21
+  descriptions and 1,500 seeded random strings, the character classes on every code
+  point used, standard-library imports only, every combination of blank fields taking
+  its group of medians, and the reason texts (counts only, no part of the text; blank
+  fields say the typical value was used).
+- `test_c1_export_dashboard.py`: `run5_plan()` on tiny run 5 models trained in the test
+  (columns in their saved order, threshold, one model per offered channel, the medians
+  of each channel's training rows with text, the run 5 track record from the run 5 test
+  scores, the run 5 estimate equal to the saved model's score with and without blank
+  fields); changed scores, a missing model, other columns or a training row without a
+  channel stop the export; without `run5_text/` every file but `manifest.json` is byte
+  for byte as before (`plan.json` included) and writing removes old run 5 models; the
+  committed run 5 part once exported.
+- `test_c1_predictions_api.py`: the endpoint as the run 5 model's score, blank fields
+  with the channel's typical values, the run 5 track record, 404 without run 5 models
+  or for a channel without one, 422 cases naming the field only, a body that is not
+  JSON, GET refused, the schema refusing a text field, and the privacy check (no marker
+  text in answers, headers, logs, stdout, stderr, the store's memory or any exported
+  file; no file opened for writing). A throwaway mutation run confirmed that the
+  privacy check fails when the store logs, prints or writes the text.
+- Checked on the real files without writing the artifacts: the saved run 5 models
+  reproduce every saved run 5 test score, `plan.json` without run 5 gives the committed
+  bytes, every offered channel has all 20 medians (none null), and the run 5 track
+  record covers the same 634 test videos as run 4.
 
 ## Limits
 

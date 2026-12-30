@@ -7,7 +7,10 @@ in manifest.json. It uses no database, no environment variable and no network.
 holdout.json, if exported, holds the holdout test of Refinement 3 for the "Holdout validation" page:
 aggregate results and anonymized channel rows (channel 1..n), never a channel id, video or observation.
 run5.json, if exported, holds run 5 (text-style features), an added experiment shown beside the run 4 results:
-aggregate results and its two warnings only. Every other answer here stays run 4.
+aggregate results and its two warnings only. Every other answer here stays run 4, except plan_run5(): the run 5
+estimate of a planned video with its title, description and number of tags, from the run 5 models, columns and
+threshold in plan.json. That text is used for the 20 features (text_style.py) and dropped: it is never logged,
+stored, cached or returned, and no message quotes it.
 
 The results, the opportunities and the holdout test need nothing but the standard library. "Plan a video" scores one
 made-up video with the channel's saved XGBoost model, and its "How to improve this plan" box searches
@@ -30,6 +33,17 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 logger = logging.getLogger(__name__)
+
+
+def _sibling(name: str):
+    """A module next to this file, loaded by path: the export loads this file by path too, outside the package."""
+    spec = importlib.util.spec_from_file_location(f"c1_{name}_for_predictions", Path(__file__).with_name(f"{name}.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+text_style = _sibling("text_style")
 
 ARTIFACTS = Path(__file__).with_name("artifacts")
 PLAN_UNAVAILABLE = "Plan a video is unavailable: install research/component_1/requirements-modeling.txt on the server."
@@ -102,6 +116,17 @@ def score(model, columns: Sequence[str], rows: Sequence[Sequence[float]]) -> tup
         for owner, value in zip(owners, values[:-1], strict=True):
             row[owner] += float(value)
         pushes.append(row)
+    return [float(p) for p in model.predict(data)], pushes
+
+
+def contributions(model, columns: Sequence[str], rows: Sequence[Sequence[float]]) -> tuple[list[float], list[dict[str, float]]]:
+    """Per row: the probability, and the push of each model input in log-odds (not grouped)."""
+    import numpy as np
+    import xgboost
+
+    data = xgboost.DMatrix(np.asarray(rows, dtype="float64"), feature_names=list(columns), nthread=1)
+    pushes = [dict(zip(columns, (float(v) for v in values[:-1]), strict=True))  # the last value is the average
+              for values in model.predict(data, pred_contribs=True)]
     return [float(p) for p in model.predict(data)], pushes
 
 
@@ -245,11 +270,49 @@ class PredictionStore:
                 "warnings": notes,
                 "improvement": improvement(model, plan["columns"], channel, row, probabilities[0], threshold)}
 
+    def plan_run5(self, channel_id: str, duration_seconds: int, category_id: str, publish_weekday: int, publish_hour: int,
+                  days_since_previous_upload: float | None, title: str, description: str,
+                  tag_count: int | None) -> dict[str, Any]:
+        """The run 5 estimate of a planned video: the plan() inputs plus its title, description and number of tags,
+        scored by the channel's run 5 model and classed at the run 5 threshold. A blank title or description (white
+        space only) or a missing tag count takes the channel's typical values, like the gap. Reasons are the three
+        text groups, in counts only; the track record is that of run 5 on the reused test week. The text is turned
+        into the 20 features here and never kept: the answer has no field for it."""
+        data = self._read()
+        plan = data["plan.json"]
+        if "run5" not in plan:
+            raise NotExported("the run 5 models are not in the exported files")
+        run5 = plan["run5"]
+        channel = next((c for c in plan["channels"] if c["channel_id"] == channel_id), None)
+        if channel is None or channel_id not in run5["models"]:
+            raise UnknownChannel("no estimate is offered for this channel")
+        if category_id not in {c["category_id"] for c in channel["categories"]}:
+            raise InvalidPlan("this channel has not used this category in the training data")
+        gap = channel["typical_gap_days"] if days_since_previous_upload is None else days_since_previous_upload
+        filled = {"title": None if text_style.blank(title) else title,
+                  "description": None if text_style.blank(description) else description, "tags": tag_count}
+        typical = frozenset(group for group, value in filled.items() if value is None)
+        values = text_style.features(filled["title"], filled["description"], filled["tags"], run5["typical"][channel_id])
+        row = plan_row(run5["columns"], channel, duration_seconds, category_id, publish_weekday, publish_hour, gap)
+        row.update(values)
+        model = self._cached(run5["models"][channel_id])
+        probabilities, pushes = contributions(model, run5["columns"], [[row[c] for c in run5["columns"]]])
+        p = probabilities[0]
+        return {"channel_id": channel_id, "probability": round(p, 4), "predicted_above": p >= run5["threshold"],
+                "threshold": run5["threshold"], "days_since_previous_upload": gap,
+                "reasons": text_style.reasons(values, pushes[0], typical),
+                "track_record": next(b for b in reversed(run5["track_record"]) if p >= b["low"]),
+                "track_record_note": run5["track_record_note"]}
+
     def _model(self, channel: Mapping[str, Any]):
+        return self._cached(channel["model"])
+
+    def _cached(self, name: str):
+        """A saved model of the export, loaded once. Models only: no estimate or input is kept."""
         with self._lock:
-            if channel["model"] not in self._models:
-                self._models[channel["model"]] = load_model(self._folder / channel["model"])
-            return self._models[channel["model"]]
+            if name not in self._models:
+                self._models[name] = load_model(self._folder / name)
+            return self._models[name]
 
     def _read(self) -> dict[str, dict[str, Any]]:
         with self._lock:

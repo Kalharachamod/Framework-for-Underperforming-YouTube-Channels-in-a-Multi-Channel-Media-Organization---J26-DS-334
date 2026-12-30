@@ -1,4 +1,4 @@
-"""Component 1 API routes (read-only). Mounted under /api/v1/component-1.
+"""Component 1 API routes (read-only: nothing is written or stored). Mounted under /api/v1/component-1.
 
 /collection and /channels read the owned-channel c1.dashboard_* views through
 Component1Service. Without C1_DASHBOARD_DB_URL they answer 200 with
@@ -7,14 +7,16 @@ Component1Service. Without C1_DASHBOARD_DB_URL they answer 200 with
 /predictions* serve the exported results of the final run (PredictionStore): files
 only, no database. /predictions/plan also needs the optional xgboost package.
 /holdout serves the exported holdout test the same way, without xgboost, and /predictions/run5 the
-exported run 5 (text-style features, an added experiment beside run 4).
+exported run 5 (text-style features, an added experiment beside run 4). POST /predictions/plan/run5 gives
+the run 5 estimate of a planned video with its title, description and number of tags; it is a POST only so
+that the text travels in the body, never in a URL, and the text is never logged, stored, cached or returned.
 """
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from backend import errors
 from backend.api.component_1 import schemas as sc
@@ -177,3 +179,40 @@ def get_plan(store: Predictions, channel_id: ChannelId,
         return errors.error(503, "storage_unavailable", str(exc))
     except PredictionsUnavailable:
         return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
+RUN5_PLAN_ERRORS = {
+    404: {"model": sc.ErrorResponse, "description": "The export has no run 5 models, or the channel has no estimate "
+                                                    "(`not_found`)."},
+    422: {"model": sc.ErrorResponse, "description": "An invalid field, named by its location only (`invalid_parameter`)."},
+    503: {"model": sc.ErrorResponse, "description": "The exported files cannot be read, or xgboost is not installed "
+                                                    "(`storage_unavailable`)."},
+}
+NO_STORE = {"Cache-Control": "no-store"}
+
+
+def _no_store(response):
+    response.headers.update(NO_STORE)
+    return response
+
+
+@router.post("/predictions/plan/run5", response_model=sc.Run5PlanResponse, responses=RUN5_PLAN_ERRORS,
+             summary="Run 5 estimate for one planned video with its title, description and number of tags")
+def post_plan_run5(store: Predictions, body: sc.Run5PlanRequest, response: Response):
+    """The channel's run 5 model (run 4 inputs plus 20 text-style features) on the planned video, classed at the run 5
+    threshold, with the text groups as reasons. An added experiment: GET /predictions/plan (run 4) stays the main
+    estimate. The text is sent in the body so that it is in no URL or access log; it is turned into counts and shares
+    and dropped: never logged, stored, cached or returned. Validation errors name the field only."""
+    response.headers.update(NO_STORE)
+    try:
+        return store.plan_run5(body.channel_id, body.duration_seconds, body.category_id, body.publish_weekday,
+                               body.publish_hour, body.days_since_previous_upload, body.title, body.description,
+                               body.tag_count)
+    except (NotExported, UnknownChannel) as exc:
+        return _no_store(errors.error(404, "not_found", str(exc)))
+    except InvalidPlan as exc:
+        return _no_store(errors.error(422, "invalid_parameter", str(exc)))
+    except PlanUnavailable as exc:
+        return _no_store(errors.error(503, "storage_unavailable", str(exc)))
+    except PredictionsUnavailable:
+        return _no_store(errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE))

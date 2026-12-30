@@ -9,7 +9,11 @@ predictions.json  summary metrics, SHAP importance, track record of the probabil
 plan.json         per channel with a saved model and at least 20 training videos: its
                   state at the freeze cutoff, what its training videos look like, and the
                   length and gap grid of Refinement 1 for "How to improve this plan"
-                  (counterfactuals.channel_range(), so both use the same values)
+                  (counterfactuals.channel_range(), so both use the same values). With run 5 also
+                  "run5": its columns in their saved order, its validation threshold, the path of
+                  each offered channel's run 5 model, each channel's median text features (for a
+                  blank field) and the run 5 track record on the reused test week, for the run 5
+                  estimate of "Plan a video"
 opportunities.json  per offered channel: the best of a fixed grid of planned videos
 models/<channel>.json  the saved similarity_weighted models of those channels
 holdout.json      the holdout test (Refinement 3) for the "Holdout validation" page, if run4_final/holdout/
@@ -20,6 +24,9 @@ run5.json         run 5 (text-style features, an added experiment) for a card be
                   run5_text/ exists next to run4_final: the primary comparison, three strategies beside run 4, the
                   paired intervals, the SHAP share of the text columns and the two warnings, from RUN5_FILES only.
                   No model, score, video or text of a video
+run5_models/<channel>.json  with run 5: the saved run 5 similarity_weighted models of the offered channels,
+                  after checking that they reproduce every saved run 5 test score (run5_plan()). They take
+                  the 20 text-style features as numbers; no text of any video is exported
 manifest.json     the freeze, the run's commit and a SHA-256 checksum of every file
 
 In plan.json the counts of earlier videos (n_prior_7/14/30) are capped at the highest
@@ -27,9 +34,10 @@ count among the channel's own training videos, because the counts at the cutoff 
 beyond what the model has seen.
 
 Only the fields named here are exported. The output depends only on the inputs, so a
-second export writes the same bytes. The script stops if the models do not reproduce
-the saved test scores. Classes use the saved validation threshold, confidence levels
-the rule in predictions.py; neither looks at a test result.
+second export writes the same bytes. Without run5_text/, every file is as before run 5 was
+added. The script stops if the models do not reproduce the saved test scores. Classes use
+the saved validation threshold, confidence levels the rule in predictions.py; neither
+looks at a test result.
 
 Usage (after classification.py and confidence.py; under a minute):
     .venv/Scripts/python.exe -I -B research/component_1/modeling/export_dashboard.py
@@ -314,17 +322,8 @@ RUN5_FILES = ("primary_comparison.json", "test_metrics.csv", "bootstrap_interval
 RUN5_PLAN = "docs/component_1_run5_plan.md"
 TOP_FEATURES = 10
 # Words for the model inputs of the run 5 SHAP table (categories joined); the 20 text-style features are marked text.
-TEXT_LABELS = {
-    "title_chars": "Title length (characters)", "title_words": "Title length (words)", "title_has_digit": "Title has a digit",
-    "title_question_count": "Question marks in the title", "title_exclamation_count": "Exclamation marks in the title",
-    "title_emoji_count": "Emoji in the title", "title_upper_share_latin": "Share of capital letters in the title",
-    "title_sinhala_share": "Share of Sinhala letters in the title", "title_latin_share": "Share of Latin letters in the title",
-    "title_tamil_share": "Share of Tamil letters in the title", "title_separator_count": "Separators (| - :) in the title",
-    "title_hashtag_count": "Hashtags in the title", "description_chars": "Description length (characters)",
-    "description_lines": "Description lines", "description_url_count": "Links in the description",
-    "description_hashtag_count": "Hashtags in the description", "description_has_timestamps": "Chapter times in the description",
-    "description_is_empty": "Empty description", "tag_count": "Number of tags", "text_missing": "Text not available",
-}
+# The text labels are those of the backend's text_style.py, so the page and Plan a video use the same words.
+TEXT_LABELS = dict(page.text_style.LABELS)
 OTHER_LABELS = {
     "duration_seconds": "Video length", "duration_bucket": "Short or long video", "publish_hour": "Publish hour",
     "publish_weekday": "Publish weekday", "category_id": "Category", "days_since_previous_upload": "Time since previous upload",
@@ -378,6 +377,60 @@ def run5(folder: Path, run4_dir: Path) -> dict[str, Any]:
     }
 
 
+RUN5_MODELS = "run5_models"
+RUN5_TRACK_NOTE = ("Test videos of the reused test week, the same week as run 4 (seen before), scored by the run 5 "
+                   "models: not a fresh test.")
+
+
+def run5_plan(folder: Path, planned: Mapping[str, Any], owners: pd.Series) -> tuple[dict[str, Any], dict[str, bytes]]:
+    """The run 5 part of plan.json for "Plan a video" with text, and the run 5 similarity_weighted models of the
+    offered channels. Stops unless every offered channel has a run 5 model, the run 5 columns are the run 4 columns
+    in their order plus the 20 text columns, and the saved models reproduce every saved run 5 test score.
+
+    `typical`: per offered channel the median of each text feature over its run 5 training rows with text (owners
+    maps a video id to its channel), used for a field the planner leaves blank; numbers only, null where nothing
+    was counted. `track_record`: how often run 5 test videos in each range of probabilities were above baseline,
+    the bands of the run 4 track record, on the reused test week."""
+    index = pd.read_csv(folder / "models/index.csv", dtype={"channel_id": str}).query("strategy == @STRATEGY")
+    files = index.set_index("channel_id")["file"]
+    offered = [c["channel_id"] for c in planned["channels"]]
+    if not set(offered) <= set(files.index):
+        raise ValueError("a channel offered in Plan a video has no run 5 model")
+    train = pd.read_parquet(folder / "models/inputs_base_train.parquet")
+    columns = list(train.columns)
+    test = pd.read_parquet(folder / "models/inputs_base_test.parquet")
+    added = [c for c in columns if c not in planned["columns"]]
+    if [c for c in columns if c in planned["columns"]] != list(planned["columns"]) or sorted(added) != sorted(TEXT_LABELS) \
+            or list(test.columns) != columns:
+        raise ValueError("the run 5 columns are not the run 4 columns plus the 20 text columns")
+    rows = pd.read_csv(folder / "test_predictions.csv", dtype={"video_id": str, "channel_id": str}).query(
+        "algorithm == @final.MAIN and strategy == @STRATEGY").set_index("video_id")
+    if not set(rows["channel_id"]) <= set(files.index):
+        raise ValueError("a run 5 test score has no saved run 5 model")
+    for channel, file in files.items():
+        own = rows[rows["channel_id"] == channel]
+        got = page._probabilities(page.load_model(folder / "models" / file), columns, test.loc[own.index].to_numpy())
+        if not np.allclose(got, own["score"], atol=1e-6):
+            raise ValueError("the saved run 5 models do not reproduce the saved run 5 test scores")
+    threshold = pd.read_csv(folder / "classification_metrics.csv").set_index("strategy").at[STRATEGY, "threshold"]
+    if not train.index.isin(owners.index).all():
+        raise ValueError("a run 5 training row has no channel")
+    owner, has_text = owners.loc[train.index].to_numpy(), train["text_missing"].to_numpy() == 0
+    typical = {}
+    for c in offered:
+        medians = train.loc[has_text & (owner == c), list(TEXT_LABELS)].median()
+        if medians.isna().all():
+            raise ValueError("an offered channel has no run 5 training row with text")
+        typical[c] = {f: None if pd.isna(v) else round(float(v), 6) for f, v in medians.items()}
+    band = np.clip(np.digitize(rows["score"], EDGES) - 1, 0, len(EDGES) - 2)
+    track = [{"low": EDGES[i], "high": EDGES[i + 1], "videos": int((band == i).sum()),
+              "above_baseline": int(rows[LABEL].to_numpy()[band == i].sum())} for i in range(len(EDGES) - 1)]
+    models = {c: f"{RUN5_MODELS}/{c}.json" for c in offered}
+    return ({"columns": columns, "threshold": float(threshold), "models": models, "typical": typical,
+             "track_record": track, "track_record_note": RUN5_TRACK_NOTE},
+            {models[c]: (folder / "models" / files[c]).read_bytes() for c in offered})
+
+
 def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) -> dict[str, bytes]:
     """The content of every exported file by its path in the artifacts folder."""
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
@@ -387,15 +440,21 @@ def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) ->
     planned = plan(run_dir, obs, cutoff, table, index, names)
     dump = lambda data: json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
     found = results(run_dir, table, index, names, indicators(obs, cutoff))
+    run5_dir, run5_results, run5_models = run_dir.parent / RUN5_NAME, None, {}
+    if (run5_dir / "run.json").is_file():
+        run5_results = run5(run5_dir, run_dir)
+        owners = table.set_index("video_id")["channel_id"]
+        planned["run5"], run5_models = run5_plan(run5_dir, planned, owners)  # without run 5, plan.json is as before
     files = {"predictions.json": dump({"freeze_id": run["freeze_id"], "data_up_to": last_day, **found}),
              "plan.json": dump(planned),
              "opportunities.json": dump(opportunities(run_dir, planned, index, found["classification"]["threshold"]))}
     if (run_dir / "holdout").is_dir():
         files["holdout.json"] = dump(holdout(run_dir / "holdout"))
-    if (run_dir.parent / RUN5_NAME / "run.json").is_file():
-        files["run5.json"] = dump(run5(run_dir.parent / RUN5_NAME, run_dir))
+    if run5_results is not None:
+        files["run5.json"] = dump(run5_results)
     saved = index.set_index("channel_id")["file"]
     files |= {c["model"]: (run_dir / "models" / saved[c["channel_id"]]).read_bytes() for c in planned["channels"]}
+    files |= run5_models
     files["manifest.json"] = json.dumps({
         "freeze_id": run["freeze_id"], "run": f"{run_dir.name}, {final.MAIN}, {STRATEGY}", "run_git_commit": run["git_commit"],
         "files": {name: hashlib.sha256(content).hexdigest() for name, content in files.items()}}, indent=2).encode("utf-8")
@@ -403,9 +462,12 @@ def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) ->
 
 
 def write(files: Mapping[str, bytes], folder: Path) -> None:
-    (folder / "models").mkdir(parents=True, exist_ok=True)
-    for old in (folder / "models").glob("*.json"):
-        old.unlink()  # a channel may no longer be offered
+    for models in ("models", RUN5_MODELS):
+        (folder / models).mkdir(parents=True, exist_ok=True)
+        for old in (folder / models).glob("*.json"):
+            old.unlink()  # a channel may no longer be offered, or run 5 no longer exported
+    if not any(name.startswith(f"{RUN5_MODELS}/") for name in files):
+        (folder / RUN5_MODELS).rmdir()
     for name, content in files.items():
         (folder / name).write_bytes(content)
 
