@@ -9,7 +9,7 @@ reason, and the original text stays.
 | Step | What | Status |
 |---|---|---|
 | Peer snapshot | `peer_snapshot.py`: channels, uploads and videos of the 15 peer channels | done 31 Dec 2026: 15 channels, 31,779 videos |
-| Peer comparison | this plan | not run |
+| Peer comparison | this plan | run once 31 Dec 2026 (commit `e0a4e85`): 7 of 10 targets matched, 19 suggestions. Results in `component_1_model_data.md`, "Peer comparison (31 Dec 2026)". No amendment |
 
 ## Question and what it does not change
 

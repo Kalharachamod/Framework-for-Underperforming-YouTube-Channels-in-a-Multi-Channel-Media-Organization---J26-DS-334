@@ -1349,6 +1349,156 @@ not planned, are not tested, and must not be read as findings.
 - The same 8 counted channels as the original holdout test. The intervals resample videos
   within them, so they do not cover other channels, other weeks or other models.
 
+## Peer comparison (31 Dec 2026)
+
+Run once on 31 Dec 2026 by `research/component_1/modeling/peer_comparison.py` (commit
+`e0a4e85`), with every rule fixed beforehand in `component_1_peer_plan.md`. Results:
+`results/peer_comparison/` (git-ignored). Every number below is copied from its
+`summary.md`, `sanity.csv`, `matches.csv` and `classes.csv`.
+
+The comparison is an **added, outside view**. Run 4 stays the main Derana result, run 5
+stays an added experiment, and the holdout results are not revisited.
+
+**Correlational, not causal: the effects describe the models, not proof that a practice causes better results.**
+
+**The peer label (views at the fetch date, above the median of the channel and 7-day age bin) is not the Derana label (7-day views above the channel's own prior baseline); effects are compared by direction only.**
+
+**Only the form of the text is used (run 5 text-style features); no topics or words, so no overlap with Component 2.**
+
+**Peer channels are named Peer channel A, B, ... (config order); only peer_key.csv holds their ids.**
+
+**The result in brief.**
+
+- 10 targets, 15 peer channels, 31443 labelled peer videos.
+- **7 of 10 targets matched** at least one peer with similarity 0.5 or more. 3 have "no
+  similar peer".
+- All 7 matched targets passed the sanity check (ROC-AUC 0.664 to 0.876).
+- **19 suggestions** in total: 3 for five targets and 2 for two.
+
+**Targets** (Derana channels named as in `config/organizations/derana.json`):
+
+| Target | Matched peers | Sanity ROC-AUC | Weak | Suggestions |
+|---|---|---|---|---|
+| Ada Derana Tamil | Peer channel H, Peer channel I | 0.733 | no | 3 |
+| Ada Derana | Peer channel E, Peer channel G, Peer channel I | 0.744 | no | 3 |
+| FM Derana | Peer channel B, Peer channel L, Peer channel M | 0.865 | no | 3 |
+| TV Derana | Peer channel C, Peer channel A, Peer channel D | 0.843 | no | 2 |
+| Ada Derana Education | no similar peer |  | yes | 0 |
+| Pulse.lk | no similar peer |  | yes | 0 |
+| Ada Derana News Channel | no similar peer |  | yes | 0 |
+| TV Derana LIVE | Peer channel K, Peer channel N, Peer channel D | 0.876 | no | 3 |
+| Dream Star | Peer channel M, Peer channel J, Peer channel L | 0.800 | no | 3 |
+| Ada Derana News Channel \| English | Peer channel H | 0.664 | no | 2 |
+
+**Matching** (profile v2 on both sides, top 3 peers per target; matched if similarity is at
+least 0.5):
+
+| Target | Peer 1 | Similarity | Peer 2 | Similarity | Peer 3 | Similarity |
+|---|---|---|---|---|---|---|
+| Ada Derana Tamil | Peer channel H | 0.834965 | Peer channel I | 0.628475 | Peer channel G | 0.495747 (not matched) |
+| Ada Derana | Peer channel E | 0.953817 | Peer channel G | 0.952515 | Peer channel I | 0.895663 |
+| FM Derana | Peer channel B | 0.816441 | Peer channel L | 0.590941 | Peer channel M | 0.578801 |
+| TV Derana | Peer channel C | 0.959949 | Peer channel A | 0.90962 | Peer channel D | 0.59353 |
+| Ada Derana Education | Peer channel L | 0.408272 (not matched) | Peer channel J | 0.069116 (not matched) | Peer channel K | 0.064139 (not matched) |
+| Pulse.lk | Peer channel L | 0.339575 (not matched) | Peer channel J | 0.211691 (not matched) | Peer channel K | 0.203013 (not matched) |
+| Ada Derana News Channel | Peer channel H | 0.369006 (not matched) | Peer channel I | 0.336662 (not matched) | Peer channel G | 0.281535 (not matched) |
+| TV Derana LIVE | Peer channel K | 0.883679 | Peer channel N | 0.665959 | Peer channel D | 0.613413 |
+| Dream Star | Peer channel M | 0.852433 | Peer channel J | 0.785618 | Peer channel L | 0.767846 |
+| Ada Derana News Channel \| English | Peer channel H | 0.501742 | Peer channel I | 0.325547 (not matched) | Peer channel G | 0.228282 (not matched) |
+
+*Note (not pre-registered):* similarity matching put the news peers with Ada Derana and
+the TV peers with TV Derana, although no channel was labelled news or TV. The match uses
+only the profile v2 numbers (subscribers, short-form share, median length, uploads per
+week and the YouTube category shares); the category shares may carry part of this.
+
+**Sanity check** (peer model trained on matched peers' videos aged 21 days or more, scored
+on their newest two weeks, 7–13 and 14–20 days):
+
+| Target | Training videos | Newest videos | Newest above peer baseline | ROC-AUC | Weak |
+|---|---|---|---|---|---|
+| Ada Derana Tamil | 4133 | 783 | 390 | 0.733144 | no |
+| Ada Derana | 12625 | 2949 | 1473 | 0.744258 | no |
+| FM Derana | 453 | 105 | 51 | 0.865287 | no |
+| TV Derana | 5154 | 1045 | 520 | 0.842738 | no |
+| Ada Derana Education | 0 | 0 | 0 |  | yes (no similar peer) |
+| Pulse.lk | 0 | 0 | 0 |  | yes (no similar peer) |
+| Ada Derana News Channel | 0 | 0 | 0 |  | yes (no similar peer) |
+| TV Derana LIVE | 2470 | 574 | 286 | 0.875862 | no |
+| Dream Star | 421 | 118 | 58 | 0.800287 | no |
+| Ada Derana News Channel \| English | 2093 | 396 | 197 | 0.664031 | no |
+
+**Classes** (practice values per target; "Works for both": both effects above +0.02;
+"Avoid": both below −0.02; "Peer only": peer above +0.02 and Derana 0 or below; "Unclear":
+anything else):
+
+| Target | Works for both | Peer only | Avoid | Unclear |
+|---|---|---|---|---|
+| Ada Derana Tamil | 7 | 17 | 9 | 83 |
+| Ada Derana | 17 | 16 | 19 | 70 |
+| FM Derana | 19 | 16 | 21 | 67 |
+| TV Derana | 8 | 8 | 17 | 92 |
+| TV Derana LIVE | 7 | 12 | 4 | 94 |
+| Dream Star | 17 | 8 | 8 | 90 |
+| Ada Derana News Channel \| English | 8 | 9 | 24 | 79 |
+
+**Suggestions** ("Works for both", the target's typical practice in another bin; at most
+one per practice and 3 per target, ranked by the smaller effect). Length is in seconds and
+gap in days. The Derana and peer effects are differences of predicted chance on different
+labels, so they are not comparable as numbers:
+
+| Target | Rank | Practice | Value | Typical | Derana effect | Peer effect |
+|---|---|---|---|---|---|---|
+| Ada Derana Tamil | 1 | length | 30 | 108 | +0.127 | +0.065 |
+| Ada Derana Tamil | 2 | gap | 0.014037 | 0.0335301 | +0.234 | +0.033 |
+| Ada Derana Tamil | 3 | hour | 20 | 17 | +0.047 | +0.021 |
+| Ada Derana | 1 | length | 2092 | 116.5 | +0.293 | +0.288 |
+| Ada Derana | 2 | title_emoji_count | 1 | 0 | +0.144 | +0.286 |
+| Ada Derana | 3 | hour | 19 | 17 | +0.084 | +0.094 |
+| FM Derana | 1 | length | 2277 | 1831 | +0.050 | +0.203 |
+| FM Derana | 2 | title_latin_share | 0.5 | 0.366667 | +0.046 | +0.129 |
+| FM Derana | 3 | title_chars | 20 | 54 | +0.027 | +0.036 |
+| TV Derana | 1 | length | 2347 | 108 | +0.272 | +0.229 |
+| TV Derana | 2 | description_lines | 27 | 16 | +0.023 | +0.027 |
+| TV Derana LIVE | 1 | title_sinhala_share | 0 | 0.633025 | +0.079 | +0.226 |
+| TV Derana LIVE | 2 | hour | 5 | 14 | +0.033 | +0.109 |
+| TV Derana LIVE | 3 | description_chars | 527 | 452.5 | +0.022 | +0.064 |
+| Dream Star | 1 | description_chars | 1925 | 1919 | +0.077 | +0.135 |
+| Dream Star | 2 | hour | 19 | 1 | +0.070 | +0.060 |
+| Dream Star | 3 | title_latin_share | 0.5 | 0.736842 | +0.059 | +0.037 |
+| Ada Derana News Channel \| English | 1 | length | 3288 | 1227 | +0.121 | +0.454 |
+| Ada Derana News Channel \| English | 2 | description_chars | 853 | 257 | +0.226 | +0.118 |
+
+**Remarks (exploratory, not pre-registered):** these describe the tables above. They were
+not planned, are not tested, and must not be read as findings.
+
+- *Exploratory, not pre-registered:* the large length suggestions likely reflect content
+  type (full programmes against clips) more than length itself. Ada Derana is suggested
+  2092 s (about 35 min) against a typical 116.5 s, and TV Derana 2347 s (about 39 min)
+  against 108 s, both about 2 min. Ada Derana News Channel | English is suggested 3288 s
+  (about 55 min) against 1227 s. In these models, length therefore acts partly as a proxy
+  for content type: a longer clip is not the same as a full programme.
+- *Exploratory, not pre-registered:* Dream Star's description length suggestion, 1,925
+  characters against a typical 1,919, is practically the typical value. It is an artifact
+  of the quintile bins: the typical median falls just across a bin edge, so the bin median
+  of 1,925 counts as "another bin".
+
+**Limitations:**
+
+- Correlational, not causal; the two labels differ, so only the direction of the effects
+  is compared (the bold notes above).
+- **One practice at a time.** Each effect changes one practice while all the others stay
+  fixed. Linked practices (for example length and content type, title characters and
+  title words, the Sinhala and Latin shares, gap and weekday) are not moved together, so
+  some values set this way may never occur together on a real video.
+- 3 of 10 targets have no similar peer, and the 7 matched targets have 1 to 3 peers from
+  15 in total. A peer model learns from those channels only.
+- Two profile v2 features were dropped for both sides, so the matching is not the run 4 or
+  run 5 matching.
+- The ±0.02, 0.5 and 0.55 cut-offs are fixed choices, not tested. There are no intervals
+  and no correction for the many practice values compared, so the classes are descriptive.
+- Peer text and views are those of 31 Dec 2026, and the Derana effects use videos the run 5
+  models were trained on.
+
 ## Collection run health
 
 `research/component_1/sql/run_health.sql` prints, per collection night: run
