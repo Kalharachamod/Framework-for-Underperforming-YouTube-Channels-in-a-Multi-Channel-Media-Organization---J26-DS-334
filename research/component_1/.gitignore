@@ -6,3 +6,6 @@ results/text_backfill/
 
 # Public video titles, descriptions and tags of peer channels from preprocessing/peer_snapshot.py: never commit.
 results/peer_snapshot/
+
+# Peer comparison results from modeling/peer_comparison.py; peer_key.csv holds the peer channel ids: never commit.
+results/peer_comparison/
