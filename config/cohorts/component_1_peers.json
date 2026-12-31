@@ -1,0 +1,21 @@
+{
+  "cohort": "component_1_peers",
+  "note": "Peer channels for the Component 1 peer comparison snapshot (research/component_1/preprocessing/peer_snapshot.py). Public channel ids only.",
+  "channel_ids": [
+    "UCOtYyt7W5PmPnwQjWWF_Z-Q",
+    "UCaIc6SgS90ud_RgMSC6hW_w",
+    "UCQTcNhAZidy1i9wwmdgf2Lw",
+    "UCn0XmAUFv6d2tofMFEesSNw",
+    "UCckltLEhFLv8Xz_lQhYfwmg",
+    "UCgnFSj7jQffD5V5m05j4dPw",
+    "UCGB1U55Jf7bp7knbUhCCTMA",
+    "UCV66ictLH2DZehG1tH0G5KA",
+    "UCJpM66ypgqDMT-buL1ALuLA",
+    "UCjm7vbOwssao7Bhm9wX3-bw",
+    "UCpp3TTx7OU3SmCECA1-6r3w",
+    "UCHhk9EHspPZejY9PnR1PLVg",
+    "UC2sO_F_Ky4LIAUtSJYXqBDA",
+    "UCAH7R88V7gz7RqJv78nNOzg",
+    "UCYAQZcyFBNCV29y-7jgoYfQ"
+  ]
+}

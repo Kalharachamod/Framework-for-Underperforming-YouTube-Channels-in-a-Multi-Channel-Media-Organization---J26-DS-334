@@ -3,3 +3,6 @@
 
 # Public video titles, descriptions and tags from preprocessing/text_backfill.py: never commit.
 results/text_backfill/
+
+# Public video titles, descriptions and tags of peer channels from preprocessing/peer_snapshot.py: never commit.
+results/peer_snapshot/

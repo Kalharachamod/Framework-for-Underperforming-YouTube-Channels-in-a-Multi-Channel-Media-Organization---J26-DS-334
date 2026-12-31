@@ -287,8 +287,14 @@ def _retry_after(headers: Mapping[str, str]) -> int | None:
 def fetch_batch(ids: Sequence[str], key: str, *, send: Send, sleep: Callable[[float], None],
                 usage: Usage) -> dict[str, Any]:
     """One videos.list call, retried politely; the decoded JSON body."""
-    url = request_url(ids)
-    headers = {"X-Goog-Api-Key": key, "Accept": "application/json", "User-Agent": "c1-text-backfill"}
+    return fetch_json(request_url(ids), key, send=send, sleep=sleep, usage=usage)
+
+
+def fetch_json(url: str, key: str, *, send: Send, sleep: Callable[[float], None], usage: Usage,
+               agent: str = "c1-text-backfill") -> dict[str, Any]:
+    """One GET to the YouTube Data API with the key in the header, retried politely; the decoded JSON body.
+    Also used by peer_snapshot.py."""
+    headers = {"X-Goog-Api-Key": key, "Accept": "application/json", "User-Agent": agent}
     for attempt in range(len(BACKOFF_SECONDS) + 1):
         usage.requests += 1
         wait: float = BACKOFF_SECONDS[attempt] if attempt < len(BACKOFF_SECONDS) else 0
