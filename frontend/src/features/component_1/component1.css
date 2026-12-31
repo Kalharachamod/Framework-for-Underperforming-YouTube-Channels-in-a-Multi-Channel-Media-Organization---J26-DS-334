@@ -63,3 +63,22 @@
 .c1-run5-plan { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--border); }
 .c1-run5-plan h3 { margin: 0; font-size: 0.95rem; }
 .c1-run5-plan__warning { color: var(--muted); }
+
+/* Suggestions from similar channels, inside the Plan a video estimate box. */
+.c1-peer-plan { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.c1-peer-plan h3 { margin: 0; font-size: 0.95rem; }
+.c1-peer-plan p { margin: 0; }
+.c1-peer-plan__list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.c1-peer-plan__list > li { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+
+/* Peer comparison page. */
+.c1-peer-channel { display: flex; flex-direction: column; gap: 20px; }
+.c1-peer-list { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 4px; }
+.c1-suggestions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.c1-suggestions li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.c1-suggestions p { margin: 2px 0 0; }
+.c1-details { margin-top: 12px; }
+.c1-details summary { cursor: pointer; margin-bottom: 8px; }
+@media (max-width: 640px) {
+  .c1-suggestions li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

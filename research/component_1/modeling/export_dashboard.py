@@ -32,7 +32,14 @@ run5.json         run 5 (text-style features, an added experiment) for a card be
 run5_models/<channel>.json  with run 5: the saved run 5 similarity_weighted models of the offered channels,
                   after checking that they reproduce every saved run 5 test score (run5_plan()). They take
                   the 20 text-style features as numbers; no text of any video is exported
-manifest.json     the freeze, the run's commit and a SHA-256 checksum of every file
+peers.json        the peer comparison for the "Peer comparison" page, if results/peer_comparison/ exists (peers()):
+                  per Derana channel (by name) its top 3 peers with similarity, the peer model check, the class
+                  counts, every compared practice value with both effects, and up to 3 suggestions in plain words,
+                  with an exploratory note where one applies; the four notes and the counts of run.json. From
+                  PEER_FILES only, never peer_key.csv: peers are "Peer channel A, B, ..." and no channel id is written.
+                  Also the edges of the comparison's quintile bins of the text practices, redrawn from the run 5
+                  training rows (four columns only) and checked against effects.csv, for "Plan a video"
+manifest.json    the freeze, the run's commit and a SHA-256 checksum of every file
 
 In plan.json the counts of earlier videos (n_prior_7/14/30) are capped at the highest
 count among the channel's own training videos, because the counts at the cutoff are
@@ -561,8 +568,244 @@ def run5_plan(folder: Path, planned: Mapping[str, Any], owners: pd.Series) -> tu
             {models[c]: (folder / "models" / files[c]).read_bytes() for c in offered})
 
 
-def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) -> dict[str, bytes]:
-    """The content of every exported file by its path in the artifacts folder."""
+PEER_RESULTS = "peer_comparison"  # results/peer_comparison/, written once by peer_comparison.py
+PEER_FILES = ("summary.md", "run.json", "sanity.csv", "matches.csv", "classes.csv", "suggestions.csv", "effects.csv")
+PEER_PLAN = "docs/component_1_peer_plan.md"
+PEER_NAME = re.compile(r"Peer channel [A-Z]{1,2}")
+CHANNEL_ID = re.compile(r"UC[\w-]{22}")
+PEER_CLASSES = {"Works for both": "works_for_both", "Peer only": "peer_only", "Avoid": "avoid", "Unclear": "unclear"}
+PEER_NOTE_KEYS = ("causal", "label", "text", "peers")
+PRACTICE_LABELS = {"length": "Video length", "hour": "Publish hour", "weekday": "Publish weekday",
+                   "gap": "Time since previous upload", **{k: v for k, v in TEXT_LABELS.items() if k != "text_missing"}}
+QUINTILE_PRACTICES = ("title_chars", "description_chars", "description_lines", "tag_count")
+SHARE_PRACTICES = ("title_sinhala_share", "title_latin_share", "title_upper_share_latin")
+COUNT_PRACTICES = {  # practice: (one, many, where)
+    "title_question_count": ("question mark", "question marks", "the title"),
+    "title_exclamation_count": ("exclamation mark", "exclamation marks", "the title"),
+    "title_emoji_count": ("emoji", "emoji", "the title"), "title_separator_count": ("separator (| - :)", "separators (| - :)", "the title"),
+    "title_hashtag_count": ("hashtag", "hashtags", "the title"), "description_url_count": ("link", "links", "the description"),
+    "description_hashtag_count": ("hashtag", "hashtags", "the description")}
+NUMBER_WORDS = ("no", "one", "two", "three")
+# Exploratory notes (not pre-registered; written after the results were known, docs/component_1_model_data.md, "Peer
+# comparison (31 Dec 2026)"). They describe a suggestion; they change no class or suggestion.
+LONG_LENGTH_SECONDS, LONG_LENGTH_RATIO = 1800, 2.0  # a length suggestion of 30 min or more, at least twice the typical length
+NEAR_TYPICAL_SHARE = 0.01  # a quintile suggestion within 1% of the typical value
+
+
+def _plain(value: float) -> str:
+    return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.1f}"
+
+
+def practice_value_text(practice: str, value: float) -> str:
+    """One value of a practice in words: '34 min 52 s', '19:00–19:59', 'Monday', '20 min', '50%', '1,925'."""
+    if practice == "length":
+        return page.length_text(value)
+    if practice == "hour":
+        return f"{int(value):02d}:00–{int(value):02d}:59"
+    if practice == "weekday":
+        return page.DAYS[int(value)]
+    if practice == "gap":
+        return page.gap_text(value)
+    if practice in SHARE_PRACTICES:
+        return f"{value * 100:.0f}%"
+    return _plain(value)
+
+
+def suggestion_text(practice: str, value: float, typical: float) -> str:
+    """A suggestion in plain words, e.g. 'Add one emoji to the title' or 'Publish at 19:00–19:59 instead of 17:00–17:59'."""
+    v, t = practice_value_text(practice, value), practice_value_text(practice, typical)
+    if practice == "length":
+        return f"Make the video about {v} long instead of about {t}"
+    if practice == "hour":
+        return f"Publish at {v} instead of {t}"
+    if practice == "weekday":
+        return f"Publish on a {v} instead of a {t}"
+    if practice == "gap":
+        return f"Publish about {v} after the previous upload instead of about {t}"
+    if practice == "title_chars":
+        return f"Use a title of about {v} characters instead of about {t}"
+    if practice == "description_chars":
+        return f"Use a description of about {v} characters instead of about {t}"
+    if practice == "description_lines":
+        return f"Use about {v} lines in the description instead of about {t}"
+    if practice == "tag_count":
+        return f"Use about {v} tags instead of about {t}"
+    if practice in ("title_sinhala_share", "title_latin_share"):
+        script = "Sinhala" if practice == "title_sinhala_share" else "Latin"
+        if value == 0:
+            return f"Write the title with no {script} letters instead of about {t}"
+        return f"Write about {v} of the title's letters in {script} instead of about {t}"
+    if practice == "title_upper_share_latin":
+        return f"Make about {v} of the title's Latin letters capitals instead of about {t}"
+    if practice in COUNT_PRACTICES:
+        one, many, where = COUNT_PRACTICES[practice]
+        n = int(value)
+        if typical == 0 and n > 0:
+            return f"Add {NUMBER_WORDS[n]} {one if n == 1 else many} to {where}"
+        if n == 0:
+            return f"Use no {many} in {where} instead of about {t}"
+        return f"Use {NUMBER_WORDS[n]} {one if n == 1 else many} in {where} instead of about {t}"
+    if practice == "title_has_digit":
+        return "Put a digit in the title" if value else "Leave digits out of the title"
+    if practice == "description_has_timestamps":
+        return "Add chapter times to the description" if value else "Leave chapter times out of the description"
+    raise ValueError("a suggestion has an unknown practice")
+
+
+def suggestion_note(practice: str, value: float, typical: float) -> dict[str, Any] | None:
+    """The exploratory note shown next to a suggestion, if one applies (not pre-registered)."""
+    v, t = practice_value_text(practice, value), practice_value_text(practice, typical)
+    if practice == "length" and value >= LONG_LENGTH_SECONDS and value >= LONG_LENGTH_RATIO * typical:
+        return {"kind": "content_type", "pre_registered": False, "text": (
+            f"Exploratory, not pre-registered: about {v} against a typical {t}. A length this far from the usual one likely "
+            "reflects content type (full programmes against clips) more than length itself, so here length acts partly as "
+            "a proxy for content type.")}
+    if practice in QUINTILE_PRACTICES and typical > 0 and abs(value - typical) <= NEAR_TYPICAL_SHARE * typical:
+        return {"kind": "near_typical", "pre_registered": False, "text": (
+            f"Exploratory, not pre-registered: {v} is practically the typical value ({t}). It is suggested only because the "
+            "typical value lies just across a quintile bin edge: an artifact of the bins, not a real change.")}
+    return None
+
+
+QUINTILES = (0.2, 0.4, 0.6, 0.8)
+
+
+def quintile_bins(rows: pd.DataFrame, practice: str) -> tuple[np.ndarray, np.ndarray, float]:
+    """The quintile bins of one text practice as the peer comparison drew them (peer_comparison.practices()): edges,
+    the value set in each bin (its median) and the typical value, from one target's run 5 training rows with text."""
+    known = rows.loc[rows["text_missing"] == 0, practice].dropna().astype("float64")
+    if known.empty:
+        raise ValueError("a compared channel has no run 5 training row with text")
+    edges = np.unique(known.quantile(list(QUINTILES)).to_numpy())
+    bins = np.digitize(known, edges)
+    values = np.array([known[bins == b].median() if (bins == b).any() else np.nan for b in range(len(edges) + 1)])
+    return edges, values, float(known.median())
+
+
+def peers(folder: Path, names: Mapping[str, str], run_dir: Path, owners: pd.Series) -> dict[str, Any]:
+    """The peer comparison for the "Peer comparison" page, from the files of PEER_FILES of results/peer_comparison/ only:
+    never peer_key.csv, the only file with peer ids. Derana channels by name, peer channels as "Peer channel A, B, ..."
+    only; no channel id is written. Stops if the files disagree with each other, with the plan or with run 4 and run 5.
+
+    `quintile_edges`: for "Plan a video", the edges of the quintile bins of the text practices of each compared channel
+    (title and description length, description lines, tags), redrawn from the same run 5 training rows (owners maps a
+    video id to its channel; only the four practice columns and text_missing are read). Every bin value of effects.csv
+    and every typical value of suggestions.csv must come out again, so these are the comparison's own bins. Numbers only."""
+    summary = (folder / "summary.md").read_text(encoding="utf-8")
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    read = lambda name: pd.read_csv(folder / name, dtype={"target": str}, keep_default_na=True)
+    sanity, matches, classes, picks, effects = (read(f"{n}.csv") for n in ("sanity", "matches", "classes", "suggestions", "effects"))
+    if run.get("plan") != PEER_PLAN:
+        raise ValueError("the peer comparison was not run under its plan")
+    run4 = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    if run["freeze"]["content_sha256"] != run4["content_sha256"]:
+        raise ValueError("the peer comparison was made on another freeze than run 4")
+    run5_run = run_dir.parent / RUN5_NAME / "run.json"
+    if run5_run.is_file() and json.loads(run5_run.read_text(encoding="utf-8"))["git_commit"] != run["run5"]["git_commit"]:
+        raise ValueError("the peer comparison used other run 5 models than the exported run 5")
+    notes = run["notes"]
+    if tuple(notes) != PEER_NOTE_KEYS or not all(f"**{notes[k]}**" in summary for k in PEER_NOTE_KEYS):
+        raise ValueError("summary.md does not have the four notes of run.json")
+    counts = run["counts"]
+    if f"labelled peer videos: {counts['labelled_peer_videos']}." not in summary:
+        raise ValueError("summary.md does not have the expected lines")
+    shown = [*matches["peer"], *(p.strip() for s in sanity["peers"].dropna() for p in str(s).split(","))]
+    if not all(PEER_NAME.fullmatch(str(p)) for p in shown):
+        raise ValueError("a peer channel is not named Peer channel A, B, ...")
+    targets = list(sanity["target"])
+    if len(targets) != counts["targets"] or len(picks) != counts["suggestions"] or int(sanity["weak"].sum()) != counts["weak_targets"]:
+        raise ValueError("the result files do not match the counts of run.json")
+    if set(matches["target"]) != set(targets) or not set(picks["target"]) | set(effects["target"]) <= set(targets):
+        raise ValueError("the result files have other targets than sanity.csv")
+    if missing := [t for t in targets if t not in names]:
+        raise ValueError(f"{len(missing)} target(s) have no Derana channel name")
+    counted = effects.groupby(["target", "class"]).size()
+    if not classes.set_index(["target", "class"])["values"].astype(int).sort_index().equals(counted.astype(int).sort_index()):
+        raise ValueError("classes.csv does not match effects.csv")
+    if set(effects["class"]) - set(PEER_CLASSES):
+        raise ValueError("effects.csv has an unknown class")
+    if set(effects["practice"]) - set(PRACTICE_LABELS):
+        raise ValueError("effects.csv has an unknown practice")
+    number = lambda v: None if pd.isna(v) else round(float(v), 6)
+    flag = lambda v: str(v) == "True"
+    inputs = run_dir.parent / RUN5_NAME / "models/inputs_base_train.parquet"
+    if not inputs.is_file():
+        raise ValueError("the peer comparison needs the run 5 training inputs")
+    train = pd.read_parquet(inputs, columns=[*QUINTILE_PRACTICES, "text_missing"])
+    if not train.index.isin(owners.index).all():
+        raise ValueError("a run 5 training row has no channel")
+    owner = owners.loc[train.index].to_numpy()
+    channels = []
+    for row in sanity.itertuples():
+        t = row.target
+        candidates = matches[matches["target"] == t].sort_values("rank", kind="stable")
+        kept = [p for p, m in zip(candidates["peer"], candidates["matched"]) if flag(m)]
+        listed = [p.strip() for p in str(row.peers).split(",")] if isinstance(row.peers, str) and row.peers.strip() else []
+        if kept != listed:
+            raise ValueError("matches.csv and sanity.csv name other matched peers")
+        weak = flag(row.weak)
+        status = "no_similar_peer" if not kept else "weak" if weak else "compared"
+        own, mine = effects[effects["target"] == t], picks[picks["target"] == t].sort_values("rank", kind="stable")
+        if status != "compared" and (len(own) or len(mine)):
+            raise ValueError("a target without a passed peer check has effects or suggestions")
+        if f"| {t} | {row.peers if kept else 'no similar peer'} |" not in summary:
+            raise ValueError("summary.md does not list the targets of sanity.csv")
+        suggestions = []
+        for s in mine.itertuples():
+            same = own[(own["practice"] == s.practice) & np.isclose(own["value"], s.value) & (own["class"] == "Works for both")
+                       & ~own["typical_bin"].map(flag)]
+            if not (np.isclose(same["derana_effect"], s.derana_effect) & np.isclose(same["peer_effect"], s.peer_effect)).any():
+                raise ValueError("a suggestion is not a \"Works for both\" value of effects.csv outside the typical bin")
+            suggestions.append({
+                "rank": int(s.rank), "practice": s.practice, "label": PRACTICE_LABELS[s.practice],
+                "value": number(s.value), "typical": number(s.typical_value),
+                "value_text": practice_value_text(s.practice, s.value), "typical_text": practice_value_text(s.practice, s.typical_value),
+                "text": suggestion_text(s.practice, s.value, s.typical_value),
+                "derana_effect": number(s.derana_effect), "peer_effect": number(s.peer_effect), "verdict": "Works for both",
+                "note": suggestion_note(s.practice, s.value, s.typical_value)})
+        edges = {}
+        for p in [q for q in QUINTILE_PRACTICES if q in set(own["practice"])]:
+            cut, values, typical = quintile_bins(train[owner == t], p)
+            rows = own[own["practice"] == p]
+            redrawn = [b < len(values) and np.isclose(values[b], v) for b, v in zip(rows["bin"].astype(int), rows["value"])]
+            typicals = mine.loc[mine["practice"] == p, "typical_value"]
+            if not all(redrawn) or not np.isclose(typicals, typical).all():
+                raise ValueError("the quintile bins of effects.csv do not come out of the run 5 training inputs")
+            edges[p] = [float(e) for e in cut]
+        own_classes = classes[classes["target"] == t].set_index("class")["values"]
+        channels.append({
+            "channel_name": names[t], "status": status,
+            "candidates": [{"rank": int(c.rank), "peer": c.peer, "similarity": number(c.similarity), "matched": flag(c.matched)}
+                           for c in candidates.itertuples()],
+            "check": {"train_videos": int(row.train_videos), "newest_videos": int(row.newest_videos),
+                      "newest_above": int(row.newest_above), "roc_auc": number(row.roc_auc), "weak": weak,
+                      "reason": "" if pd.isna(row.reason) else str(row.reason)},
+            "classes": {key: int(own_classes.get(name, 0)) for name, key in PEER_CLASSES.items()} if status == "compared" else None,
+            "suggestions": suggestions,
+            "effects": [{"practice": p, "label": PRACTICE_LABELS[p], "value": number(v), "value_text": practice_value_text(p, v),
+                         "typical_bin": flag(b), "derana_effect": number(d), "peer_effect": number(e), "verdict": c}
+                        for p, v, b, d, e, c in zip(own["practice"], own["value"], own["typical_bin"], own["derana_effect"],
+                                                    own["peer_effect"], own["class"])],
+            "quintile_edges": edges,
+        })
+    settings = run["settings"]
+    result = {
+        "plan": PEER_PLAN, "run_git_commit": run["git_commit"], "freeze_id": run["freeze"]["freeze_id"],
+        "notes": {k: notes[k] for k in PEER_NOTE_KEYS},
+        "counts": {"targets": len(channels), "matched": sum(c["status"] != "no_similar_peer" for c in channels),
+                   "compared": sum(c["status"] == "compared" for c in channels), "peers": int(counts["peers"]),
+                   "labelled_peer_videos": int(counts["labelled_peer_videos"]), "suggestions": int(counts["suggestions"])},
+        "settings": {k: settings[k] for k in ("top_peers", "min_similarity", "weak_below", "min_newest", "margin", "max_suggestions")},
+        "channels": channels,
+    }
+    if CHANNEL_ID.search(json.dumps(result, ensure_ascii=False)):
+        raise ValueError("the peer comparison export would hold a channel id")
+    return result
+
+
+def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str], peer_dir: Path | None = None) -> dict[str, bytes]:
+    """The content of every exported file by its path in the artifacts folder. With peer_dir (results/peer_comparison/)
+    holding a run.json, also peers.json; without it every file is as before."""
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     index = pd.read_csv(run_dir / "models/index.csv").query("strategy == @STRATEGY")
     table, _ = dataset.build_dataset(obs, cutoff)
@@ -571,9 +814,9 @@ def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) ->
     dump = lambda data: json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
     found = results(run_dir, table, index, names, indicators(obs, cutoff))
     run5_dir, run5_results, run5_models = run_dir.parent / RUN5_NAME, None, {}
+    owners = table.set_index("video_id")["channel_id"]
     if (run5_dir / "run.json").is_file():
         run5_results = run5(run5_dir, run_dir)
-        owners = table.set_index("video_id")["channel_id"]
         planned["run5"], run5_models = run5_plan(run5_dir, planned, owners)  # without run 5, plan.json is as before
     files = {"predictions.json": dump({"freeze_id": run["freeze_id"], "data_up_to": last_day, **found}),
              "plan.json": dump(planned),
@@ -583,6 +826,8 @@ def build(run_dir: Path, obs: pd.DataFrame, cutoff, names: Mapping[str, str]) ->
         files["holdout.json"] = dump(holdout(run_dir / "holdout", second if second.is_dir() else None))
     if run5_results is not None:
         files["run5.json"] = dump(run5_results)
+    if peer_dir is not None and (peer_dir / "run.json").is_file():
+        files["peers.json"] = dump(peers(peer_dir, names, run_dir, owners))
     saved = index.set_index("channel_id")["file"]
     files |= {c["model"]: (run_dir / "models" / saved[c["channel_id"]]).read_bytes() for c in planned["channels"]}
     files |= run5_models
@@ -608,7 +853,8 @@ def main() -> int:
     run_dir = dataset.freeze.RESULTS / "modeling" / manifest["freeze_id"] / final.RUN_NAME
     if json.loads((run_dir / "run.json").read_text(encoding="utf-8"))["content_sha256"] != manifest["content_sha256"]:
         raise SystemExit("the final run was made on another freeze")
-    files = build(run_dir, obs, dataset.freeze.manifest_cutoff(manifest), dataset.channel_names())
+    files = build(run_dir, obs, dataset.freeze.manifest_cutoff(manifest), dataset.channel_names(),
+                  dataset.freeze.RESULTS / PEER_RESULTS)
     write(files, page.ARTIFACTS)
     for name, content in files.items():
         print(f"{len(content):>9,} bytes  {name}")

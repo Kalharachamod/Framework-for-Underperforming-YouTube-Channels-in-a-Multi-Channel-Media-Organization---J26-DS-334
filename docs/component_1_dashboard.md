@@ -1,19 +1,22 @@
-# Component 1 dashboard: collection status, portfolio, predictions and holdout validation
+# Component 1 dashboard: collection status, portfolio, predictions, holdout validation and peer comparison
 
 The Component 1 pages in the shared UI (`/c1/*`) show only the owned Derana
 channels. Data Collection and Channel Portfolio show live data from the `c1`
 schema. Predictions shows the saved results of the final model run (run 4,
 XGBoost, `similarity_weighted`) and needs no database. Holdout validation shows the
 saved holdout test (Refinement 3) on unseen channels: aggregate results and channels by
-number only, also without a database.
+number only, also without a database. Peer comparison shows the saved peer comparison
+of 31 Dec 2026: Derana channels by name, peer channels only as "Peer channel A, B, ...",
+also without a database.
 
 | Page | Route | Data |
 |---|---|---|
 | Data Collection | `/c1/collection` | Last nightly run (start, end, status), next run "02:00 Asia/Colombo (planned)", Derana channels and videos tracked, snapshots per collection day |
 | Channel Portfolio | `/c1/portfolio` | Per Derana channel: latest subscribers, total views, video count, views per subscriber, change since the previous snapshot, 60-day trend line |
-| Predictions | `/c1/predictions` | Final test results, test videos with class, confidence, reasons and normalized indicators, SHAP importance, top opportunities, and "Plan a video" (all run 4), and a run 5 card beside them (added experiment, both warnings). "Plan a video" also takes an optional title, description and number of tags; when one is filled, a run 5 line is added under the run 4 estimate. Exported files, see below |
-| Model & Methodology | `/c1/methodology` | Static description of the method (including the run 5 text-style step, no numbers) and the project timeline, with a link to Predictions, from the run 5 timeline item to Predictions, and from the holdout and holdout run 5 timeline items to Holdout validation |
+| Predictions | `/c1/predictions` | Final test results, test videos with class, confidence, reasons and normalized indicators, SHAP importance, top opportunities, and "Plan a video" (all run 4), and a run 5 card beside them (added experiment, both warnings). "Plan a video" also takes an optional title, description and number of tags; when one is filled, a run 5 line is added under the run 4 estimate. With `peers.json`, "Plan a video" also shows the channel's suggestions from similar channels and a "Peers agree" badge in "How to improve this plan" (display only, see "Suggestions from similar channels"). Exported files, see below |
+| Model & Methodology | `/c1/methodology` | Static description of the method (including the run 5 text-style step, no numbers) and the project timeline, with a link to Predictions, from the run 5 timeline item to Predictions, from the holdout and holdout run 5 timeline items to Holdout validation, and from the 31 Dec 2026 peer comparison item to Peer comparison |
 | Holdout validation | `/c1/holdout` | The holdout test on 15 unseen channels: primary metric with its interval next to the Derana test, overall ROC-AUC, similarity-weighted against traditional pooling, the two pre-registered rules, classes against the majority baseline, anonymized per-channel rows and limitations. Below them, once exported, the holdout run 5 as a secondary second look (see "Holdout run 5 block"). Exported file, see below |
+| Peer comparison | `/c1/peers` | The four notes in bold; per Derana channel (selector): matched peers with similarity, the peer model check, up to 3 suggestions in plain words with both effects in percentage points, a "Works for both" badge and the exploratory note where one applies, the four class counts and every compared value; an overview table of all channels; limitations. Exported file, see "Peer comparison page" |
 
 Every number on the first two pages carries "As of <time> Asia/Colombo · YouTube Data API v3 · collected
 nightly". The old mock-up paths redirect: `/c1/growth-prediction` (and
@@ -23,7 +26,9 @@ nightly". The old mock-up paths redirect: `/c1/growth-prediction` (and
 **Sidebar.** `C1_NAV` in the shared `frontend/src/routes/AppRoutes.tsx` lists Data
 Collection, Channel Portfolio, Predictions (icon `neural`), Model & Methodology and
 Holdout validation (icon `evaluation`). The two new entries were added on 28 Dec 2026
-with the team leader's approval; nothing else in that file changed.
+with the team leader's approval; nothing else in that file changed. On 31 Dec 2026 one
+more line was added, also approved by the team leader: Peer comparison (`/c1/peers`, icon
+`venn`); nothing else in that file changed.
 
 ## Predictions page
 
@@ -41,6 +46,7 @@ backend/services/component_1/artifacts/ (committed) ── PredictionStore ─�
 | `holdout.json` | the holdout test for the Holdout validation page (see below); written only if `run4_final/holdout/` exists. With `run5_text/holdout/` beside it, also `run5` (see "Holdout run 5 block"); without it the file is byte for byte as before |
 | `run5.json` | run 5 (text-style features) for the card beside the run 4 results (see "Run 5 card"); written only if `run5_text/run.json` exists next to `run4_final/` |
 | `run5_models/<channel_id>.json` | with run 5: the 8 saved run 5 `similarity_weighted` XGBoost models of the offered channels, for the run 5 estimate of "Plan a video" (see "Plan a video with text"); `plan.json` then also holds `run5` (the 42 run 5 columns in their saved order, the run 5 threshold, each channel's model path, each channel's median text features for a blank field, and the run 5 track record on the reused test week) |
+| `peers.json` | the peer comparison for the Peer comparison page (see "Peer comparison page"); written only if `results/peer_comparison/run.json` exists. Without it every other file is byte for byte as before |
 | `manifest.json` | freeze id, run and SHA-256 checksums; the backend refuses files that do not match |
 
 The export writes a fixed list of fields: no secrets, no organization, only owned
@@ -402,6 +408,171 @@ Restart the backend afterwards. The file pins xgboost 3.2.0, the version that tr
 the models. It also installs LightGBM, scikit-learn and SHAP, which the backend does
 not use.
 
+### Suggestions from similar channels (peer comparison in Plan a video)
+
+Added 31 Dec 2026. Display only: it reads `peers.json` (see "Peer comparison page") and
+changes no estimate, threshold, reason or "How to improve this plan" suggestion. The
+page asks `GET /predictions/peers` once. If it is not exported, cannot be read, or does
+not cover the chosen channel, nothing extra is shown and there is no error. The channel
+is matched by its name in `peers.json` and `plan.json`; both come from the same names in
+local config.
+
+**Inside the result box**, right under the estimate lines (after the warnings, before
+"Your choices"), the section "Suggestions from similar channels":
+- "Matched peers: Peer channel E, Peer channel G, ..." (the matched peers only, by letter).
+- Up to 3 suggestions, each with:
+  - its "Works for both" badge and plain sentence;
+  - the plan's own value beside it: "Your plan already does this" when that value is
+    in the suggested bin, otherwise "Your plan: <value>, consider <suggested value>";
+  - its exploratory note, if it has one.
+- One line, the causal note of `peers.json` ("Correlational, not causal: ..."), and a link
+  to the Peer comparison page.
+- A channel with no similar peer, or with weak peer evidence, gets one line instead:
+  "Suggestions from similar channels: none, as no similar channel was found for this
+  channel." or "... none, as the evidence from similar channels is weak for this channel
+  (<reason>)."
+
+**The plan's own value.**
+- Length, hour and weekday are the values asked for. The gap is the one the estimate
+  used, so the channel's typical gap when the field was not changed.
+- Text-style practices compare with the typed title, description and number of tags. If
+  that field was left blank (white space only), the line says so: "the title was left
+  blank, so the channel's typical value was used (about <typical>); consider <value>".
+- The typed text is turned into its form features in the browser by
+  `frontend/src/features/component_1/textStyle.ts`, a copy of `text_style.py`. Only
+  counts come out, and the text is not sent anywhere for this.
+- `frontend/tests/c1_text_style_cases.json` holds the Python values for 169 invented
+  titles and 173 invented descriptions. Both `test_c1_text_style.py` and the frontend
+  tests check them, so the two copies agree.
+- A title with no letters to count for a share gets "the title has no (Latin) letters to
+  count".
+
+**The bins** are those of `peer_comparison.py` (`Practice.bin_of()`):
+- Title and description length, description lines and tags use quintile bins. A value
+  is in bin b when b of the channel's `quintile_edges` are at or below it.
+- Every other practice uses the nearest compared value of the channel's `effects`
+  (clipped to their range; the first on a tie). This is the Refinement 1 grid for length
+  and gap.
+- A `peers.json` exported before `quintile_edges` existed has no edges. A quintile
+  suggestion then shows "Your plan: <value> (suggested: <value>)" without a verdict,
+  until the export is run again.
+
+**"Peers agree"** in "How to improve this plan":
+- A badge on each change whose practice (length, hour, weekday or gap) and new value are
+  "Works for both" in the channel's `effects`. The match is by practice and value on the
+  same Refinement 1 grid, to 6 decimals.
+- Only for a channel whose peer check passed. On 31 Dec 2026 the length and gap values of
+  `effects` were checked to equal `plan.json`'s `suggestion_grid` for all 7 compared
+  channels.
+- The suggestions, their order and their estimates are unchanged.
+
+## Peer comparison page
+
+`/c1/peers` shows the pre-registered peer comparison of 31 Dec 2026 (plan:
+`docs/component_1_peer_plan.md`; results: "Peer comparison (31 Dec 2026)" in
+`docs/component_1_model_data.md`). It is correlational, not causal.
+
+```
+results/peer_comparison/ ──> export_dashboard.py (you run it) ──> artifacts/peers.json
+  ──> GET /api/v1/component-1/predictions/peers ──> /c1/peers
+```
+
+**Files read.** `peers()` in `export_dashboard.py` reads only `summary.md`, `run.json`,
+`sanity.csv`, `matches.csv`, `classes.csv`, `suggestions.csv` and `effects.csv`. It never
+opens `peer_key.csv` or the peer snapshot. Derana channels are named from the cohort
+names in local config; peers appear only as "Peer channel A, B, ...", with no channel
+id, title or name. For the quintile edges (see "Fields") it also reads four columns
+(`title_chars`, `description_chars`, `description_lines`, `tag_count`) and
+`text_missing` of the run 5 training inputs, `run5_text/models/inputs_base_train.parquet`.
+
+**Checks.** The export stops with an error, and writes nothing, if:
+- the run was not made under its plan, on another freeze than run 4 or with other run 5
+  models;
+- the four bold notes or the expected count lines are missing from `summary.md`, or a
+  Derana channel has no row there;
+- a peer is not named "Peer channel X";
+- counts differ from `run.json`, or targets differ between the files, or a target has no
+  Derana channel name;
+- `classes.csv` does not match the classes counted from `effects.csv`, or `effects.csv`
+  has an unknown class or practice;
+- the matched peers in `matches.csv` differ from `sanity.csv`;
+- a channel without a passed peer check has effects or suggestions;
+- a suggestion is not a "Works for both" row outside the typical bin with the same
+  effects;
+- the run 5 training inputs are missing, a row of them has no channel, or the redrawn
+  quintile bins do not give back every bin value of `effects.csv` and every typical
+  value of `suggestions.csv`;
+- the output would hold a channel id.
+
+**Fields.** `plan`, `run_git_commit`, `freeze_id`, `notes` (the four notes: causal,
+label, text, peers), `counts` (targets, matched, compared, peers, labelled peer videos,
+suggestions), `settings` (top peers, minimum similarity 0.5, weak below, minimum newest
+videos, margin 0.02, at most 3 suggestions) and `channels`. Each channel has
+`channel_name`, `status` (`compared`, `weak` or `no_similar_peer`), `candidates` (rank,
+peer letter, similarity, matched), `check` (train and newest videos, newest above,
+ROC-AUC, weak, reason), `classes` (the four counts, or null without a check),
+`suggestions`, `effects` (every compared practice value with both effects and its
+class) and `quintile_edges`. A suggestion holds its practice, label, value and typical
+value (as numbers and as text), a plain sentence, the Derana and peer effects, the
+verdict "Works for both" and an optional note.
+
+`quintile_edges` gives, for each compared channel, the edges of the comparison's quintile
+bins for the four text practices in its `effects`, for "Plan a video". They are redrawn
+exactly as `peer_comparison.practices()` draws them, from the channel's run 5 training
+rows with text. This is not a new analysis: the export stops unless they give back the
+comparison's own bin values and typical values. They hold numbers only and are empty for
+the other channels. On the real results (checked in memory on 31 Dec 2026, nothing
+written), every bin value and typical value of the 7 compared channels came back.
+
+**Plain sentences.** The export writes each suggestion as one sentence, for example
+"Add one emoji to the title", "Publish at 19:00–19:59 instead of 17:00–17:59", "Make
+the video about <length> long instead of about <length>" (lengths written as on the
+Predictions page, such as "35 min 0 s") or "Use no links in the description instead of
+about 2". An unknown practice stops the export.
+
+**Exploratory notes** (not pre-registered, set by fixed rules in the export, shown next
+to the suggestion they affect):
+- content type: a length suggestion of at least 1,800 s and at least twice the typical
+  length. The note says length acts partly as a proxy for content type (full programmes
+  against clips). On the real results it applies to Ada Derana, TV Derana and Ada Derana
+  News Channel | English, not to FM Derana.
+- near typical: a quintile suggestion whose value is within 1% of the typical value. The
+  note says the value is practically the typical value, an artifact of the quintile bin
+  edge. On the real results it applies to Dream Star's description length (1,925 against
+  1,919 characters).
+
+**What the page shows.**
+- An introduction and the four notes in bold.
+- The headline: Derana channels, channels with a similar peer ("7 of 10"), peer
+  channels, labelled peer videos and suggestions.
+- A "Derana channel" selector (first compared channel by default), then for that
+  channel:
+  - "Matched peers" with similarity, and those below 0.5; or "No similar peer" with the
+    closest candidates;
+  - "Peer model check": ROC-AUC, newest and older videos, and why it is weak where it
+    is; "Not run" without a similar peer;
+  - "Suggestions": up to 3, each with a "Works for both" badge, the sentence, the Derana
+    and peer effects in percentage points, and its exploratory note;
+  - "Classes of the compared values": the counts of Works for both, Peer only, Avoid
+    and Unclear, and a collapsed table of every compared value.
+- "All Derana channels": a table with, per channel, the matched peers (similarity), the
+  peer model ROC-AUC, the status, the "Works for both" count and the number of
+  suggestions.
+- Limitations: one practice changed at a time while the others stay fixed, few peers,
+  fixed cut-offs, one snapshot.
+
+The page never uses the word for rival organizations and names no other organization.
+
+**Refresh.** Run the export yourself; it writes `peers.json` only if
+`results/peer_comparison/run.json` exists, and leaves every other file unchanged:
+
+```powershell
+.venv\Scripts\python.exe -I -B research/component_1/modeling/export_dashboard.py
+```
+
+Without `peers.json` the endpoint returns 404 and the page says "Component 1 peer
+comparison: not available".
+
 ## Data path and access control
 
 ```
@@ -501,6 +672,16 @@ strongest first, each with `typical`), `track_record` (run 5) and `track_record_
 404 if the export has no run 5 models or the channel has none, 422 for an invalid field
 (named by its location only) or an unused category, 503 if the files cannot be read or
 XGBoost is missing. Every answer from the route carries `Cache-Control: no-store`.
+
+`GET /api/v1/component-1/predictions/peers`: the exported peer comparison (see "Peer
+comparison page"): plan, run commit, freeze, the four notes, counts, settings and
+`channels` (Derana channel name, status, candidates by peer letter with similarity,
+peer model check, class counts, up to 3 suggestions with both effects and an optional
+exploratory note, every compared value, and `quintile_edges` for "Plan a video"). The
+schema refuses unknown fields, a peer not named "Peer channel X", more than 3
+suggestions, a note marked pre-registered, an unknown practice and edges of another
+practice. A file exported before `quintile_edges` is served with empty edges. 404 if the export has no `peers.json`, 503 if the files cannot be read.
+No XGBoost needed.
 
 The next run time is computed from the planned 02:00 Asia/Colombo schedule
 (`basis: "planned"`); the real scheduler is outside the `c1` schema.
@@ -734,6 +915,80 @@ State on 2026-10-21: 000–004 applied in Supabase on 20 Oct 2026, cohort
   - the Methodology "Holdout run 5" timeline link to `/c1/holdout`.
 - The export was not run here. On the real files, `holdout()` without the run 5 folder
   gave the committed bytes, and with it every other key was unchanged.
+
+## Validation of the Peer comparison page (2026-12-31)
+
+- `test_c1_export_dashboard.py`:
+  - `peers()` on made-up files:
+    - a planted `peer_key.csv` holds a secret peer id and title, and the export still
+      works when it is replaced by a folder, so it is never opened;
+    - peers by letter only, Derana channels by name;
+    - status, candidates and the peer check of a compared, a weak and an unmatched
+      channel;
+    - suggestions with their sentences and notes, and a sentence for every practice;
+    - both exploratory note rules, on values that do and do not qualify (including a
+      long length that is not twice the typical length, and a practice that is not a
+      quintile);
+  - 13 ways the files can disagree, a missing Derana name and an id in a peer name, each
+    of which stops the export.
+  - The full export with the peer folder adds only `peers.json` (and its manifest
+    entry); every other file is unchanged.
+  - The committed file once exported, against the values in
+    `docs/component_1_model_data.md` (skipped until then).
+- `test_c1_predictions_api.py`: the file served as exported, 404 without it, 503 for a
+  damaged file; a channel id, a peer name, an unknown field, 4 suggestions, a
+  pre-registered note and an unknown practice each refused by the schema; the committed
+  file once exported (skipped until then).
+- `test_c1_no_competitor_exposure.py`: the page, its route, API code and tests are
+  scanned; none holds a peer channel id from config; the page names peers only as "Peer
+  channel X"; the committed file, once exported, holds no channel id (skipped until
+  then).
+- `frontend/tests/component1.test.tsx`, with a mocked API: the four notes in bold; the
+  headline; matched peers with similarity; the peer check, weak and not run; up to 3
+  suggestions with the badge, both effects in pp and the exploratory notes; the class
+  counts and the table of compared values; the overview table; switching channels; a
+  response of the wrong shape refused; 404 shown as "not available"; the Methodology
+  31 Dec 2026 timeline link to `/c1/peers`.
+- Results: C1 Python suite 569 passed, 3 skipped (the committed `peers.json` checks);
+  frontend 115 passed; `npx tsc -b` passes.
+- The export was not run here, so the page has not yet been seen with the real results.
+
+## Validation of the peer suggestions in Plan a video (2026-12-31)
+
+- `test_c1_export_dashboard.py`:
+  - `quintile_edges` from made-up run 5 training inputs: the expected edges. A row
+    without text and another channel's rows would move them, so neither is used.
+  - Three more ways the files can disagree, each of which stops the export: a changed
+    bin value, a bin that does not exist, a changed typical value. Also stopped: missing
+    training inputs, and a training row without a channel.
+  - The full export with the peer folder: the edges of the made-up inputs.
+  - The committed file: edges for every quintile practice of each compared channel and
+    none for the others.
+- `test_c1_predictions_api.py`: edges of another practice or of the wrong type refused;
+  a file exported before the field served with empty edges.
+- `test_c1_text_style.py`: the frontend case file holds exactly the `text_style.py` values.
+- `test_c1_no_competitor_exposure.py`: `PeerPlan.tsx`, `PlanVideo.tsx` and `textStyle.ts`
+  are scanned, and the peer block names peers only by letter.
+- `frontend/tests/component1.test.tsx`, with a mocked API:
+  - the block inside the result box, after the estimate lines and before "Your choices";
+  - matched peers by letter only; three suggestions with the badge;
+  - "Your plan: ..., consider ..." and the typical-value line for a blank title;
+  - the exploratory note next to its suggestion, the causal line and the link;
+  - after typing a title with one emoji and choosing 19:00, "Your plan already does
+    this" twice;
+  - "Peers agree" on exactly the changes with a "Works for both" value. The estimate, the
+    request, the suggestions, their order and their estimates are the same as without
+    `peers.json`;
+  - the one-line no-peer and weak cases, with no badge;
+  - nothing extra, and no error, when `peers.json` is not exported, unreadable or
+    without the channel;
+  - the logic: bins by edges and by nearest value (ties, clipping, NaN, missing edges),
+    the blank-field and nothing-to-count cases, "Peers agree" matching to 6 decimals;
+  - `textStyle.ts` against the 342 Python cases.
+- Results: the touched Python files pass except
+  `CommittedFilesTests::test_the_peer_file_has_the_documented_results_and_peers_by_letter_only`,
+  which fails because the committed `peers.json` was exported before `quintile_edges`.
+  It passes once the export is run again. Frontend 126 passed; `npx tsc -b` passes.
 
 ## Limits
 

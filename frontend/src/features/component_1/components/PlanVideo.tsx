@@ -4,9 +4,10 @@ import { Badge, Card, Select } from "../../../components/common/ui";
 import { useApi } from "../../../hooks/useApi";
 import { int, pct } from "../../../utils/format";
 import {
-  getPlan, type PlanChannel, type PlanImprovement, type PlanOptions, type PlanQuery, type PlanResponse, postPlanRun5,
-  type Run5PlanQuery, type Run5PlanResponse, type TrackRecord,
+  getPeers, getPlan, type PeerChannel, type PeersResponse, type PlanChannel, type PlanImprovement, type PlanOptions, type PlanQuery,
+  type PlanResponse, postPlanRun5, type Run5PlanQuery, type Run5PlanResponse, type TrackRecord,
 } from "../api";
+import { PeerPlanSuggestions, peersAgree } from "./PeerPlan";
 import { DAYS, hourText, ReasonList } from "./ReasonList";
 import { ClassBadge, ConfidenceBadge } from "./Verdict";
 
@@ -42,7 +43,7 @@ function TrackRecordLine({ record, label = "Track record" }: { record: TrackReco
   );
 }
 
-function Estimate({ plan, run5 }: { plan: PlanResponse; run5?: ReactNode }) {
+function Estimate({ plan, run5, peers }: { plan: PlanResponse; run5?: ReactNode; peers?: ReactNode }) {
   const { track_record: record } = plan;
   const choices = plan.reasons.filter((r) => r.kind === "choice");
   const history = plan.reasons.filter((r) => r.kind === "history");
@@ -58,6 +59,7 @@ function Estimate({ plan, run5 }: { plan: PlanResponse; run5?: ReactNode }) {
           <ul className="c1-reasons">{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </div>
       )}
+      {peers}
       <div className="c1-columns">
         {choices.length > 0 && <div><h3>Your choices</h3><ReasonList reasons={choices} /></div>}
         {history.length > 0 && <div><h3>The channel's history</h3><ReasonList reasons={history} /></div>}
@@ -112,8 +114,10 @@ function points(gain: number): string {
 }
 
 /** Up to 3 changes inside the channel's usual range that bring the plan to its usual level (the rules of Refinement 1).
- * For a plan above that level but outside the usual range, plans inside it that also reach it (a dashboard addition). */
-export function Improvement({ data }: { data: PlanImprovement }) {
+ * For a plan above that level but outside the usual range, plans inside it that also reach it (a dashboard addition).
+ * `peer`: the channel in peers.json, if exported; a change whose value is "Works for both" there gets "Peers agree"
+ * (display only: the suggestions and their order are unchanged). */
+export function Improvement({ data, peer }: { data: PlanImprovement; peer?: PeerChannel }) {
   return (
     <section className="c1-improve" aria-label="How to improve this plan">
       <h3>How to improve this plan</h3>
@@ -124,7 +128,10 @@ export function Improvement({ data }: { data: PlanImprovement }) {
             {data.suggestions.map((s) => (
               <li key={s.changes.map((c) => `${c.feature} ${c.new}`).join(" ")}>
                 <ul className="c1-reasons">
-                  {s.changes.map((c) => <li key={c.feature}><strong>{c.label}:</strong> {c.old} → {c.new}</li>)}
+                  {s.changes.map((c) => (
+                    <li key={c.feature}><strong>{c.label}:</strong> {c.old} → {c.new}
+                      {peersAgree(peer, c, s) && <>{" "}<Badge tone="ok">Peers agree</Badge></>}</li>
+                  ))}
                 </ul>
                 <p>New estimate <strong>{pct(s.probability)}</strong> <span className="muted">({points(s.gain)})</span>.
                   Confidence: <ConfidenceBadge level={s.confidence} /></p>
@@ -145,7 +152,7 @@ export function Improvement({ data }: { data: PlanImprovement }) {
  * The title, description and number of tags are optional: when one is filled, the run 5 estimate is asked too. They
  * live only in this component's state and the POST body (never in storage or the URL), and the form is mounted anew
  * for each channel, so a channel change clears them. */
-function PlanForm({ channel }: { channel: PlanChannel }) {
+function PlanForm({ channel, peers, peer }: { channel: PlanChannel; peers: PeersResponse | null; peer?: PeerChannel }) {
   const typicalGap = String(Number((channel.typical_gap_days * 24).toFixed(2)));
   const [minutes, setMinutes] = useState(String(Math.floor(channel.typical_length / 60)));
   const [seconds, setSeconds] = useState(String(channel.typical_length % 60));
@@ -215,10 +222,14 @@ function PlanForm({ channel }: { channel: PlanChannel }) {
         and, if you like, a whole number of tags from 0 to 500.</p>}
       {state.status === "loading" && <Loading label="Estimating…" />}
       {state.status === "error" && <ErrorState error={state.error} onRetry={state.reload} what="The estimate" />}
-      {state.status === "success" && (
+      {state.status === "success" && asked && (
         <>
-          <Estimate plan={state.data} run5={askedRun5 && <Run5Estimate query={askedRun5} />} />
-          <Improvement data={state.data.improvement} />
+          <Estimate plan={state.data} run5={askedRun5 && <Run5Estimate query={askedRun5} />}
+            peers={peers && peer && <PeerPlanSuggestions peers={peers} channel={peer} facts={{
+              duration_seconds: asked.duration_seconds, publish_hour: asked.publish_hour, publish_weekday: asked.publish_weekday,
+              days_since_previous_upload: state.data.days_since_previous_upload, title, description, tags,
+            }} />} />
+          <Improvement data={state.data.improvement} peer={peer} />
         </>
       )}
     </>
@@ -228,6 +239,10 @@ function PlanForm({ channel }: { channel: PlanChannel }) {
 export function PlanVideo({ options }: { options: PlanOptions }) {
   const [channelId, setChannelId] = useState(options.channels[0]?.channel_id ?? "");
   const channel = options.channels.find((c) => c.channel_id === channelId);
+  // The peer comparison, if exported; without it (or if it cannot be read) nothing extra is shown.
+  const peerState = useApi((signal) => getPeers(signal), []);
+  const peers = peerState.status === "success" ? peerState.data : null;
+  const peer = peers?.channels.find((c) => c.channel_name === channel?.channel_name);
   return (
     <Card title="Plan a video" info="Scores a made-up video with the saved model of the chosen channel, in the channel's state at the data freeze.">
       {!options.available || !channel ? (
@@ -236,7 +251,7 @@ export function PlanVideo({ options }: { options: PlanOptions }) {
         <>
           <Select id="c1-plan-channel" label="Channel" value={channelId} onChange={setChannelId}
             options={options.channels.map((c) => ({ value: c.channel_id, label: c.channel_name }))} />
-          <PlanForm key={channelId} channel={channel} />
+          <PlanForm key={channelId} channel={channel} peers={peers} peer={peer} />
           <p className="muted c1-note">The estimate describes patterns in past videos. It does not prove that changing the length or
             the hour would bring more views.</p>
           {options.not_enough_history.length > 0 && (

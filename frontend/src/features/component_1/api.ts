@@ -545,6 +545,101 @@ export function getHoldout(signal?: AbortSignal): Promise<HoldoutResponse> {
   return getJson(`${BASE}/holdout`, {}, isHoldout, signal);
 }
 
+// Peer comparison ------------------------------------------------------------------------------
+
+export type PeerVerdict = "Works for both" | "Peer only" | "Avoid" | "Unclear";
+
+/** One of a Derana channel's three most similar peer channels, by letter only; `matched` at similarity 0.5 or more. */
+export interface PeerCandidate {
+  rank: number;
+  peer: string;
+  similarity: number;
+  matched: boolean;
+}
+
+/** An exploratory note on one suggestion (not pre-registered). */
+export interface PeerNote {
+  kind: "content_type" | "near_typical";
+  pre_registered: false;
+  text: string;
+}
+
+/** A practice value that is "Works for both" outside the channel's typical bin. Effects: mean change in predicted chance. */
+export interface PeerSuggestion {
+  rank: number;
+  practice: string;
+  label: string;
+  value: number;
+  typical: number;
+  value_text: string;
+  typical_text: string;
+  text: string;
+  derana_effect: number;
+  peer_effect: number;
+  verdict: "Works for both";
+  note: PeerNote | null;
+}
+
+export interface PeerEffect {
+  practice: string;
+  label: string;
+  value: number;
+  value_text: string;
+  typical_bin: boolean;
+  derana_effect: number;
+  peer_effect: number;
+  verdict: PeerVerdict;
+}
+
+/** One Derana channel, by name. `classes` is null and the lists are empty unless the peer model check passed. */
+export interface PeerChannel {
+  channel_name: string;
+  status: "compared" | "no_similar_peer" | "weak";
+  candidates: PeerCandidate[];
+  check: { train_videos: number; newest_videos: number; newest_above: number; roc_auc: number | null; weak: boolean; reason: string };
+  classes: { works_for_both: number; peer_only: number; avoid: number; unclear: number } | null;
+  suggestions: PeerSuggestion[];
+  effects: PeerEffect[];
+  /** The comparison's quintile bin edges of the text practices (a value is in bin b when b edges are at or below it).
+   * Empty unless compared; missing in a file exported before the field. */
+  quintile_edges?: Partial<Record<"title_chars" | "description_chars" | "description_lines" | "tag_count", number[]>>;
+}
+
+/** The peer comparison: correlational, not causal. Peer channels are named Peer channel A, B, ... only. */
+export interface PeersResponse {
+  plan: string;
+  run_git_commit: string;
+  freeze_id: string;
+  /** Shown in bold on the page. */
+  notes: { causal: string; label: string; text: string; peers: string };
+  counts: { targets: number; matched: number; compared: number; peers: number; labelled_peer_videos: number; suggestions: number };
+  settings: { top_peers: number; min_similarity: number; weak_below: number; min_newest: number; margin: number; max_suggestions: number };
+  channels: PeerChannel[];
+}
+
+const PEER_NAME = /^Peer channel [A-Z]{1,2}$/;
+
+function isPeers(data: unknown): data is PeersResponse {
+  return hasKeys(data, ["notes", "counts", "settings", "channels", "run_git_commit"])
+    && hasKeys(data.notes, ["causal", "label", "text", "peers"])
+    && ["causal", "label", "text", "peers"].every((k) => typeof (data.notes as Record<string, unknown>)[k] === "string")
+    && hasKeys(data.counts, ["targets", "matched", "compared", "peers", "labelled_peer_videos", "suggestions"])
+    && hasKeys(data.settings, ["min_similarity", "weak_below", "margin"])
+    && isList(data.channels) && data.channels.every((c) => hasKeys(c, ["channel_name", "status", "candidates", "check", "classes", "suggestions", "effects"])
+      && typeof c.channel_name === "string"
+      && isList(c.candidates) && c.candidates.every((p) => hasKeys(p, ["peer", "similarity", "matched"]) && typeof p.peer === "string" && PEER_NAME.test(p.peer))
+      && hasKeys(c.check, ["train_videos", "newest_videos", "newest_above", "roc_auc", "weak", "reason"])
+      && isList(c.suggestions) && c.suggestions.length <= 3
+      && c.suggestions.every((s) => hasKeys(s, ["text", "derana_effect", "peer_effect", "verdict", "note"]) && typeof s.text === "string")
+      && isList(c.effects)
+      && (c.quintile_edges === undefined || (hasKeys(c.quintile_edges, [])
+        && Object.values(c.quintile_edges).every((e) => isList(e) && e.every((v) => typeof v === "number")))));
+}
+
+export function getPeers(signal?: AbortSignal): Promise<PeersResponse> {
+  return getJson(`${BASE}/predictions/peers`, {}, isPeers, signal);
+}
+
 export function getPredictions(signal?: AbortSignal): Promise<PredictionsResponse> {
   return getJson(`${BASE}/predictions`, {}, isPredictions, signal);
 }

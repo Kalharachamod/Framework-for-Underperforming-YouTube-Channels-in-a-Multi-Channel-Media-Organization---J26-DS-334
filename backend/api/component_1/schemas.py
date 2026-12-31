@@ -3,13 +3,14 @@
 Fields mirror the c1.dashboard_* views and, for the predictions, the files written by
 research/component_1/modeling/export_dashboard.py. There is deliberately no field for
 an organization, cohort, membership role or holdout flag. The holdout test response has
-aggregate results and anonymized channel numbers only: no channel id, name or video.
+aggregate results and anonymized channel numbers only: no channel id, name or video. The
+peer comparison response names Derana channels and peer channels only as "Peer channel A, B, ...".
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -602,6 +603,128 @@ class Run5PlanResponse(_Strict):
     reasons: list[Run5PlanReason]
     track_record: TrackRecord
     track_record_note: str
+
+
+PeerName = Annotated[str, Field(pattern=r"^Peer channel [A-Z]{1,2}$")]
+PeerVerdict = Literal["Works for both", "Peer only", "Avoid", "Unclear"]
+PeerPractice = Literal[
+    "length", "hour", "weekday", "gap", "title_chars", "title_words", "title_has_digit", "title_question_count",
+    "title_exclamation_count", "title_emoji_count", "title_upper_share_latin", "title_sinhala_share", "title_latin_share",
+    "title_tamil_share", "title_separator_count", "title_hashtag_count", "description_chars", "description_lines",
+    "description_url_count", "description_hashtag_count", "description_has_timestamps", "description_is_empty", "tag_count"]
+
+
+class PeerNotes(_Strict):
+    """The four notes of the peer comparison, as written in its results; the page shows them in bold."""
+    causal: str
+    label: str
+    text: str
+    peers: str
+
+
+class PeerCounts(_Strict):
+    targets: int
+    matched: int
+    compared: int
+    peers: int
+    labelled_peer_videos: int
+    suggestions: int
+
+
+class PeerSettings(_Strict):
+    top_peers: int
+    min_similarity: float
+    weak_below: float
+    min_newest: int
+    margin: float
+    max_suggestions: int
+
+
+class PeerCandidate(_Strict):
+    """One of the target's three most similar peer channels, named by letter only; `matched` at similarity 0.5 or more."""
+    rank: int
+    peer: PeerName
+    similarity: float
+    matched: bool
+
+
+class PeerCheck(_Strict):
+    """The peer model check: trained on older peer videos, ROC-AUC on the newest two weeks; null without a peer."""
+    train_videos: int
+    newest_videos: int
+    newest_above: int
+    roc_auc: float | None
+    weak: bool
+    reason: str
+
+
+class PeerClasses(_Strict):
+    works_for_both: int
+    peer_only: int
+    avoid: int
+    unclear: int
+
+
+class PeerNote(_Strict):
+    """An exploratory note on one suggestion, written after the results were known: never a claim."""
+    kind: Literal["content_type", "near_typical"]
+    pre_registered: Literal[False]
+    text: str
+
+
+class PeerSuggestion(_Strict):
+    """A practice value that is "Works for both" outside the channel's typical bin. Effects are mean differences of
+    predicted chance on two different labels: compared by direction only."""
+    rank: int
+    practice: PeerPractice
+    label: str
+    value: float
+    typical: float
+    value_text: str
+    typical_text: str
+    text: str
+    derana_effect: float
+    peer_effect: float
+    verdict: Literal["Works for both"]
+    note: PeerNote | None
+
+
+class PeerEffect(_Strict):
+    practice: PeerPractice
+    label: str
+    value: float
+    value_text: str
+    typical_bin: bool
+    derana_effect: float
+    peer_effect: float
+    verdict: PeerVerdict
+
+
+class PeerChannel(_Strict):
+    """One Derana channel, by name. `classes` is null and the lists are empty unless the peer check passed."""
+    channel_name: str
+    status: Literal["compared", "no_similar_peer", "weak"]
+    candidates: list[PeerCandidate]
+    check: PeerCheck
+    classes: PeerClasses | None
+    suggestions: list[PeerSuggestion] = Field(max_length=3)
+    effects: list[PeerEffect]
+    # The comparison's quintile bin edges of the text practices, for "Plan a video": a value falls in bin b when b
+    # edges are at or below it. Empty unless the peer check passed (and in a peers.json exported before the field).
+    quintile_edges: dict[Literal["title_chars", "description_chars", "description_lines", "tag_count"],
+                         list[float]] = Field(default_factory=dict, max_length=4)
+
+
+class PeersResponse(_Strict):
+    """The peer comparison (correlational, not causal). Derana channels by name; peer channels only as "Peer channel A,
+    B, ..."; no field for a channel id, a video or any text of a video."""
+    plan: str
+    run_git_commit: str
+    freeze_id: str
+    notes: PeerNotes
+    counts: PeerCounts
+    settings: PeerSettings
+    channels: list[PeerChannel]
 
 
 class ErrorBody(_Strict):

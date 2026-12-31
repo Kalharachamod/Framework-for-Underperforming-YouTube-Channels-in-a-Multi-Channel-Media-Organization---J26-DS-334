@@ -3,7 +3,8 @@
 TEST DATA (synthetic): invented titles and descriptions in Sinhala, Tamil, English and mixed text, with emoji,
 joiners, variation selectors, decomposed letters, chapters, links, hashtags, line ends and empty text, written
 with \\u escapes so that no editor can change them, plus seeded random strings from the same characters. No real
-title, description or tag is read.
+title, description or tag is read. The same invented text, with its values, is the case file of the browser copy
+(frontend/tests/c1_text_style_cases.json, written by fixture_cases()).
 """
 import ast
 import importlib.util
@@ -94,6 +95,31 @@ class ParityTests(unittest.TestCase):
         self.assertEqual((values["description_is_empty"], values["description_lines"], values["tag_count"]), (1.0, 0.0, 0.0))
         self.assertTrue(math.isnan(values["title_sinhala_share"]))  # nothing to count, as in the training data
         self.assertTrue(all(isinstance(v, float) for v in values.values()))
+
+
+FRONTEND_CASES = ROOT / "frontend/tests/c1_text_style_cases.json"
+
+
+def fixture_cases():
+    """The invented titles and descriptions above (the 5,000-character one shortened) and seeded random strings from
+    the same characters, with their values from text_style.py; null where a share has nothing to count. Written to
+    FRONTEND_CASES, which frontend/tests/component1.test.tsx checks the browser copy (textStyle.ts) against."""
+    pool = sorted(set("".join(TITLES + DESCRIPTIONS))) + ["\r\n", "\r", ":", "0", "9", " ", "\n", "#", "www.", "https://", "\u2028", "\x85"]
+    rng = random.Random(2026)
+    titles = [*TITLES, *("".join(rng.choice(pool) for _ in range(rng.randrange(0, 40))) for _ in range(150))]
+    descriptions = [*(d[:300] for d in DESCRIPTIONS), "Para\u2028 0:30 after a line separator", "a\x1cb\x85c 1:00",
+                    *("".join(rng.choice(pool) for _ in range(rng.randrange(0, 120))) for _ in range(150))]
+    shown = lambda values: {k: None if math.isnan(v) else v for k, v in values.items()}
+    return {"titles": [{"text": x, "features": shown({k: float(v) for k, v in style.title_features(x).items()})} for x in titles],
+            "descriptions": [{"text": x, "features": shown({k: float(v) for k, v in style.description_features(x).items()})}
+                             for x in descriptions]}
+
+
+class FrontendCopyTests(unittest.TestCase):
+    """The case file of the browser copy (frontend textStyle.ts) holds exactly the values of text_style.py."""
+    def test_the_frontend_case_file_has_the_python_values(self):
+        import json
+        self.assertEqual(json.loads(FRONTEND_CASES.read_text(encoding="utf-8")), fixture_cases())
 
 
 TYPICAL = {name: float(i) for i, name in enumerate(style.FEATURE_COLUMNS)} | {"title_tamil_share": None, "tag_count": 11.5}

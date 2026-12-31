@@ -478,6 +478,252 @@ class Run5ExportTests(unittest.TestCase):
                     export.run5(self.run5, self.run4)
 
 
+PEER_NOTES = {
+    "causal": "Correlational, not causal: the effects describe the models, not proof that a practice causes better results.",
+    "label": "The peer label is not the Derana label (made up); effects are compared by direction only.",
+    "text": "Only the form of the text is used (made up); no topics or words.",
+    "peers": "Peer channels are named Peer channel A, B, ... (config order); only peer_key.csv holds their ids.",
+}
+PEER_SECRET_ID = "UC" + "z" * 22
+PEER_SECRET_TITLE = "Invented peer title that must never be exported"
+PEER_FIELDS = {"plan", "run_git_commit", "freeze_id", "notes", "counts", "settings", "channels"}
+PEER_CHANNEL_FIELDS = {"channel_name", "status", "candidates", "check", "classes", "suggestions", "effects", "quintile_edges"}
+PEER_TARGETS = ("UC" + "a" * 22, "UC" + "b" * 22, "UC" + "c" * 22)
+PEER_NAMES = {PEER_TARGETS[0]: "Owned Channel A", PEER_TARGETS[1]: "Owned Channel B | English", PEER_TARGETS[2]: "Owned Channel C"}
+
+
+def write_peer_inputs(models, targets=PEER_TARGETS):
+    """Made-up run 5 training inputs for the quintile bins, and the owners of their rows. Target 1's 10 rows with text
+    give description_chars edges 280, 1310.8, 1921.6, 2140.8 (bin 3 value 1925, typical 1919) and tag_count edges 8,
+    16.4, 22, 32 (bin 1 value 10). Its row without text and target 2's rows would move them if they were used."""
+    models.mkdir(parents=True, exist_ok=True)
+    one = {"description_chars": [100, 200, 300, 400, 1918, 1920, 1924, 1926, 3000, 4000],
+           "tag_count": [2, 4, 9, 11, 20, 20, 25, 30, 40, 50], "title_chars": list(range(10, 110, 10)),
+           "description_lines": [1, 1, 2, 2, 3, 3, 4, 4, 5, 9]}
+    rows = pd.DataFrame({k: [*v, 99999, 7, 7, 7] for k, v in one.items()}, dtype="float64")
+    rows["text_missing"] = [0.0] * 10 + [1.0, 0.0, 0.0, 0.0]
+    rows["duration_seconds"] = 60.0  # another run 5 input, not read
+    rows.index = [f"video{i:02d}" for i in range(len(rows))]
+    rows.to_parquet(models / "inputs_base_train.parquet")
+    return pd.Series([targets[0]] * 11 + [targets[1]] * 3, index=rows.index)
+
+
+def write_peers(folder, targets=PEER_TARGETS, content_sha="c" * 64, run5_commit="5" * 40, chars=(1925.0, 1919.0), tags=10.0):
+    """The files peer_comparison.py writes, made up: target 1 compared (3 suggestions), target 2 without a similar
+    peer, target 3 with a weak peer check. Plus a peer_key.csv the export must never read. chars: the description_chars
+    value of bin 3 and its typical value; tags: the tag_count value of bin 1 (both must match the run 5 inputs)."""
+    t1, t2, t3 = targets
+    folder.mkdir(parents=True)
+    (folder / "run.json").write_text(json.dumps({
+        "plan": "docs/component_1_peer_plan.md", "notes": PEER_NOTES, "key_file": "peer_key.csv",
+        "freeze": {"freeze_id": "synthetic", "content_sha256": content_sha, "cutoff_utc": "2026-12-13T18:30:00+00:00"},
+        "run5": {"git_commit": run5_commit, "reproduced_test_scores": 9, "settings": "made up"},
+        "settings": {"top_peers": 3, "min_similarity": 0.5, "weak_below": 0.55, "min_newest": 20, "margin": 0.02,
+                     "max_suggestions": 3, "seed": 42},
+        "counts": {"targets": 3, "peers": 3, "labelled_peer_videos": 900, "weak_targets": 2, "suggestions": 3},
+        "git_commit": "e" * 40}), encoding="utf-8")
+    (folder / "summary.md").write_text("\n".join([
+        "# Peer comparison", "", "Plan: docs/component_1_peer_plan.md. Targets: 3; peer channels: 3; labelled peer videos: 900.", "",
+        *(f"**{n}**" for n in PEER_NOTES.values()), "", "## Targets", "",
+        "| Target | Matched peers | Sanity ROC-AUC | Weak | Suggestions |", "|---|---|---|---|---|",
+        f"| {t1} | Peer channel A, Peer channel C | 0.750 | no | 3 |", f"| {t2} | no similar peer |  | yes | 0 |",
+        f"| {t3} | Peer channel B | 0.520 | yes | 0 |", ""]), encoding="utf-8")
+    (folder / "sanity.csv").write_text(
+        "target,peers,train_videos,newest_videos,newest_above,roc_auc,weak,reason\n"
+        f"{t1},\"Peer channel A, Peer channel C\",500,120,60,0.75,False,\n{t2},,0,0,0,,True,no similar peer\n"
+        f"{t3},Peer channel B,200,30,15,0.52,True,ROC-AUC below 0.55\n", encoding="utf-8")
+    (folder / "matches.csv").write_text(
+        "target,rank,peer,similarity,matched\n"
+        f"{t1},1,Peer channel A,0.9,True\n{t1},2,Peer channel C,0.6,True\n{t1},3,Peer channel B,0.3,False\n"
+        f"{t2},1,Peer channel B,0.4,False\n{t2},2,Peer channel A,0.2,False\n{t2},3,Peer channel C,0.1,False\n"
+        f"{t3},1,Peer channel B,0.55,True\n{t3},2,Peer channel A,0.25,False\n{t3},3,Peer channel C,0.05,False\n", encoding="utf-8")
+    effects = [("length", 0, 30.0, False, 0.03, 0.05, "Works for both"), ("length", 1, 2400.0, False, 0.25, 0.2, "Works for both"),
+               ("length", 2, 120.0, True, 0.0, 0.0, "Unclear"), ("hour", 19, 19.0, False, 0.08, 0.09, "Works for both"),
+               ("hour", 17, 17.0, True, 0.0, 0.0, "Unclear"), ("title_emoji_count", 1, 1.0, False, 0.1, 0.2, "Works for both"),
+               ("description_chars", 3, chars[0], False, 0.15, 0.12, "Works for both"),
+               ("title_latin_share", 2, 0.5, False, -0.03, -0.04, "Avoid"), ("tag_count", 1, tags, False, -0.01, 0.05, "Peer only")]
+    (folder / "effects.csv").write_text("practice,bin,value,typical_bin,derana_effect,peer_effect,class,target\n" + "".join(
+        f"{p},{b},{v},{t},{d},{e},{c},{t1}\n" for p, b, v, t, d, e, c in effects), encoding="utf-8")
+    (folder / "classes.csv").write_text(
+        f"target,class,values\n{t1},Avoid,1\n{t1},Peer only,1\n{t1},Unclear,2\n{t1},Works for both,5\n", encoding="utf-8")
+    (folder / "suggestions.csv").write_text(
+        "rank,practice,value,typical_value,derana_effect,peer_effect,smaller_effect,target\n"
+        f"1,length,2400.0,120.0,0.25,0.2,0.2,{t1}\n2,description_chars,{chars[0]},{chars[1]},0.15,0.12,0.12,{t1}\n"
+        f"3,title_emoji_count,1.0,0.0,0.1,0.2,0.1,{t1}\n", encoding="utf-8")
+    (folder / "peer_key.csv").write_text(f"peer,channel_id,channel_title\nPeer channel A,{PEER_SECRET_ID},{PEER_SECRET_TITLE}\n",
+                                          encoding="utf-8")
+
+
+class PeerExportTests(unittest.TestCase):
+    """peers.json from the seven result files of the peer comparison only; never peer_key.csv."""
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.folder.cleanup)
+        cls.root = Path(cls.folder.name)
+        (cls.root / "run4_final").mkdir()
+        (cls.root / "run4_final/run.json").write_text(json.dumps({"content_sha256": "c" * 64}), encoding="utf-8")
+        (cls.root / "run5_text").mkdir()
+        (cls.root / "run5_text/run.json").write_text(json.dumps({"git_commit": "5" * 40}), encoding="utf-8")
+        cls.owners = write_peer_inputs(cls.root / "run5_text/models")
+        write_peers(cls.root / "peer_comparison")
+        cls.got = cls.peers(cls.root / "peer_comparison")
+        cls.text = json.dumps(cls.got, ensure_ascii=False)
+
+    @classmethod
+    def peers(cls, folder, names=PEER_NAMES, run_dir=None):
+        return export.peers(folder, names, run_dir or cls.root / "run4_final", cls.owners)
+
+    def copy(self, change):
+        folder = Path(tempfile.mkdtemp(dir=self.folder.name)) / "peer_comparison"
+        write_peers(folder)
+        change(folder)
+        return folder
+
+    def edit(self, name, old, new):
+        return lambda folder: (folder / name).write_text((folder / name).read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+
+    def test_only_the_seven_result_files_are_read_and_never_the_key(self):
+        self.assertEqual(export.PEER_FILES, ("summary.md", "run.json", "sanity.csv", "matches.csv", "classes.csv",
+                                             "suggestions.csv", "effects.csv"))
+        for secret in (PEER_SECRET_ID, PEER_SECRET_TITLE, "peer_key.csv (", "channel_id", *PEER_TARGETS):
+            self.assertNotIn(secret, self.text)
+        self.assertNotRegex(self.text, r"(?i)organi[sz]ation|maharaja|competitor|holdout|UC[\w-]{22}")
+
+        def unreadable(folder):  # a read of the key would now fail
+            (folder / "peer_key.csv").unlink()
+            (folder / "peer_key.csv").mkdir()
+        self.assertEqual(self.peers(self.copy(unreadable)), self.got)
+
+    def test_derana_channels_by_name_and_peers_by_letter_only(self):
+        self.assertEqual(set(self.got), PEER_FIELDS)
+        self.assertEqual([c["channel_name"] for c in self.got["channels"]], ["Owned Channel A", "Owned Channel B | English", "Owned Channel C"])
+        self.assertTrue(all(set(c) == PEER_CHANNEL_FIELDS for c in self.got["channels"]))
+        peers = {p["peer"] for c in self.got["channels"] for p in c["candidates"]}
+        self.assertEqual(peers, {"Peer channel A", "Peer channel B", "Peer channel C"})
+        self.assertEqual(self.got["notes"], PEER_NOTES)
+        self.assertEqual(self.got["counts"], {"targets": 3, "matched": 2, "compared": 1, "peers": 3, "labelled_peer_videos": 900,
+                                              "suggestions": 3})
+        self.assertEqual((self.got["plan"], self.got["run_git_commit"], self.got["freeze_id"]),
+                         ("docs/component_1_peer_plan.md", "e" * 40, "synthetic"))
+        self.assertEqual(self.got["settings"], {"top_peers": 3, "min_similarity": 0.5, "weak_below": 0.55, "min_newest": 20,
+                                                "margin": 0.02, "max_suggestions": 3})
+        json.dumps(self.got, allow_nan=False)
+
+    def test_status_candidates_and_check_of_each_channel(self):
+        compared, alone, weak = self.got["channels"]
+        self.assertEqual([c["status"] for c in self.got["channels"]], ["compared", "no_similar_peer", "weak"])
+        self.assertEqual([(p["peer"], p["similarity"], p["matched"]) for p in compared["candidates"]],
+                         [("Peer channel A", 0.9, True), ("Peer channel C", 0.6, True), ("Peer channel B", 0.3, False)])
+        self.assertFalse(any(p["matched"] for p in alone["candidates"]))
+        self.assertEqual(compared["check"], {"train_videos": 500, "newest_videos": 120, "newest_above": 60, "roc_auc": 0.75,
+                                             "weak": False, "reason": ""})
+        self.assertEqual((alone["check"]["roc_auc"], alone["check"]["reason"]), (None, "no similar peer"))
+        self.assertEqual((weak["check"]["roc_auc"], weak["check"]["weak"]), (0.52, True))
+        self.assertEqual(compared["classes"], {"works_for_both": 5, "peer_only": 1, "avoid": 1, "unclear": 2})
+        for other in (alone, weak):
+            self.assertEqual((other["classes"], other["suggestions"], other["effects"], other["quintile_edges"]), (None, [], [], {}))
+        self.assertEqual(len(compared["effects"]), 9)
+        self.assertEqual(compared["effects"][1], {"practice": "length", "label": "Video length", "value": 2400.0,
+                                                  "value_text": "40 min 0 s", "typical_bin": False, "derana_effect": 0.25,
+                                                  "peer_effect": 0.2, "verdict": "Works for both"})
+
+    def test_suggestions_in_plain_words_with_the_exploratory_notes_where_they_apply(self):
+        picks = self.got["channels"][0]["suggestions"]
+        self.assertEqual([(s["rank"], s["practice"], s["text"]) for s in picks], [
+            (1, "length", "Make the video about 40 min 0 s long instead of about 2 min 0 s"),
+            (2, "description_chars", "Use a description of about 1,925 characters instead of about 1,919"),
+            (3, "title_emoji_count", "Add one emoji to the title")])
+        self.assertTrue(all(s["verdict"] == "Works for both" for s in picks))
+        self.assertEqual([(s["derana_effect"], s["peer_effect"]) for s in picks], [(0.25, 0.2), (0.15, 0.12), (0.1, 0.2)])
+        self.assertEqual([s["note"] and s["note"]["kind"] for s in picks], ["content_type", "near_typical", None])
+        for s in picks[:2]:
+            self.assertIs(s["note"]["pre_registered"], False)
+            self.assertTrue(s["note"]["text"].startswith("Exploratory, not pre-registered: "))
+        self.assertIn("proxy for content type", picks[0]["note"]["text"])
+        self.assertIn("1,925 is practically the typical value (1,919)", picks[1]["note"]["text"])
+        self.assertIn("quintile bin edge", picks[1]["note"]["text"])
+
+    def test_words_for_every_kind_of_practice(self):
+        words = export.suggestion_text
+        self.assertEqual(words("hour", 19, 17), "Publish at 19:00–19:59 instead of 17:00–17:59")
+        self.assertEqual(words("weekday", 5, 0), "Publish on a Saturday instead of a Monday")
+        self.assertEqual(words("gap", 0.014037, 0.0335301), "Publish about 20 min after the previous upload instead of about 48 min")
+        self.assertEqual(words("title_chars", 20, 54), "Use a title of about 20 characters instead of about 54")
+        self.assertEqual(words("description_lines", 27, 16), "Use about 27 lines in the description instead of about 16")
+        self.assertEqual(words("tag_count", 12, 7.5), "Use about 12 tags instead of about 7.5")
+        self.assertEqual(words("title_sinhala_share", 0, 0.633025), "Write the title with no Sinhala letters instead of about 63%")
+        self.assertEqual(words("title_latin_share", 0.5, 0.366667), "Write about 50% of the title's letters in Latin instead of about 37%")
+        self.assertEqual(words("title_upper_share_latin", 0.25, 0.1), "Make about 25% of the title's Latin letters capitals instead of about 10%")
+        self.assertEqual(words("title_emoji_count", 2, 0), "Add two emoji to the title")
+        self.assertEqual(words("description_url_count", 0, 2), "Use no links in the description instead of about 2")
+        self.assertEqual(words("title_hashtag_count", 3, 1), "Use three hashtags in the title instead of about 1")
+        self.assertEqual(words("title_question_count", 1, 0), "Add one question mark to the title")
+        self.assertEqual(words("title_has_digit", 1, 0), "Put a digit in the title")
+        self.assertEqual(words("description_has_timestamps", 0, 1), "Leave chapter times out of the description")
+        self.assertEqual(set(export.PRACTICE_LABELS) - {"length", "hour", "weekday", "gap"},
+                         set(export.TEXT_LABELS) - {"text_missing"})
+        with self.assertRaisesRegex(ValueError, "unknown practice"):
+            words("title_words_in_topic", 1, 0)
+
+    def test_the_quintile_edges_are_redrawn_from_the_run_5_rows_with_text_of_the_channel(self):
+        edges = self.got["channels"][0]["quintile_edges"]
+        self.assertEqual(set(edges), {"description_chars", "tag_count"})  # the quintile practices of its effects
+        np.testing.assert_allclose(edges["description_chars"], [280, 1310.8, 1921.6, 2140.8])
+        np.testing.assert_allclose(edges["tag_count"], [8, 16.4, 22, 32])
+        cut, values, typical = export.quintile_bins(pd.read_parquet(self.root / "run5_text/models/inputs_base_train.parquet")
+                                                    .loc[self.owners[self.owners == PEER_TARGETS[0]].index], "description_chars")
+        self.assertEqual((values[3], typical, len(cut)), (1925.0, 1919.0, 4))
+        self.assertNotIn("video00", self.text)
+
+    def test_the_notes_follow_their_rules_only(self):
+        note = export.suggestion_note
+        self.assertEqual(note("length", 2092, 116.5)["kind"], "content_type")
+        self.assertEqual(note("length", 3288, 1227)["kind"], "content_type")
+        self.assertIsNone(note("length", 2277, 1831))  # long, but not twice the typical length
+        self.assertIsNone(note("length", 30, 108))
+        self.assertEqual(note("description_chars", 1925, 1919)["kind"], "near_typical")
+        self.assertIsNone(note("description_chars", 527, 452.5))
+        self.assertIsNone(note("hour", 17, 17))  # not a quintile practice
+
+    def test_files_that_disagree_stop_the_export(self):
+        names = PEER_NAMES
+        cases = [
+            (self.edit("run.json", "docs/component_1_peer_plan.md", "docs/other_plan.md"), "not run under its plan"),
+            (self.edit("run.json", "c" * 64, "d" * 64), "another freeze than run 4"),
+            (self.edit("run.json", "5" * 40, "6" * 40), "other run 5 models"),
+            (self.edit("summary.md", "**Correlational", "Correlational"), "four notes"),
+            (self.edit("summary.md", "labelled peer videos: 900.", "labelled peer videos: 901."), "expected lines"),
+            (self.edit("matches.csv", "Peer channel B,0.3", "A Named Channel,0.3"), "not named Peer channel"),
+            (self.edit("sanity.csv", "Peer channel B,200", "Some Channel,200"), "not named Peer channel"),
+            (self.edit("classes.csv", "Works for both,5", "Works for both,4"), "classes.csv does not match"),
+            (self.edit("suggestions.csv", "1,length,2400.0,120.0,0.25", "1,length,30.0,120.0,0.25"), "not a \"Works for both\""),
+            (self.edit("suggestions.csv", "3,title_emoji_count,1.0,0.0,0.1,0.2", "3,title_emoji_count,1.0,0.0,0.1,0.3"),
+             "not a \"Works for both\""),
+            (self.edit("matches.csv", f"{PEER_TARGETS[0]},2,Peer channel C,0.6,True", f"{PEER_TARGETS[0]},2,Peer channel C,0.6,False"),
+             "other matched peers"),
+            (self.edit("run.json", "\"suggestions\": 3", "\"suggestions\": 4"), "counts of run.json"),
+            (self.edit("effects.csv", "tag_count,1,10.0", "title_topic,1,10.0"), "unknown practice"),
+            (self.edit("effects.csv", "tag_count,1,10.0", "tag_count,1,11.0"), "quintile bins"),
+            (self.edit("effects.csv", "tag_count,1,10.0", "tag_count,5,10.0"), "quintile bins"),
+            (self.edit("suggestions.csv", "1925.0,1919.0", "1925.0,1918.0"), "quintile bins"),
+        ]
+        for change, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                self.peers(self.copy(change), names)
+        with self.assertRaisesRegex(ValueError, "no Derana channel name"):
+            self.peers(self.root / "peer_comparison", {PEER_TARGETS[0]: "Owned Channel A"})
+        with self.assertRaisesRegex(ValueError, "would hold a channel id"):
+            self.peers(self.root / "peer_comparison", {**PEER_NAMES, PEER_TARGETS[0]: f"Owned {PEER_SECRET_ID}"})
+        with self.assertRaisesRegex(ValueError, "run 5 training row has no channel"):
+            export.peers(self.root / "peer_comparison", PEER_NAMES, self.root / "run4_final", self.owners.iloc[:-1])
+        alone = Path(tempfile.mkdtemp(dir=self.folder.name))
+        (alone / "run4_final").mkdir()
+        (alone / "run4_final/run.json").write_text(json.dumps({"content_sha256": "c" * 64}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "needs the run 5 training inputs"):
+            self.peers(self.root / "peer_comparison", run_dir=alone / "run4_final")
+
+
 class WordingTests(unittest.TestCase):
     ROW = {"duration_seconds": 1132.0, "publish_hour": 20.0, "publish_weekday": 2.0, "days_since_previous_upload": 0.25,
            "is_first_in_data": 0.0, "baseline_7": 3.0, "n_prior_7": 10.0, "category_id_24": 0.0, "category_id_25": 1.0,
@@ -859,6 +1105,36 @@ class ExportTests(unittest.TestCase):
         self.assertEqual({n: b for n, b in files.items() if n != "manifest.json"},
                          {n: b for n, b in self.files.items() if n not in ("manifest.json", "holdout.json")})
 
+    def test_the_peer_comparison_adds_peers_json_and_changes_no_other_file(self):
+        targets = tuple(sorted(self.obs["channel_id"].unique())[:3])
+        content = json.loads((self.run_dir / "run.json").read_text(encoding="utf-8"))["content_sha256"]
+        commit = json.loads((self.run5_dir / "run.json").read_text(encoding="utf-8"))["git_commit"]
+        peer_dir = Path(tempfile.mkdtemp(dir=self.folder.name)) / "peer_comparison"
+        owners = export.dataset.build_dataset(self.obs, runs.CUTOFF)[0].set_index("video_id")["channel_id"]
+        train = pd.read_parquet(self.run5_dir / "models/inputs_base_train.parquet")
+        own = train[owners.loc[train.index].to_numpy() == targets[0]]
+        _, chars, typical = export.quintile_bins(own, "description_chars")  # the made-up bins of the made-up inputs
+        _, tags, _ = export.quintile_bins(own, "tag_count")
+        self.assertTrue(len(chars) == 5 and len(tags) >= 2)
+        write_peers(peer_dir, targets, content, commit, chars=(chars[3], typical), tags=tags[1])
+        files = export.build(self.run_dir, self.obs, runs.CUTOFF, self.names, peer_dir)
+        self.assertEqual(json.loads(files["peers.json"]), export.peers(peer_dir, self.names, self.run_dir, owners))
+        self.assertEqual(set(json.loads(files["peers.json"])["channels"][0]["quintile_edges"]), {"description_chars", "tag_count"})
+        self.assertEqual([c["channel_name"] for c in json.loads(files["peers.json"])["channels"]], [self.names[t] for t in targets])
+        self.assertEqual({n: b for n, b in files.items() if n not in ("manifest.json", "peers.json")},
+                         {n: b for n, b in self.files.items() if n != "manifest.json"})  # byte for byte
+        manifest = json.loads(files["manifest.json"])["files"]
+        self.assertEqual(manifest["peers.json"], hashlib.sha256(files["peers.json"]).hexdigest())
+        self.assertEqual(set(manifest), set(json.loads(self.files["manifest.json"])["files"]) | {"peers.json"})
+        self.assertNotIn("peers.json", self.files)  # without a peer folder there is no peers.json
+        self.assertEqual(export.build(self.run_dir, self.obs, runs.CUTOFF, self.names, peer_dir.parent / "missing"), self.files)
+        out = Path(self.folder.name) / "peer_store"
+        export.write(files, out)
+        self.assertEqual(page.PredictionStore(out).peers(), json.loads(files["peers.json"]))
+        export.write(self.files, out := Path(self.folder.name) / "no_peer_store")
+        with self.assertRaises(page.NotExported):
+            page.PredictionStore(out).peers()
+
     def test_changed_scores_stop_the_export(self):
         index = pd.read_csv(self.run_dir / "models/index.csv").query("strategy == 'similarity_weighted'")
         with self.assertRaisesRegex(ValueError, "do not reproduce"):
@@ -985,6 +1261,48 @@ class CommittedFilesTests(unittest.TestCase):
         self.assertEqual([(b["low"], b["high"]) for b in bands], [(b["low"], b["high"]) for b in self.results["track_record"]])
         self.assertEqual(sum(b["videos"] for b in bands), sum(b["videos"] for b in self.results["track_record"]))  # 634
         self.assertIn("reused test week", part["track_record_note"])
+
+    def test_the_peer_file_has_the_documented_results_and_peers_by_letter_only(self):
+        """The peer comparison of 31 Dec 2026 (docs/component_1_model_data.md, "Peer comparison (31 Dec 2026)")."""
+        if "peers.json" not in self.files:
+            self.skipTest("peers.json is not exported yet")
+        text = self.files["peers.json"].decode("utf-8")
+        got = json.loads(text)
+        self.assertEqual(set(got), PEER_FIELDS)
+        self.assertNotRegex(text, r"UC[\w-]{22}")  # no channel id at all, Derana or peer
+        self.assertNotRegex(text, r"\"(channel_id|video_id|title|description|tags|published_at)\"\s*:")
+        peer_ids = json.loads((ROOT / "config/cohorts/component_1_peers.json").read_text(encoding="utf-8"))["channel_ids"]
+        self.assertFalse([c for c in peer_ids if c in text])
+        self.assertEqual(got["counts"], {"targets": 10, "matched": 7, "compared": 7, "peers": 15, "labelled_peer_videos": 31443,
+                                         "suggestions": 19})
+        peers = {p["peer"] for c in got["channels"] for p in c["candidates"]}
+        self.assertTrue(peers and all(re.fullmatch(r"Peer channel [A-O]", p) for p in peers))
+        by_name = {c["channel_name"]: c for c in got["channels"]}
+        self.assertEqual({n for n, c in by_name.items() if c["status"] == "no_similar_peer"},
+                         {"Ada Derana Education", "Pulse.lk", "Ada Derana News Channel"})
+        ada, tv = by_name["Ada Derana"], by_name["TV Derana"]
+        self.assertEqual([(p["peer"], round(p["similarity"], 3)) for p in ada["candidates"] if p["matched"]],
+                         [("Peer channel E", 0.954), ("Peer channel G", 0.953), ("Peer channel I", 0.896)])
+        self.assertEqual(round(ada["check"]["roc_auc"], 3), 0.744)
+        self.assertEqual(ada["classes"], {"works_for_both": 17, "peer_only": 16, "avoid": 19, "unclear": 70})
+        self.assertEqual([(s["practice"], s["value"], s["typical"]) for s in ada["suggestions"]],
+                         [("length", 2092.0, 116.5), ("title_emoji_count", 1.0, 0.0), ("hour", 19.0, 17.0)])
+        self.assertEqual(ada["suggestions"][1]["text"], "Add one emoji to the title")
+        self.assertEqual(ada["suggestions"][2]["text"], "Publish at 19:00–19:59 instead of 17:00–17:59")
+        self.assertEqual(ada["suggestions"][0]["note"]["kind"], "content_type")
+        self.assertEqual(tv["suggestions"][0]["note"]["kind"], "content_type")
+        self.assertEqual(by_name["Dream Star"]["suggestions"][0]["note"]["kind"], "near_typical")
+        notes = [(c["channel_name"], s["practice"], s["note"]["kind"]) for c in got["channels"] for s in c["suggestions"] if s["note"]]
+        self.assertEqual(sorted(notes), sorted([("Ada Derana", "length", "content_type"), ("TV Derana", "length", "content_type"),
+                                                ("Ada Derana News Channel | English", "length", "content_type"),
+                                                ("Dream Star", "description_chars", "near_typical")]))
+        self.assertEqual(sum(len(c["suggestions"]) for c in got["channels"]), 19)
+        self.assertTrue(got["notes"]["causal"].startswith("Correlational, not causal"))
+        for c in got["channels"]:  # the quintile edges for "Plan a video"
+            self.assertIn("quintile_edges", c, "peers.json was exported before quintile_edges: run the export again")
+            quintile = {e["practice"] for e in c["effects"]} & set(export.QUINTILE_PRACTICES)
+            self.assertEqual(set(c["quintile_edges"]), quintile if c["status"] == "compared" else set())
+            self.assertTrue(all(1 <= len(e) <= 4 and e == sorted(set(e)) for e in c["quintile_edges"].values()))
 
     def test_the_run_5_file_gives_the_documented_results_beside_run_4(self):
         """The run 5 results of 29 Dec 2026 (docs/component_1_model_data.md), on the reused test week."""

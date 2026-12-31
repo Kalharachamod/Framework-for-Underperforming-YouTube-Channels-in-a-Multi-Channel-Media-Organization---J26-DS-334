@@ -8,6 +8,7 @@ const ChannelPortfolioPage = lazy(() => import("./pages/ChannelPortfolioPage").t
 const PredictionsPage = lazy(() => import("./pages/PredictionsPage").then((m) => ({ default: m.PredictionsPage })));
 const MethodologyPage = lazy(() => import("./pages/MethodologyPage").then((m) => ({ default: m.MethodologyPage })));
 const HoldoutPage = lazy(() => import("./pages/HoldoutPage").then((m) => ({ default: m.HoldoutPage })));
+const PeersPage = lazy(() => import("./pages/PeersPage").then((m) => ({ default: m.PeersPage })));
 
 /** Component 1 routes, mounted under /c1/*. The old mock-up paths redirect to the honest pages. */
 export function C1Routes() {
@@ -19,6 +20,7 @@ export function C1Routes() {
         <Route path="predictions" element={<PredictionsPage />} />
         <Route path="methodology" element={<MethodologyPage />} />
         <Route path="holdout" element={<HoldoutPage />} />
+        <Route path="peers" element={<PeersPage />} />
         {/* Links from the landing page, workspace switcher and portal still use these paths. */}
         <Route path="growth-prediction" element={<Navigate to="/c1/predictions" replace />} />
         <Route path="growth-evaluation" element={<Navigate to="/c1/methodology" replace />} />

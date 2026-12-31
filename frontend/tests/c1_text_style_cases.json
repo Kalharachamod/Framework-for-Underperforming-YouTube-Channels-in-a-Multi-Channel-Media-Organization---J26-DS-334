@@ -1,0 +1,4782 @@
+{
+ "titles": [
+  {
+   "text": "",
+   "features": {
+    "title_chars": 0.0,
+    "title_words": 0.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": null,
+    "title_latin_share": null,
+    "title_tamil_share": null,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": " ",
+   "features": {
+    "title_chars": 1.0,
+    "title_words": 0.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": null,
+    "title_latin_share": null,
+    "title_tamil_share": null,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u200d",
+   "features": {
+    "title_chars": 1.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": null,
+    "title_latin_share": null,
+    "title_tamil_share": null,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\ufe0f",
+   "features": {
+    "title_chars": 1.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": null,
+    "title_latin_share": null,
+    "title_tamil_share": null,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dc1\u0dca\u200d\u0dbb\u0dd3 \u0dbd\u0d82\u0d9a\u0dcf \u0db4\u0dd4\u0dc0\u0dad\u0dca",
+   "features": {
+    "title_chars": 16.0,
+    "title_words": 3.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 1.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dbd\u0d82\u0d9a\u0dcf \u0de7\u0de8",
+   "features": {
+    "title_chars": 7.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 1.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0ba4\u0bae\u0bbf\u0bb4\u0bcd \u0b9a\u0bc6\u0baf\u0bcd\u0ba4\u0bbf",
+   "features": {
+    "title_chars": 12.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 1.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "Invented EVENING update? Yes!! #a-b | c:d",
+   "features": {
+    "title_chars": 41.0,
+    "title_words": 7.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 2.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.32142857142857145,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.8,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 3.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "Live \ud83d\udd34 \u0dc3\u0dd2\u0d82\u0dc4\u0dbd \u2764\ufe0f \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 | 10:30 \u0ba4\u0bae\u0bbf\u0bb4\u0bcd",
+   "features": {
+    "title_chars": 35.0,
+    "title_words": 8.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 5.0,
+    "title_upper_share_latin": 0.25,
+    "title_sinhala_share": 0.2,
+    "title_latin_share": 0.16,
+    "title_tamil_share": 0.2,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "Cafe\u0301 \u00c0 \u00d7 \u00f7 \u0100bc",
+   "features": {
+    "title_chars": 14.0,
+    "title_words": 5.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.2,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.8,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "1234",
+   "features": {
+    "title_chars": 4.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "???!!!",
+   "features": {
+    "title_chars": 6.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 3.0,
+    "title_exclamation_count": 3.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "#one#two # three",
+   "features": {
+    "title_chars": 16.0,
+    "title_words": 3.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.7857142857142857,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 2.0
+   }
+  },
+  {
+   "text": "a|b-c:d",
+   "features": {
+    "title_chars": 7.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.5714285714285714,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 3.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "UPPER lower",
+   "features": {
+    "title_chars": 11.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 1.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u2b50\u2600\u27bf\ud83e\udeff\ud83c\udc00",
+   "features": {
+    "title_chars": 5.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 5.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "features": {
+    "title_chars": 100.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 1.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dc3\u0dd2\u0d82\u0dc4\u0dbd\u3000\u00a0Latin",
+   "features": {
+    "title_chars": 12.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.2,
+    "title_sinhala_share": 0.5,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "tab\tseparated\nline",
+   "features": {
+    "title_chars": 18.0,
+    "title_words": 3.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 1.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "d\u00d7\u0085\u00f7\u0db8\r\n\u0085",
+   "features": {
+    "title_chars": 7.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.25,
+    "title_latin_share": 0.25,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "0R9\u0d82\u0dad\u0baf",
+   "features": {
+    "title_chars": 6.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 1.0,
+    "title_sinhala_share": 0.3333333333333333,
+    "title_latin_share": 0.16666666666666666,
+    "title_tamil_share": 0.16666666666666666,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u27bf\u0bbf\u0bae\ud83d\udc69\u0dd3\u2764\u2600\u00a0\u0de8\u2600\u0bcduT\t\u0d9a/3]\ud83c\udc001v\n\ud83c\udc009\u0dc1\u00a0",
+   "features": {
+    "title_chars": 26.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 7.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.18181818181818182,
+    "title_latin_share": 0.13636363636363635,
+    "title_tamil_share": 0.13636363636363635,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "OoVhwww.i\ufe0fm\u0de7\u00f7\u0db7.\u0dd2g0\u0baf\u0b9aa]w",
+   "features": {
+    "title_chars": 23.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.16666666666666666,
+    "title_sinhala_share": 0.13636363636363635,
+    "title_latin_share": 0.5454545454545454,
+    "title_tamil_share": 0.09090909090909091,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": ":\u0db8\u0dca\u0dcf\u0bbfc \ud83d\udd34\u0dca",
+   "features": {
+    "title_chars": 9.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.5,
+    "title_latin_share": 0.125,
+    "title_tamil_share": 0.125,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "kxs0p9\u0bc6\u0bae\u00c0\r3s\u00d7\u3000\u0de8\r\n\u0d82:\u00a0o#\u0301W",
+   "features": {
+    "title_chars": 23.0,
+    "title_words": 5.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.14285714285714285,
+    "title_sinhala_share": 0.10526315789473684,
+    "title_latin_share": 0.42105263157894735,
+    "title_tamil_share": 0.10526315789473684,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "\u0bb4www.|\u00f7\u0100\ufe0f \u0bbfR\u26005\ud83c\udc00(\u0dca\u01000\u0dbd2\u0dcf\u0dadsy?|0S",
+   "features": {
+    "title_chars": 29.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.2857142857142857,
+    "title_sinhala_share": 0.14814814814814814,
+    "title_latin_share": 0.3333333333333333,
+    "title_tamil_share": 0.07407407407407407,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0db4\u0dc4w\u0dc0y\u0dcfwww.",
+   "features": {
+    "title_chars": 10.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.4,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "V\u0bafp\u0dbdc\u0bae\u3000\u0db8\u00d7\u0dc4|\ufe0f0ptNa\ud83d\udc68Y\n!C\u0dba:\u0d82w\u3000\u0100www.\u00a0k#NW",
+   "features": {
+    "title_chars": 37.0,
+    "title_words": 5.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.375,
+    "title_sinhala_share": 0.15625,
+    "title_latin_share": 0.53125,
+    "title_tamil_share": 0.0625,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "x\u00f7\u2600\ud83d\udc67\u00c0\ufe0ft\u0baf\u0dbb\n!\ud83d\udc68adw#\ufe0f1u\u0dc3\u0dcf\u27bf\u00f7Wvwww.Ls\ud83d\udc69\u0dd3|",
+   "features": {
+    "title_chars": 34.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 5.0,
+    "title_upper_share_latin": 0.15384615384615385,
+    "title_sinhala_share": 0.12903225806451613,
+    "title_latin_share": 0.45161290322580644,
+    "title_tamil_share": 0.03225806451612903,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "\u0dbaY \u00c0",
+   "features": {
+    "title_chars": 4.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 1.0,
+    "title_sinhala_share": 0.3333333333333333,
+    "title_latin_share": 0.6666666666666666,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "1M\u0de7\ud83e\udeffq?v#\n0\tv\u0bc6\u0ba4https://\ud83d\udc69/\u0d9a\u2b50NU4\u0dad",
+   "features": {
+    "title_chars": 30.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.2727272727272727,
+    "title_sinhala_share": 0.10714285714285714,
+    "title_latin_share": 0.39285714285714285,
+    "title_tamil_share": 0.07142857142857142,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0de8\u0ba4",
+   "features": {
+    "title_chars": 2.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.5,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.5,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dbd\u0de8\u0db7iC\td\u0dbd\u0bc6\u0bbf\u2600www.\u0085\r\n\u00a0\u0dc3\u0dd2",
+   "features": {
+    "title_chars": 20.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.16666666666666666,
+    "title_sinhala_share": 0.375,
+    "title_latin_share": 0.375,
+    "title_tamil_share": 0.125,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0ba4Ry\u0bcd5\u0d82:\u0dc3",
+   "features": {
+    "title_chars": 8.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.25,
+    "title_latin_share": 0.25,
+    "title_tamil_share": 0.25,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "a/r\u0dbdEhttps://:\u27bf\u27bf#\u0bcdc\u00d7qn\ufe0fC\u0100\ufe0fNm\n2n0.(\ud83d\udc68h\u0db8ihttps://",
+   "features": {
+    "title_chars": 46.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.13636363636363635,
+    "title_sinhala_share": 0.046511627906976744,
+    "title_latin_share": 0.5348837209302325,
+    "title_tamil_share": 0.023255813953488372,
+    "title_separator_count": 3.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": " ",
+   "features": {
+    "title_chars": 1.0,
+    "title_words": 0.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": null,
+    "title_latin_share": null,
+    "title_tamil_share": null,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "ye\u0dc1bve\n4\u00c0\u0085x\u0bbf\u0dad\ufe0fGC\u0bcd\u0100Ot\u0dadgw\u0d82S\u0dc0\u0dca-\u0baep!N",
+   "features": {
+    "title_chars": 32.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.20689655172413793,
+    "title_latin_share": 0.5862068965517241,
+    "title_tamil_share": 0.10344827586206896,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "#\u0db8\u0ba4https://\ud83d\udc69(v\r\u0de8\u0db8M",
+   "features": {
+    "title_chars": 18.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.14285714285714285,
+    "title_sinhala_share": 0.17647058823529413,
+    "title_latin_share": 0.4117647058823529,
+    "title_tamil_share": 0.058823529411764705,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "\u0dcf\u0dc0:\r5\u0db8\u0301P\u27bf:\u01009:E\u0dbb\ud83d\udd34LnYs\u0b9ar\r/ncLhIW",
+   "features": {
+    "title_chars": 30.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.5384615384615384,
+    "title_sinhala_share": 0.14285714285714285,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.03571428571428571,
+    "title_separator_count": 3.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u00c0\u2764\ud83c\udc00r]xIe\u0100|u4\u0301\u2b50\u0301\u2b50[\ud83c\udc001\ud83d\udd34PS\t0:w\u0db8fq",
+   "features": {
+    "title_chars": 29.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 6.0,
+    "title_upper_share_latin": 0.3,
+    "title_sinhala_share": 0.03571428571428571,
+    "title_latin_share": 0.42857142857142855,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u27bf\ud83d\udc68\ud83d\udd34\ud83d\udd34\u0dbdL i\ud83d\udd34Ei\u0baf\u0dc1\u0bbf\u2b50\u0b9aP3\u0dad\u0dcf[\u0baf\u0de8\u0bb4\u0dd3P\u0bb4a\u0bb4Y\u0dbd\u0baf51",
+   "features": {
+    "title_chars": 34.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 6.0,
+    "title_upper_share_latin": 0.625,
+    "title_sinhala_share": 0.21212121212121213,
+    "title_latin_share": 0.24242424242424243,
+    "title_tamil_share": 0.24242424242424243,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "1tG2\u0dc1)\u200di\u0dd2\u3000L\u0db8\u0db42\u00d7d",
+   "features": {
+    "title_chars": 16.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.4,
+    "title_sinhala_share": 0.2857142857142857,
+    "title_latin_share": 0.35714285714285715,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0bcd\ud83d\udc69-ahttps://dEWV-\nq\r\n9 \u2764V",
+   "features": {
+    "title_chars": 24.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.5714285714285714,
+    "title_tamil_share": 0.047619047619047616,
+    "title_separator_count": 3.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\n)1T\rc41\u0dc1\u0baf\u0bbfhttps://\ud83e\udeffhd\u2764w\u0d86\u0db4\u0dba\u0dcf\u0d9a!www.pd",
+   "features": {
+    "title_chars": 36.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.06666666666666667,
+    "title_sinhala_share": 0.17647058823529413,
+    "title_latin_share": 0.4411764705882353,
+    "title_tamil_share": 0.058823529411764705,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "P\u0d82xs\u0dc0:4\u0dc1l\r\n\u00d7\u0dc1www.Vna\u0085\ud83c\udc00i)\u0dd4\u0dcft: ]\u0dc3fa\u0dd3\u2600\u3000#4b\u2600rd",
+   "features": {
+    "title_chars": 41.0,
+    "title_words": 5.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.11764705882352941,
+    "title_sinhala_share": 0.21621621621621623,
+    "title_latin_share": 0.4594594594594595,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": " \r\u0ba4gN\u0baf)\u0dd23E\u0dad44!5\u0100i\u0d82\u0db8\u0dbab s\u0bc65irnmT\u2764r\u0dbbR\u27645L",
+   "features": {
+    "title_chars": 37.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.35714285714285715,
+    "title_sinhala_share": 0.17647058823529413,
+    "title_latin_share": 0.4411764705882353,
+    "title_tamil_share": 0.08823529411764706,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": " \u0dbb\u0dcfhttps://\u0ba4\u0dc1\u0bafo0V\u27bf?S\r\r[\u0ba4|rWd:\u2028\u0db4\u0bcd0\ud83d\udc69I\u0bae!\u0dba\r\n\ud83d\udc67\u00f7",
+   "features": {
+    "title_chars": 41.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.1388888888888889,
+    "title_latin_share": 0.3333333333333333,
+    "title_tamil_share": 0.1388888888888889,
+    "title_separator_count": 3.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "g\u0db7\u0100\u0de8\u0de7d)\u0dbb\ud83d\udc69\n\u0db4Uy)R\u0dc0",
+   "features": {
+    "title_chars": 16.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.4,
+    "title_sinhala_share": 0.4,
+    "title_latin_share": 0.4,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\r\nCwww.\u0de7 \rp\u0dcak\u0085\u2b50S\u0baf\ud83d\udc68[g\r\nNliw\u0db7w\u0bae\ufe0fy9\u27bf\u0dc0\u0bc6cM",
+   "features": {
+    "title_chars": 35.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.25,
+    "title_sinhala_share": 0.13793103448275862,
+    "title_latin_share": 0.5517241379310345,
+    "title_tamil_share": 0.10344827586206896,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0db4qC\u00a09\t\u0085i\ud83c\udc00\ud83d\udc68",
+   "features": {
+    "title_chars": 10.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.14285714285714285,
+    "title_latin_share": 0.42857142857142855,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dc4q\u2b50!\u0db7I/bl\u0ba4\u0dd3W:\u0dcf\u0dd41 \r\u0b9aP\ud83d\udd34\ud83d\udd34\u0dc4\u0bc6c\u0bbf#om\u0b9a\u0100\ufe0f\u0db8",
+   "features": {
+    "title_chars": 33.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.23333333333333334,
+    "title_latin_share": 0.3333333333333333,
+    "title_tamil_share": 0.16666666666666666,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "\u00f72/?\u0dd3nf\u0baeWc",
+   "features": {
+    "title_chars": 10.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.25,
+    "title_sinhala_share": 0.1,
+    "title_latin_share": 0.4,
+    "title_tamil_share": 0.1,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dd4\u0bcd",
+   "features": {
+    "title_chars": 2.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.5,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.5,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "E aa\u0ba4]i:nM\u0de7\u0db4",
+   "features": {
+    "title_chars": 12.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.18181818181818182,
+    "title_latin_share": 0.5454545454545454,
+    "title_tamil_share": 0.09090909090909091,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "",
+   "features": {
+    "title_chars": 0.0,
+    "title_words": 0.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": null,
+    "title_latin_share": null,
+    "title_tamil_share": null,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0db8|\u2028si\ufe0f\u2600 \u2764:\u0b9aG\u0dd2\u0100 Id\u0ba4?E 03\u00f7\u0dbd:\u0dca\u0db8\u2600\t\ud83d\udc69l-lbP\u0b9aC",
+   "features": {
+    "title_chars": 38.0,
+    "title_words": 6.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.45454545454545453,
+    "title_sinhala_share": 0.15625,
+    "title_latin_share": 0.375,
+    "title_tamil_share": 0.09375,
+    "title_separator_count": 4.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0d9aU52e\u00a02\r\ud83d\udc69\u0dd3.mW\u0d9ab\u0db84hy\n\u00c04\u0baf\u0100U\ud83d\udc68i\u0dc1\ud83c\udc00w#\u0bc6h/-\u27640\ufe0f",
+   "features": {
+    "title_chars": 38.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.2727272727272727,
+    "title_sinhala_share": 0.14705882352941177,
+    "title_latin_share": 0.38235294117647056,
+    "title_tamil_share": 0.058823529411764705,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "\u2764cW\u0de8\u0dbbRGet\u00d7\u0baffe\n9\u0dd2\u0dbb\ud83e\udeff\u00c0pdIN\ufe0fxR\r\n\u0dc3#h\u200d",
+   "features": {
+    "title_chars": 31.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.4,
+    "title_sinhala_share": 0.18518518518518517,
+    "title_latin_share": 0.5925925925925926,
+    "title_tamil_share": 0.037037037037037035,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "q\ud83d\udc68\u3000\u0bcdmPCu\u0de7\u0bb4\u0dbb\u0dd45tYf\ud83d\udc684dY\ud83d\udc69\r\n",
+   "features": {
+    "title_chars": 22.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.4,
+    "title_sinhala_share": 0.15,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.1,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "W?\u0ba4\u0db4YSf?\u0baf\u26004Ya\u0bbfw\u0db7pp\r\u0bae\u0dcff\u0dc0qg1\u0dc0\u2600",
+   "features": {
+    "title_chars": 28.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 2.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.18518518518518517,
+    "title_latin_share": 0.4444444444444444,
+    "title_tamil_share": 0.14814814814814814,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\n\u0dc0\ud83d\udd34\u0db7\u0085\ud83d\udc69\u0dbd\u200d\u0ba4\u0100Osi\u0db8f)www.p\u0dd2I\nY\u0baf\u0dc4V5f\u0bc6\u0db8\u0d9ar",
+   "features": {
+    "title_chars": 34.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.3076923076923077,
+    "title_sinhala_share": 0.26666666666666666,
+    "title_latin_share": 0.4666666666666667,
+    "title_tamil_share": 0.1,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\ud83d\udd340|g\n!\u0de8R\u0db74\u0dbb\ud83e\udeff\u2028Ye\r\u2764O\u2b50w\u00f7[\u0dad\u0db4l/\u0baf\u0dc3M\u0b9a",
+   "features": {
+    "title_chars": 30.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.2222222222222222,
+    "title_latin_share": 0.2962962962962963,
+    "title_tamil_share": 0.07407407407407407,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "",
+   "features": {
+    "title_chars": 0.0,
+    "title_words": 0.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": null,
+    "title_latin_share": null,
+    "title_tamil_share": null,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "CfR\u2028xO",
+   "features": {
+    "title_chars": 6.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.6,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 1.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dc0G\u0dcac/\u0bb4r\u0dcf\u0100\u0dc1\u0bcd\u0baf:2 Y\u2028r#L\u0bae\u0dd3\u00f7S\u2028\ny\u0dbb\u0dbbgghd\u0d86|V\u00a00",
+   "features": {
+    "title_chars": 38.0,
+    "title_words": 5.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.38461538461538464,
+    "title_sinhala_share": 0.24242424242424243,
+    "title_latin_share": 0.42424242424242425,
+    "title_tamil_share": 0.12121212121212122,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "\ud83d\udc69V!\u0db8\u00a0:\r|\ufe0fkV\ud83d\udc69\u0de8xNl[\u00f7\ud83d\udc69\u0dd3",
+   "features": {
+    "title_chars": 20.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.17647058823529413,
+    "title_latin_share": 0.35294117647058826,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "bP\u0bc6(\ud83c\udc00q\r\n-\u0dd2\u0dd2\u0db8\u0dbb\u00f7\u0dc1\u0b9a\u2600\ud83e\udeffb|\u0d9a0\ud83e\udeff\u00f7\u0100\u0d82",
+   "features": {
+    "title_chars": 25.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.25,
+    "title_sinhala_share": 0.2916666666666667,
+    "title_latin_share": 0.20833333333333334,
+    "title_tamil_share": 0.08333333333333333,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u00a0d\u0dbbgkL.\u0baf\r\n\u3000I\u200dV\u0085\r\u0301\u0100\rn\u0db4",
+   "features": {
+    "title_chars": 20.0,
+    "title_words": 4.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.42857142857142855,
+    "title_sinhala_share": 0.15384615384615385,
+    "title_latin_share": 0.6153846153846154,
+    "title_tamil_share": 0.07692307692307693,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "www.\u0d86P xT",
+   "features": {
+    "title_chars": 9.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.125,
+    "title_latin_share": 0.75,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "s\u00f7\ud83e\udeff\u03015\u00f7P\u2b50\r\nY\u2764\r\u0dcf",
+   "features": {
+    "title_chars": 13.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.6666666666666666,
+    "title_sinhala_share": 0.09090909090909091,
+    "title_latin_share": 0.2727272727272727,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": ":\u0baf\u0dc0\ud83d\udc69\ud83e\udeffek\u0dbao\u0b9a\u0d9a\u0dd2\u0ba4MC\u0d86\u0bae\u0dcaC\u0dd3?5\u3000\ud83c\udc00\u3000\u0dbb\u0bbf)\u3000\u0dbd\r\n",
+   "features": {
+    "title_chars": 31.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.3333333333333333,
+    "title_latin_share": 0.2222222222222222,
+    "title_tamil_share": 0.18518518518518517,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "[\u2b50",
+   "features": {
+    "title_chars": 2.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u2028\ud83c\udc00I:Y\u0ba4\u0dc3i5wGL\u0dc3(\u0de8L\u0dc1Cq",
+   "features": {
+    "title_chars": 19.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.6666666666666666,
+    "title_sinhala_share": 0.2222222222222222,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.05555555555555555,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u00a0\n\u0ba4 bR\u00f7k0\u0ba40x\u0dc1\u0de7qC e?\u0dcf\u00f7#y\t)1i\u0bcd\ud83d\udd34\u0dca\u0dc4\ud83c\udc00\ud83c\udc00Vf\u0de8 E\u00d7",
+   "features": {
+    "title_chars": 39.0,
+    "title_words": 5.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.18181818181818182,
+    "title_latin_share": 0.36363636363636365,
+    "title_tamil_share": 0.09090909090909091,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "\r\ud83c\udc000s\u0dbbtN\ud83d\udc68\ud83d\udc69GTR",
+   "features": {
+    "title_chars": 12.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.6666666666666666,
+    "title_sinhala_share": 0.09090909090909091,
+    "title_latin_share": 0.5454545454545454,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "PlE\u0b9a\rs\u0dd2sw\ud83e\udeffk\u0dcaOc\u0db4\u0dd4uhttps://\u0085\u0baf\u0d86|0:9P\u0dd4N3\u0de8/",
+   "features": {
+    "title_chars": 38.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.29411764705882354,
+    "title_sinhala_share": 0.19444444444444445,
+    "title_latin_share": 0.4722222222222222,
+    "title_tamil_share": 0.05555555555555555,
+    "title_separator_count": 3.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dcf\u0dc0\u0dad\u0dc3E3IO\u0db8tM \u0085s \u0bae?\u0db89\n\u0db7\u2b50",
+   "features": {
+    "title_chars": 22.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.6666666666666666,
+    "title_sinhala_share": 0.3888888888888889,
+    "title_latin_share": 0.3333333333333333,
+    "title_tamil_share": 0.05555555555555555,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "]\u0dd4ko\n|\u0100w0Y\ud83d\udc69i\u00a0:2\u2b50?",
+   "features": {
+    "title_chars": 17.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.2,
+    "title_sinhala_share": 0.06666666666666667,
+    "title_latin_share": 0.4,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "Riwm\u0d86\u0db7\u0bcd(https://\u0dc4\u0dbd\u0bafe\u0de8V\u0dc1/xxh\u0ba4\ud83d\udc67\u2b50\u0301\ud83d\udc67\u0301\u00851\ud83c\udc00[a!/\u0bcd#",
+   "features": {
+    "title_chars": 42.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.13333333333333333,
+    "title_sinhala_share": 0.14634146341463414,
+    "title_latin_share": 0.36585365853658536,
+    "title_tamil_share": 0.0975609756097561,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0301www.v\u0bb4",
+   "features": {
+    "title_chars": 7.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.5714285714285714,
+    "title_tamil_share": 0.14285714285714285,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "n\u3000\u0db8\u3000\u0bbfw",
+   "features": {
+    "title_chars": 6.0,
+    "title_words": 3.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.25,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.25,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "|\u0ba4\rC9d: 2o0G\u0b9a\r\nV\r#\u0de7.\u0de8\u0d86\u01004\u0dd3\ud83e\udeff f\u0dcfCcyTe\u0dcf9x\u0dc3Up",
+   "features": {
+    "title_chars": 39.0,
+    "title_words": 6.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.42857142857142855,
+    "title_sinhala_share": 0.20588235294117646,
+    "title_latin_share": 0.4411764705882353,
+    "title_tamil_share": 0.058823529411764705,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "\u00f7\r\n\ud83d\udd34dr#\u00a0U\u0d82LuM\u26003\u0bcd",
+   "features": {
+    "title_chars": 15.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.07692307692307693,
+    "title_latin_share": 0.46153846153846156,
+    "title_tamil_share": 0.07692307692307693,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0bcdm|\u0301\r\u00c0\u0085Pn\u0dd3!\u0301x\u27bf:aT\r\n\u0100dY\u2600t\r\n\u0dd4\u0bc6 i\u0d86\r",
+   "features": {
+    "title_chars": 30.0,
+    "title_words": 6.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.3,
+    "title_sinhala_share": 0.125,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.08333333333333333,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "G\u03014\u0bb4l\ufe0fP\u0bcd.\u0baeGwp\ufe0f3\u30002\ufe0frp\tUN(W\u0de8\u3000G\u0301Y\nl/",
+   "features": {
+    "title_chars": 31.0,
+    "title_words": 5.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.041666666666666664,
+    "title_latin_share": 0.5833333333333334,
+    "title_tamil_share": 0.125,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "Ghttps://\n!P\u0dca\ud83d\udc69\u0db4\u3000\u0dcf\u0baf3 v\u0bae\u0dbd",
+   "features": {
+    "title_chars": 23.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.25,
+    "title_sinhala_share": 0.2,
+    "title_latin_share": 0.4,
+    "title_tamil_share": 0.1,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "i:",
+   "features": {
+    "title_chars": 2.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\ud83d\udc69\u0085\u00f7\u0db4https://!https:// \ud83e\udeffM\u0dba\u0dba|(a0G\u0dba-[O\t]\u0dad\u0db8#ywww.W",
+   "features": {
+    "title_chars": 46.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.21052631578947367,
+    "title_sinhala_share": 0.13953488372093023,
+    "title_latin_share": 0.4418604651162791,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 4.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "0\u0dc4\u0dd3\u0ba4",
+   "features": {
+    "title_chars": 4.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.5,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.25,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0bae\u0db7\u0100\u0bc6\u0ba4T\u00c0\ud83c\udc00(\u0ba4",
+   "features": {
+    "title_chars": 10.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 1.0,
+    "title_sinhala_share": 0.1,
+    "title_latin_share": 0.3,
+    "title_tamil_share": 0.4,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "S\u0b9aox0U!\nqn\u0baf0u\u0dc0\u0dadIGTG\u0bafN\u00d7",
+   "features": {
+    "title_chars": 22.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.5833333333333334,
+    "title_sinhala_share": 0.09523809523809523,
+    "title_latin_share": 0.5714285714285714,
+    "title_tamil_share": 0.14285714285714285,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "p[\u0db8\u0dbaGx0\rh.\u0de7\u0de85\u2028\u0bb4\r\n\u0100\u2764U\ud83d\udc67\ud83c\udc00",
+   "features": {
+    "title_chars": 21.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.4,
+    "title_sinhala_share": 0.2222222222222222,
+    "title_latin_share": 0.3333333333333333,
+    "title_tamil_share": 0.05555555555555555,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\r\u0dc3C\u0dc1\u3000eI\u00c0\u0bae3:\t\ud83c\udc00m0\u0dc4\u00c0\u0db4r\u0dbd\u0bb4g\u00f7\u2028i/\u0de7\u0dc1\u0bcd\r",
+   "features": {
+    "title_chars": 30.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.2857142857142857,
+    "title_sinhala_share": 0.28,
+    "title_latin_share": 0.36,
+    "title_tamil_share": 0.12,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "T3m:U\u2028b\u0d82\u0dc0\u0bbf\u0dc1\u0bb4Ic\u0de7\u0b9a",
+   "features": {
+    "title_chars": 16.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.26666666666666666,
+    "title_latin_share": 0.4,
+    "title_tamil_share": 0.2,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "",
+   "features": {
+    "title_chars": 0.0,
+    "title_words": 0.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": null,
+    "title_latin_share": null,
+    "title_tamil_share": null,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "g",
+   "features": {
+    "title_chars": 1.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 1.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dcfw\u0bcd1U\u0dbdy\u0de8\u2028E\u0d86",
+   "features": {
+    "title_chars": 11.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.4,
+    "title_latin_share": 0.4,
+    "title_tamil_share": 0.1,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "https://\u0dbb|3-5\t\u0d9a\u0301c?q\u2028V\ru\u0d86a\u0085Cm\u0db7\u0db4\tu\u0bcd41S\ud83d\udc68eu",
+   "features": {
+    "title_chars": 39.0,
+    "title_words": 6.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.1875,
+    "title_sinhala_share": 0.14705882352941177,
+    "title_latin_share": 0.47058823529411764,
+    "title_tamil_share": 0.029411764705882353,
+    "title_separator_count": 3.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\ud83d\udd34n[u",
+   "features": {
+    "title_chars": 4.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dd3\u2028\ud83d\udc68bVv\u0dd4\u0dadqya\r\nd\ud83c\udc00G2\u0d9a\u0bae OP\u0dc4a\u0dcf\u200dpR\r",
+   "features": {
+    "title_chars": 28.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.38461538461538464,
+    "title_sinhala_share": 0.2608695652173913,
+    "title_latin_share": 0.5652173913043478,
+    "title_tamil_share": 0.043478260869565216,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "G\u30001Sn5\u0d82f\u0db8\u0b9aoO\u0d9a\u0baeb\n\u0ba4\u0b9am\u0dc3",
+   "features": {
+    "title_chars": 20.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.375,
+    "title_sinhala_share": 0.2222222222222222,
+    "title_latin_share": 0.4444444444444444,
+    "title_tamil_share": 0.2222222222222222,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "h\r\nwww.vUI\u00f7b!\u0dd4\u0dad\ud83d\udc67NbG\ud83d\udd34",
+   "features": {
+    "title_chars": 19.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.36363636363636365,
+    "title_sinhala_share": 0.1111111111111111,
+    "title_latin_share": 0.6111111111111112,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dbd\u0bc65um\u0db7\u00c0\u0dc1)\u0d9ac\u0dd4!\u3000\u0d82\u00f7g\u0bafb\ud83d\udc69qR\u0dc3\u0db4:\u0b9a:",
+   "features": {
+    "title_chars": 27.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.14285714285714285,
+    "title_sinhala_share": 0.3076923076923077,
+    "title_latin_share": 0.3076923076923077,
+    "title_tamil_share": 0.11538461538461539,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "]\u3000\u0dbd\ud83d\udc68\u0d9a\u00d7h\ud83d\udc68h\u0de8n\u0301R\nr\u0301sn\u0dad9\nk\ud83e\udeff\u2028\u3000U\u0baf\u0bc6mi\r\n\u0de7",
+   "features": {
+    "title_chars": 30.0,
+    "title_words": 6.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.2222222222222222,
+    "title_sinhala_share": 0.20833333333333334,
+    "title_latin_share": 0.4583333333333333,
+    "title_tamil_share": 0.08333333333333333,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "2",
+   "features": {
+    "title_chars": 1.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "PI\u00a0\u0dadoy\ud83c\udc00Et\u00f7Ml \u0ba4/",
+   "features": {
+    "title_chars": 15.0,
+    "title_words": 3.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.07692307692307693,
+    "title_latin_share": 0.6153846153846154,
+    "title_tamil_share": 0.07692307692307693,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "3Po4w\u0d82",
+   "features": {
+    "title_chars": 6.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.16666666666666666,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0db7\u0100:\u0db41rTec9\t10-\u200dg\u0dbbCw\u0db4q1",
+   "features": {
+    "title_chars": 22.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.25,
+    "title_sinhala_share": 0.2,
+    "title_latin_share": 0.45,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\ud83d\udc67\ud83c\udc00M\r\u3000\u0bae",
+   "features": {
+    "title_chars": 6.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 1.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.25,
+    "title_tamil_share": 0.25,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "g\u0d82L40hTCux\u0085\ud83e\udeff#1#\u0bae\u2b50s\u0de8\u008550\r\u0dc1xs:-u\u00c0)",
+   "features": {
+    "title_chars": 31.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.2727272727272727,
+    "title_sinhala_share": 0.10714285714285714,
+    "title_latin_share": 0.42857142857142855,
+    "title_tamil_share": 0.03571428571428571,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 2.0
+   }
+  },
+  {
+   "text": "yh\u0de71(qLs\u0db7-V\u0dcf\u0ba4\u0301Us2h\u0085G\n\ud83e\udeff?\u0d86\u0d86\u2b50cW",
+   "features": {
+    "title_chars": 28.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.4166666666666667,
+    "title_sinhala_share": 0.19230769230769232,
+    "title_latin_share": 0.46153846153846156,
+    "title_tamil_share": 0.038461538461538464,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u27bf2\u0dc3Rkhttps://\u0de8.q:\u0db7/\u0bbf\u2600\u0dadWds\ud83e\udeff\u0d9a\r\n\u0bc6cS\u0dd4\ud83d\udc67\u0d86",
+   "features": {
+    "title_chars": 34.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.23076923076923078,
+    "title_sinhala_share": 0.21212121212121213,
+    "title_latin_share": 0.3939393939393939,
+    "title_tamil_share": 0.06060606060606061,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "L\u0301rV!\u0baf\u0d9aV\u0301waq\u0dd4\ud83e\udeff\rWO\u0dcahttps://\u2600\u0dd3\u0bcduEi\ud83c\udc00\u0100c\u0085Wc3\r",
+   "features": {
+    "title_chars": 39.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.3157894736842105,
+    "title_sinhala_share": 0.1111111111111111,
+    "title_latin_share": 0.5833333333333334,
+    "title_tamil_share": 0.05555555555555555,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "U\t#N\u0d82\u0d82g\u0dc4d\u0dd3#\u0db74\u0dbbgp\u0db8s\u0d9ax\u0d86m\u0dc02l\r\ud83d\udc67t\u0de8\u0dc1v\u0bc6e\u0bb4mi\n\u200d",
+   "features": {
+    "title_chars": 38.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.13333333333333333,
+    "title_sinhala_share": 0.35294117647058826,
+    "title_latin_share": 0.4411764705882353,
+    "title_tamil_share": 0.058823529411764705,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 2.0
+   }
+  },
+  {
+   "text": "n\u0dd4h\u2b50V\u27bf|\nkqx#\u0d86\r\r\n\u0dcaa\u0ba4\u0ba4\u2b50(3",
+   "features": {
+    "title_chars": 22.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.14285714285714285,
+    "title_sinhala_share": 0.15789473684210525,
+    "title_latin_share": 0.3684210526315789,
+    "title_tamil_share": 0.10526315789473684,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "tWnb#\r\n\u0085\u0dcaV\tOP).SI(\u0dcakhttps://\r",
+   "features": {
+    "title_chars": 28.0,
+    "title_words": 3.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.4,
+    "title_sinhala_share": 0.08333333333333333,
+    "title_latin_share": 0.625,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0ba4w2\u0dc0\u0d9a\u0b9a\u0100\u0db7\u0dad(a52\rrS3\u0dc3-\n2\u2b50\u2b50.\u0bcd\r\u0dd4\u0dd2n!:u\ud83d\udc68\u0baf\u0dd4 \u0de8\u2600\r\n",
+   "features": {
+    "title_chars": 39.0,
+    "title_words": 5.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.16666666666666666,
+    "title_sinhala_share": 0.2647058823529412,
+    "title_latin_share": 0.20588235294117646,
+    "title_tamil_share": 0.11764705882352941,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "qwww.l\u0baf\u0dc0\ud83d\udc68\u2b50uMhttps://(rcCY\u0db7https://\u0b9a",
+   "features": {
+    "title_chars": 35.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.14285714285714285,
+    "title_sinhala_share": 0.05714285714285714,
+    "title_latin_share": 0.6,
+    "title_tamil_share": 0.05714285714285714,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0d86o\u0dcf(-w\u0bbfq\ud83d\udc67|",
+   "features": {
+    "title_chars": 10.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.2,
+    "title_latin_share": 0.3,
+    "title_tamil_share": 0.1,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0db7\u0db7?\u27bf\t]\u2764\u27641\u2b505tMY\u0dd4x\u0301\u0dadCOeE\u200d\u3000\u0dc3a 0",
+   "features": {
+    "title_chars": 28.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.5555555555555556,
+    "title_sinhala_share": 0.20833333333333334,
+    "title_latin_share": 0.375,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "Mxn.ko",
+   "features": {
+    "title_chars": 6.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.2,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.8333333333333334,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\ud83e\udeff\nk\u0bbf",
+   "features": {
+    "title_chars": 4.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.3333333333333333,
+    "title_tamil_share": 0.3333333333333333,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "[\u0baeRMg",
+   "features": {
+    "title_chars": 5.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.6666666666666666,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.6,
+    "title_tamil_share": 0.2,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "0b\u0b9a\u0baf3\ud83d\udc67\u0ba4.\u0dc3Rx\u0bafh\u27bf\u27bf\r",
+   "features": {
+    "title_chars": 16.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.25,
+    "title_sinhala_share": 0.06666666666666667,
+    "title_latin_share": 0.26666666666666666,
+    "title_tamil_share": 0.26666666666666666,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "GCM\u0baeV\u0dc14n",
+   "features": {
+    "title_chars": 8.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.8,
+    "title_sinhala_share": 0.125,
+    "title_latin_share": 0.625,
+    "title_tamil_share": 0.125,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0bcd\u0db8ykMM\u200dI\u2028ky-\n\u0db7\u0d82:",
+   "features": {
+    "title_chars": 16.0,
+    "title_words": 3.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.42857142857142855,
+    "title_sinhala_share": 0.23076923076923078,
+    "title_latin_share": 0.5384615384615384,
+    "title_tamil_share": 0.07692307692307693,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "]\u3000\u3000\u0b9a(\u0bafh\ud83d\udd34https://R\u0dd2[y\u0db7#!#cCYwo0\u2b50\u0085\u0dcf2Oc4W\u0dc0\ud83d\udc67r.|d]b",
+   "features": {
+    "title_chars": 46.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.2631578947368421,
+    "title_sinhala_share": 0.09302325581395349,
+    "title_latin_share": 0.4418604651162791,
+    "title_tamil_share": 0.046511627906976744,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 2.0
+   }
+  },
+  {
+   "text": "\u2028\u0dc4\n\ud83d\udc68(www.-a",
+   "features": {
+    "title_chars": 11.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.1111111111111111,
+    "title_latin_share": 0.4444444444444444,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "0:N\u0dbaNhttps://\u0ba4\n dN \u0db4\ud83d\udc69d1V\u00c0\u0100\ud83d\udc69q\u0dc1f\u0ba4\u0de7\u0d9aR",
+   "features": {
+    "title_chars": 34.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.35714285714285715,
+    "title_sinhala_share": 0.16129032258064516,
+    "title_latin_share": 0.5161290322580645,
+    "title_tamil_share": 0.06451612903225806,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "i\ud83d\udc69",
+   "features": {
+    "title_chars": 2.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dcf\u00c0https://\u0dc1\u00a0\u0dc3s)\u0db4\u0dbag\rkN\u0ba4\u2028V\u0baf\u0db7\u0301h\u3000p\u0b9a\r\n\u200d/\u0db7\u0db80\u200d\u27bf\rtxhttps://",
+   "features": {
+    "title_chars": 50.0,
+    "title_words": 7.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.10526315789473684,
+    "title_sinhala_share": 0.19047619047619047,
+    "title_latin_share": 0.47619047619047616,
+    "title_tamil_share": 0.07142857142857142,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0db8\u0d82#",
+   "features": {
+    "title_chars": 3.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.6666666666666666,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "?\r\u0dbbyp4\u0dcf#\u0db8\r\ni4W4UsR\u0db8O[Pw\u0dc1\n4!\u0dd4\u0301yh",
+   "features": {
+    "title_chars": 30.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.4166666666666667,
+    "title_sinhala_share": 0.2222222222222222,
+    "title_latin_share": 0.4444444444444444,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "o \u3000\u0085\u0db85\ud83c\udc00N\u0dc4\u0d86b",
+   "features": {
+    "title_chars": 11.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.375,
+    "title_latin_share": 0.375,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "c\u0de8t]s\ud83d\udc67t\u0baftN0",
+   "features": {
+    "title_chars": 11.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.16666666666666666,
+    "title_sinhala_share": 0.09090909090909091,
+    "title_latin_share": 0.5454545454545454,
+    "title_tamil_share": 0.09090909090909091,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "m\ud83d\udd34l\rP\u0d86\u0ba4\u0dd4\u0d82\u0bbf\u2600\u0dca\u00a0W\u2600d\u0dcfT\u0dd30\ufe0f\u0dd4\ud83e\udeff\u27bff",
+   "features": {
+    "title_chars": 25.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 5.0,
+    "title_upper_share_latin": 0.42857142857142855,
+    "title_sinhala_share": 0.3181818181818182,
+    "title_latin_share": 0.3181818181818182,
+    "title_tamil_share": 0.09090909090909091,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "0\ud83e\udeffM\u0dd4YL/wIR\u0dd2\u2764Rhttps://c\u0dadqx\ud83d\udc69w#\u0085[\ud83e\udeff\u0dd20\ud83d\udc67a\u0dc30\u0db4#[\ud83d\udc680",
+   "features": {
+    "title_chars": 42.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 6.0,
+    "title_upper_share_latin": 0.35294117647058826,
+    "title_sinhala_share": 0.14634146341463414,
+    "title_latin_share": 0.4146341463414634,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "g\u0dc4\ufe0f-\u200dn0\u0301\u00f7t\u0de7dr04\u0dc4\u0dc1[4\u0dca)\u0100\r\n5U\u0085e\ufe0f\u0bbf",
+   "features": {
+    "title_chars": 29.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.14285714285714285,
+    "title_sinhala_share": 0.20833333333333334,
+    "title_latin_share": 0.3333333333333333,
+    "title_tamil_share": 0.041666666666666664,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0085RW\u0d9a\u0dc0Y\n\u0dc0]\nG\u0bb4https://[\u2764|[w\u0100\u0de8",
+   "features": {
+    "title_chars": 27.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.4,
+    "title_sinhala_share": 0.16666666666666666,
+    "title_latin_share": 0.4583333333333333,
+    "title_tamil_share": 0.041666666666666664,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u2600\u0bae5Y",
+   "features": {
+    "title_chars": 4.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 1.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.25,
+    "title_tamil_share": 0.25,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "o\nIo0\u0dadlp\u0de8\u0baf\u0dc3\t\u0dd4\u0baf\t-)",
+   "features": {
+    "title_chars": 17.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.2,
+    "title_sinhala_share": 0.2857142857142857,
+    "title_latin_share": 0.35714285714285715,
+    "title_tamil_share": 0.14285714285714285,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dcf",
+   "features": {
+    "title_chars": 1.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 1.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0db4d",
+   "features": {
+    "title_chars": 2.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.5,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\r\r\u00a0(\u2600\r\u0bcd\u2028",
+   "features": {
+    "title_chars": 8.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.3333333333333333,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "u\u2600(N\u0de8\u3000",
+   "features": {
+    "title_chars": 6.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.2,
+    "title_latin_share": 0.4,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "C\u00c0NR!lv!N!c\u0301\u00d7|v\u0dc3\u0301\u0dc3\u260019r\u0dcap\ud83e\udeff.92cpTi//\tL U",
+   "features": {
+    "title_chars": 37.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 3.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.4666666666666667,
+    "title_sinhala_share": 0.08571428571428572,
+    "title_latin_share": 0.4857142857142857,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "T\u0085!(\ud83d\udd34c\t\u0db4O\t\u0085\tcGnN\u0de8u0:t\u00c01g\nhI\ud83c\udc00\u0bcdU##",
+   "features": {
+    "title_chars": 32.0,
+    "title_words": 5.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.46153846153846156,
+    "title_sinhala_share": 0.07692307692307693,
+    "title_latin_share": 0.5384615384615384,
+    "title_tamil_share": 0.038461538461538464,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "0:ru#",
+   "features": {
+    "title_chars": 5.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.4,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0dca0\u27bfC\u2764\u0d86\r\n\ufe0fvy\r\r\ng\u27bf\u00c0\u0d86\u0dd2I\u0bc6\u0dca\u0dadGO\u0d82\ud83d\udd34\u00f7-\u0dd4:9MN",
+   "features": {
+    "title_chars": 32.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.6666666666666666,
+    "title_sinhala_share": 0.2857142857142857,
+    "title_latin_share": 0.35714285714285715,
+    "title_tamil_share": 0.03571428571428571,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": ")\ud83d\udc695\u00a0\u0dc1\r\n1\u00f7r4l\u0baf\r4:\ud83c\udc00\u0bc6\r\n:\u0d82\u0d822#a\u00a0www.\r\u0dbdpy\ud83d\udc67",
+   "features": {
+    "title_chars": 34.0,
+    "title_words": 7.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 3.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.14285714285714285,
+    "title_latin_share": 0.2857142857142857,
+    "title_tamil_share": 0.07142857142857142,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "dW\u0ba4 d)soS\ud83c\udc00f1o\u00c0r\u27bf\ud83d\udc69\u0100? \ud83c\udc00",
+   "features": {
+    "title_chars": 21.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 4.0,
+    "title_upper_share_latin": 0.2222222222222222,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.5789473684210527,
+    "title_tamil_share": 0.05263157894736842,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0bc6xNV\u0bae\u0dd20:Y4w99\u0dc1\u0dc1\u0dcaEmWR",
+   "features": {
+    "title_chars": 20.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.6666666666666666,
+    "title_sinhala_share": 0.2,
+    "title_latin_share": 0.45,
+    "title_tamil_share": 0.1,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "o\ufe0fC\u0100\ufe0fG\u0bbf \u0dbb\ud83e\udeff\u0d9a\u2b50I\n\u0301\u0dd39\u0dcfhttps://:\u0dca\u0dd2cC\u0db4C",
+   "features": {
+    "title_chars": 33.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 2.0,
+    "title_upper_share_latin": 0.4166666666666667,
+    "title_sinhala_share": 0.2413793103448276,
+    "title_latin_share": 0.4482758620689655,
+    "title_tamil_share": 0.034482758620689655,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0de7",
+   "features": {
+    "title_chars": 1.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 1.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": ":pE\u0100R\u2028x\u0dc3 \u27bf:\u0dc1\u3000\u0d82\u0db7\u0dc4k#",
+   "features": {
+    "title_chars": 18.0,
+    "title_words": 4.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.4,
+    "title_sinhala_share": 0.3333333333333333,
+    "title_latin_share": 0.4,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 2.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "):\u0db84\u0ba4\u0100\u0bcd\u0dbd\u0bafv\nb4d4x\n\u0b9a(\ud83d\udc672SS\u0de7",
+   "features": {
+    "title_chars": 24.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.3333333333333333,
+    "title_sinhala_share": 0.13636363636363635,
+    "title_latin_share": 0.3181818181818182,
+    "title_tamil_share": 0.18181818181818182,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "g\r\nIn\u0bcdk0\u0de7t",
+   "features": {
+    "title_chars": 9.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.2,
+    "title_sinhala_share": 0.125,
+    "title_latin_share": 0.625,
+    "title_tamil_share": 0.125,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\u0db8y\u0301\u2028\ud83d\udc67\u3000:#xo\u0dc3!",
+   "features": {
+    "title_chars": 11.0,
+    "title_words": 3.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.0,
+    "title_sinhala_share": 0.2222222222222222,
+    "title_latin_share": 0.3333333333333333,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": ":1\u0dc3\ud83e\udeff\u0bcdp\u0db42I1M\u0301hp)w#\rG5P\u0ba4p\u200d\u0dc3\u0bc6o\u0d82 fOW",
+   "features": {
+    "title_chars": 31.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.4166666666666667,
+    "title_sinhala_share": 0.14285714285714285,
+    "title_latin_share": 0.42857142857142855,
+    "title_tamil_share": 0.10714285714285714,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "5\u00a0a\u2764o\rd\r\ne!-N\r\u2028",
+   "features": {
+    "title_chars": 14.0,
+    "title_words": 4.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.2,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.5555555555555556,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "4(\u0dd3\u0dca\u3000(tM::\u0dd2\u00a0.\u0dd2\u0dcf#:\u200dy.\u0db84G",
+   "features": {
+    "title_chars": 23.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.3,
+    "title_latin_share": 0.2,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 3.0,
+    "title_hashtag_count": 1.0
+   }
+  },
+  {
+   "text": "RT\u0db4k.rg\u0baek!\u0d82\r\n\u0baf\u0dbaq\u0ba4\r",
+   "features": {
+    "title_chars": 17.0,
+    "title_words": 2.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 1.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.2857142857142857,
+    "title_sinhala_share": 0.2,
+    "title_latin_share": 0.4666666666666667,
+    "title_tamil_share": 0.2,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "eVP2n.",
+   "features": {
+    "title_chars": 6.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.6666666666666666,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "M#",
+   "features": {
+    "title_chars": 2.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 1.0,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.5,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "?",
+   "features": {
+    "title_chars": 1.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 1.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": null,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.0,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "h\tE2i\ud83d\udc69E\tl\u0dcf4",
+   "features": {
+    "title_chars": 11.0,
+    "title_words": 3.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.4,
+    "title_sinhala_share": 0.1111111111111111,
+    "title_latin_share": 0.5555555555555556,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "Y\u0b9a9:\u0d82",
+   "features": {
+    "title_chars": 5.0,
+    "title_words": 1.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 0.0,
+    "title_upper_share_latin": 1.0,
+    "title_sinhala_share": 0.2,
+    "title_latin_share": 0.2,
+    "title_tamil_share": 0.2,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\ud83d\udc673\ufe0f\u00f7P]3\u0bb4\r\r\n\u0301:\ufe0fP\u00f7p",
+   "features": {
+    "title_chars": 16.0,
+    "title_words": 2.0,
+    "title_has_digit": 1.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.6666666666666666,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.25,
+    "title_tamil_share": 0.08333333333333333,
+    "title_separator_count": 1.0,
+    "title_hashtag_count": 0.0
+   }
+  },
+  {
+   "text": "\ud83d\udc67Sl\u3000",
+   "features": {
+    "title_chars": 4.0,
+    "title_words": 1.0,
+    "title_has_digit": 0.0,
+    "title_question_count": 0.0,
+    "title_exclamation_count": 0.0,
+    "title_emoji_count": 1.0,
+    "title_upper_share_latin": 0.5,
+    "title_sinhala_share": 0.0,
+    "title_latin_share": 0.6666666666666666,
+    "title_tamil_share": 0.0,
+    "title_separator_count": 0.0,
+    "title_hashtag_count": 0.0
+   }
+  }
+ ],
+ "descriptions": [
+  {
+   "text": "",
+   "features": {
+    "description_chars": 0.0,
+    "description_lines": 0.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 1.0
+   }
+  },
+  {
+   "text": "   ",
+   "features": {
+    "description_chars": 3.0,
+    "description_lines": 0.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 1.0
+   }
+  },
+  {
+   "text": "\n\n",
+   "features": {
+    "description_chars": 2.0,
+    "description_lines": 0.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 1.0
+   }
+  },
+  {
+   "text": " \r\n\t ",
+   "features": {
+    "description_chars": 4.0,
+    "description_lines": 0.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 1.0
+   }
+  },
+  {
+   "text": "One line",
+   "features": {
+    "description_chars": 8.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "Two\nlines",
+   "features": {
+    "description_chars": 9.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "Windows\r\nline\r\nends",
+   "features": {
+    "description_chars": 17.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "Old Mac\rends",
+   "features": {
+    "description_chars": 12.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "00:00 Start\n05:30 Next\n1:02:03 Last",
+   "features": {
+    "description_chars": 35.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 1.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "  (0:00) In brackets",
+   "features": {
+    "description_chars": 20.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 1.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "[12:30] Square",
+   "features": {
+    "description_chars": 14.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 1.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "Not 123:45 a chapter",
+   "features": {
+    "description_chars": 20.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "Text 0:00 mid line",
+   "features": {
+    "description_chars": 18.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "12:345 too many digits",
+   "features": {
+    "description_chars": 22.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "https://example.org/a http://example.org/b www.example.org",
+   "features": {
+    "description_chars": 58.0,
+    "description_lines": 1.0,
+    "description_url_count": 3.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "Link at end https://example.org/x\n#tag1 #tag2 #",
+   "features": {
+    "description_chars": 47.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "#a#b #c",
+   "features": {
+    "description_chars": 7.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 3.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dc1\u0dca\u200d\u0dbb\u0dd3 \u0dbd\u0d82\u0d9a\u0dcf \u0db4\u0dd4\u0dc0\u0dad\u0dca\n\u0ba4\u0bae\u0bbf\u0bb4\u0bcd \u0b9a\u0bc6\u0baf\u0bcd\u0ba4\u0bbf\nLive \ud83d\udd34 \u0dc3\u0dd2\u0d82\u0dc4\u0dbd \u2764\ufe0f \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 | 10:30 \u0ba4\u0bae\u0bbf\u0bb4\u0bcd",
+   "features": {
+    "description_chars": 65.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dc0\u0dd2\u0dc3\u0dca\u0dad\u0dbb\u0dba\n00:00 \u0d86\u0dbb\u0db8\u0dca\u0db7\u0dba\nwww.example.org/\u0dc1\u0dca\u200d\u0dbb\u0dd3",
+   "features": {
+    "description_chars": 42.0,
+    "description_lines": 3.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 1.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "Cafe\u0301 \u00c0 \u00d7 \u00f7 \u0100bcCafe\u0301 \u00c0 \u00d7 \u00f7 \u0100bcCafe\u0301 \u00c0 \u00d7 \u00f7 \u0100bc",
+   "features": {
+    "description_chars": 42.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "features": {
+    "description_chars": 300.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "Para\u2028 0:30 after a line separator",
+   "features": {
+    "description_chars": 33.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "a\u001cb\u0085c 1:00",
+   "features": {
+    "description_chars": 10.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dd33 \u0dd25LI\u2028P\u0dc4\ufe0f\u3000\u01000\u0dbd\u0dc3",
+   "features": {
+    "description_chars": 16.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "O\u00a0\u2b50 \u2028\u2b50\u0b9ax\u00a0o#a\u0dcf\nkc\nG]\ud83d\udc69n\u0100\u0dc3e]\u0dc0CV:\u0de8vtY\ud83d\udc68 .\u0db7\u0dcaE\u0d9a\ufe0f9\ud83d\udd34\u0db40\u00a0cV",
+   "features": {
+    "description_chars": 48.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0db4upp#[\ud83d\udc68#\u0de7x0R\u0d9aSo\u0dd2(\u0dbbkg\r]\u0bbfok\u0085w\n\u0bbfq(gsW\u0dc4RSO\u00f7xwww.\u27bf\ud83d\udd34\u0dc0\u0d86Gn\u0ba4\ud83d\udd34|x2\n\u0dad\u0de8www.\u0d82p]V]p\ud83d\udc68\u0d82c\ufe0f\ud83c\udc00#:UwI dr\u0ba4U\ud83c\udc00\ud83e\udeff#5\ud83d\udc67rn\u0dc0#\t|gn\u00d7\u0bcd\u2028",
+   "features": {
+    "description_chars": 99.0,
+    "description_lines": 4.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 4.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "i/q\u0dd3b\u0ba4)\u00c0\u0baf\u0301I#\u0dbb\u00850U\u0bbftG\ufe0fL!\u0bc6\u0db4\u0b9a0uq\u0bbffU\u0dd2\n\u0dcf\u0d9a\u00c003\t \u2764\u0bb4\u0100\u0d82\u27bf\u00c0q\u0dbd",
+   "features": {
+    "description_chars": 48.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": " I",
+   "features": {
+    "description_chars": 2.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u00f7\ufe0f5G\ud83e\udeff\n\ud83e\udeff\u00c0\r\u20280\u0db4#\u3000s\u0d9a?\u0dad\u0100WcL\u00c0\u0100?(\u0dc4m\u0dd3\ufe0fC[\ud83e\udeffYP-\ud83d\udd34x\u2764uYshttps://\u3000nYOG\u0db4O3t\u0dc4y uv\u0d82E/]0\u0dc4l\ud83d\udc68P\ud83e\udeff\u200dabu\u0db8\u2b50\u0d86\u0dbbou:\u0db8h\r\nI-\u0b9a#\u0bcd\u0bbf!\u3000OPG.5\u0dd3t",
+   "features": {
+    "description_chars": 103.0,
+    "description_lines": 4.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "o\u00f7r\u2028\u0bcdE:Gx\ud83d\udc680R\u0301M\u26004I:\u0bb4Y\u0de7www.\u00a00l\u0dbd 9\u0dbd5\u0db7\u0de7\u2600\u0dadlC\u0d9aL)\u00a0aGgne\u00c0\u0bb4\u00d7My1\u00a0\u0dc4pPaeCt\r\n\u2b50!\u0dcas9\u0dd2Wd\t\ud83e\udeff..al\u0d9a\u0085\u0de8]q!\ud83d\udc67 \u0bbftk\ud83d\udc69\u0db7\u0b9a]f",
+   "features": {
+    "description_chars": 92.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u200d## w\u0db4Y\u0dcf\u0100e3 ]\u0ba43\t3O\u3000T-\u3000\u27bfls#W\u200d\u0dc1 \u0bae\u0dcf\ud83d\udc68N9x\u00f7\u0dd3 .\u0d86f\ud83d\udc68\u0db8\u2764\u0dc4www.\u0dadr-#\n.)3\u0bbf\u0dca\n\ud83d\udc68g\u0dcf \u0085]\u2028Wcm-k2ihttps://\u00a0h\u0de7\u0dbdU\u0dad\u0db4\u0db7:\u0de8-(\u0dbdGha\u0bbf\ud83e\udeff\u0de7!\ud83e\udeff",
+   "features": {
+    "description_chars": 104.0,
+    "description_lines": 3.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0d9a\ufe0f\ud83d\udc69G\u0085\u0dba\ud83d\udc69-\u0bae\u0db8\u00d7\u0dad\ud83d\udc67 \u0dd4)]\u0bc6\u0d86fU:.\u2b50bIR\u00a0\u0db4SP\u0db8m\u0db8\u0bb4\u0de8u\u0bb4d\ud83e\udeff1r\u0301e9\u0085]?YxbW \u0dd2\u00f7\nf\u0bc6Y\u0d86\u00d7#\u0dd3mlk\u0100\ud83d\udd34i#t\u0de7\ufe0f\u2764:\u0de8eL\u0b9aY",
+   "features": {
+    "description_chars": 79.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u2600t.\u0100\u3000r\u0dcaPW \u0db8hp/Pl\u00c0\u2b50k\rq\u0bc6\u0dc4]Er\u0dban\u0db8\u0dad\u0ba4\u0dbb4\u0db8c\u0dbbOU.x\u0d9a",
+   "features": {
+    "description_chars": 41.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "/www.YR\u0dc3 \u00a0[wvunM\u0dc00\u27bf\u0baf\u0100\u0db8p\u0dba\u0bb4.\u0b9a\nc\u0dd4\u2b50\ud83e\udeff\u0dc4Y.\u0100t\ud83d\udc67-\n\ud83d\udc67S\u0dba\u0dbaV#\n\ud83d\udc68s\u0d9a\u0db7ds\u2028S2YM\ud83d\udc67\u0bc6\u0dc1\ud83e\udeff\ud83d\udc67k\u0085[\u0dd3p\u200d3\u00f7)\u0dd3vwww.\u200dhmu\u0b9a3#\u00c0?\u0dc3[\u0dc4npa.G\r\n?9https://\nL\u00d7\ud83d\udc68Y\u0baeg5\u0dbdf\ud83d\udc67\u0bae\r\ufe0fE\u0dc0l9\u0db4x\u200d\u0d9a\u3000",
+   "features": {
+    "description_chars": 129.0,
+    "description_lines": 7.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "u\u0b9a-\ud83d\udc68\u00a0m\u0100\u00f7\u00c0\u00f7V\u0bbf\u0bbf\u0bcdp\u2600\u0dbd4\u00a0\u0d82w\u0ba4\r \u0db8hd\u00a0gqs\n\u0de7lk\u200da\u0db8\u0301M\n\ud83d\udd34\u0dd20\u0dbd\u0dc4\u0dc0\n\u0dca\u0dd4\u0dc4\u0db7q\u00a0)\u0ba4\u0ba4\u0dd2\u00c0\u00d7gM-o9LW\u2764b:\u0100w-\u00a0vW\u01009https://Nq\u0db7[#\ud83d\udc67N",
+   "features": {
+    "description_chars": 93.0,
+    "description_lines": 5.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\n.\u0bb40uG\ud83d\udc68:\u0d9a(O\u2600ewg!d",
+   "features": {
+    "description_chars": 17.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "#y\ud83c\udc00\u00a0x\u00d7\u3000g\u0dc3biy\u0bcd0 3\u2028\r\nn\u0bc69\u0bbfI#\u0d9aP\u0dd4\u0dd4\u0301M:v0|\r\n[d\u26004\u0dd3[Pd\r\n44e\u0bbfO\u00c0\u0db7\u00f7vMpp|\u2600\u3000\u27bf\u0dc4c|.cx",
+   "features": {
+    "description_chars": 66.0,
+    "description_lines": 4.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": ":R0G\u0de8Yl:\u2028\u26009\u0bae0\n\u00a0|3RI\u0dd3vYV\r\r\n",
+   "features": {
+    "description_chars": 25.0,
+    "description_lines": 4.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\naR\ud83d\udc67#\u0bbf\u2764r[I\u0100Echttps://0\ud83d\udc67O\ud83d\udc684b\ud83d\udc68PNg\u0bbf0:\u2b50\u00f7 \u200dO#\u00f71\u0db7a\u0dc4\u0d9af\u3000y]\r\u0de8\na.\u27bf\u27bfe\u2028\u0b9amoG\ud83d\udd34\u0dbay.:k\u0dc3\u0085C \ufe0f\u0dd2\u0dcab\u0db7?ol0-/\ud83d\udc67\u0dc0\u0dc1\u27bf0\u0dcfnLo \ud83c\udc00\u0dadg\u0ba4Ti https://\u0de7\u0d9a#)Iy",
+   "features": {
+    "description_chars": 115.0,
+    "description_lines": 4.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 3.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": ".(\u0dcfk?\u0ba4\ud83d\udc69\u2764oi\u0dd4\u0bc6cs\reh0\ud83c\udc00\u0db4\u00f7R(\r\ud83d\udd34\u0db4!v-c\ud83d\udc67ne\rkfv\u2600I\u0dc4GO\ud83d\udd34Y\u0100\u0b9a\u0100https://S(https://\u0de8GCp\u0dcfgV\u0d9a\u3000!\u0100\u0bcd\u0100GRT\u00d7\u3000YO\t\u2b50g\ud83d\udd34\ufe0f\u0bcd\u0dcf\u27bf\t\u0dc3s3\n\u0d9a5?\ufe0fuleS\rfc\u0baf\ud83d\udc68T\u2b50W]\u00c0Y",
+   "features": {
+    "description_chars": 117.0,
+    "description_lines": 6.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dbbh/\u0d82 \u0bb4d https://\ufe0f\u0dd3\rk\u0dad\u0db7M\u0dd4\u0d86\ud83e\udeffG\u0d829\u0085\u0085\u0ba40x#\u200d\u0dd4M\u0dcfq0\u0db4M\u0dc3\u0bafu",
+   "features": {
+    "description_chars": 46.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\n\u0dbaUvk?\r\n\nq\u00f7\td\u00c0\u0100\u200dq(e\u0dd3\u0de83\u0dc1\u3000\u0db8\u0baeP\u2764",
+   "features": {
+    "description_chars": 27.0,
+    "description_lines": 4.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\r\n\u0dbbyp3?gT\u0bc6\ufe0f\u0baf\ufe0f\u2028\u0dcaL\u3000gye\u0dc3Tw!\u0dd3\u0dd4yM \u00d7\n\u0bb4(\u0b9anEvxR5r[\ud83c\udc00[eE\u00c0aRr\u0db7\u0bae\u2764\nYO4#a\u0dc3\u0dc32\u00a0Ep0[\u0dc1\u0dc1:Gf\u00852eC9.o\u0db8g|pv\u0dd4\u2b50i\u0dbb\ufe0fCq\rk\u0baf\u0dc0#",
+   "features": {
+    "description_chars": 95.0,
+    "description_lines": 5.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "0\u0301https://\u00f7\u0dd4h\u0ba4\u2764\u0bbf\u2600M\u0100R\ud83c\udc00E\u0bcd\u0d82\u0dd4 \u2028vy!\u0d861R\u00850vg\u00c0 \u20280n(4o\u0d82m:|nb Ywww.v\u0d82v\u2028\u00f7T\u00c0t\u00d7\u0bc6\u0dbd\u2600www.4x\u0dd4w\u0dcat\u0dca)M\na:5Mnd\u0dca\u0bbfr\u0dc4m#Lt\u0dc0\u0baeUhttps://ufY",
+   "features": {
+    "description_chars": 111.0,
+    "description_lines": 2.0,
+    "description_url_count": 4.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "w[1f]\u00c0y\u0dbdMP\u0db7Mw]\u200d\u0dbd\u0de8Ss\u0dbdn\u0dc1\ud83d\udc67M\n\ud83c\udc00\u27bfcVo1\u0bafwww.04\ud83d\udc68\u00d7\ud83c\udc00\ud83d\udc67TP1y\u0b9aL (dc\t\u0dbd\u0de7 \u0db7c\u0bbf3lPL2r\u0dbd\u00d7|\rx\u00d7\u0dca\u0de8]W\u0dc3\u0085\u0dbbN\ud83c\udc00\u0db8\u0dd4/wSr\u0de8|h0\u3000L0\u200d\u0085\u00c0\u0dc1E",
+   "features": {
+    "description_chars": 98.0,
+    "description_lines": 3.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "h\u0db4e\u0dd2\u0dc0se3uc\u0de8\u00c05\u0dd3r\ud83d\udc69#(\u2028/:)\u0dbb\ud83c\udc00Inn\u0085Lu\u0d82xOrv\u0dbbso s\u0d9a|.\u0085m\u0bcd\u0dbb",
+   "features": {
+    "description_chars": 47.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u200dN.sY\u0ba4\u0bb4\u2b501\u0bb4\u00f7\u0dc0[www. \u0dad\ud83d\udc69\u0d82O\ufe0f\u0de7https://\u2764y\u0bb4\u0dc3\u2028#\ud83d\udc67xa\u0d9am0E:bi\u0dd4\u0db8\u0dad\n#Vv3\u2764\u0baec\u0db8\ud83d\udd34\u0dd4https://\u0bae \u00c0\ufe0f\u0baeEq\u2b50",
+   "features": {
+    "description_chars": 78.0,
+    "description_lines": 2.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "h\u2028i!bP\u0d82\u27640\u00c00\r\nVb\nChG1\u0bb4s#|t\u2028U\u0b9a\nsdPh3\u0dc3\u0d82:#ay(\u0301\u2b509vq\ud83d\udc670\u0dd2T|g#V\u200d\u0d82\u0dbd\u0bbf\u00a0\u0dc3\ud83d\udc68\u0bcd2oG\u0dbb:n\u0dc4L]\u0bb4L3\u0dbbv\u27bf\u0db8",
+   "features": {
+    "description_chars": 77.0,
+    "description_lines": 4.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 3.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "v\u0bae0",
+   "features": {
+    "description_chars": 3.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dd3\u00c0bg\u0dd4W\u0bbf\u0dc0\ud83d\udc695\u0bae\u0dbb\u0de7\u0db4\ufe0f9\n:W\u0dc3e5:G\u0db8ghttps:// \u0db4VS\u0de8e/\n0\u0bbfus\ud83c\udc00#YN]O\u0bae0\ufe0fuC\u2b50/p9\u0ba4M\u0d82\u0dad\u27bfgn\u00f7www.0",
+   "features": {
+    "description_chars": 74.0,
+    "description_lines": 3.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0de8\u0dcatI.\n\rW\u00d73)T",
+   "features": {
+    "description_chars": 12.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "e\ud83c\udc00L]|\u00f7vkN!!i#L\r\u0dc4\u0d9a\u00a0\ud83d\udc67\u0db4\ud83c\udc00\u0dd3w#www.lvc\u00d7\u0b9a|\u0ba4/!\u0dc3.\n\u00d71#:N:!\u0d9a\u2028\u0dd2O)tl\u2b50Ywww.\u00c0\r\n\u00c0/59T\u00c0\u2764sE:\ud83d\udc68\u0085\u0b9a\u0dca\u00a0\ud83d\udc68\u0db8www.\u27bfI!\u0dc3Yh\ud83e\udeff\ud83d\udc67UNhttps://www.-p3\u0301\u0bae1W\u2764\u200dc\rNMuo\ufe0f\ud83e\udeff\r!0 E/L\u0085\u0db4(\u0dc3mn",
+   "features": {
+    "description_chars": 135.0,
+    "description_lines": 6.0,
+    "description_url_count": 3.0,
+    "description_hashtag_count": 3.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "s3?\ud83d\udc69\n\u0db8ef#\u0bb4\u0db7\u2600\ud83d\udc68S\u0dcaC\u0bae5f\ud83d\udc67\r\u00c0\u0dc0\u0de7\u27bf(0Vqkvr-59si\u0dc4:V\u0bbf0N\u0dbd\u0dba\u0bae14Y\u0dcf\u0dcan\u0dbb9\ud83d\udd34\u200dI#OG\u2b50#g\u2600\u0db8\u00d7\u0de8\u0ba4U\u0db8:y1m\u2b50\u0de7\ud83d\udc67MO\ud83e\udeff\u0bc6:\u0b9af2!(G\u0bb4a\u0de7\u0d9aL]bE4:[U4\u2b50Sd\u2028y\u0dd3yC2\n\u2028\u2b50\u0bae",
+   "features": {
+    "description_chars": 114.0,
+    "description_lines": 4.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 3.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "U9\u0dcf\u27bffv\u0dd4\u0de8\u0bb4\u0de8\u0bbf\u0bcd\n\r\no4\u0d9a\ud83d\udd34\u0dc4eM(\u0d82\ud83e\udeffgk?4:\u0dba2\u2600/\u27643q\u00f7\u00a0\u0dc3:\u0bae\u0db7eW!2\u0dcae9qxL2\rs\ud83e\udeff3.\ud83d\udd34L\u0dc01\u27bf\u0dd239#:o\u0baeW]hh\u0bae\u0db4\u2028\u0dc4:V\u0db7-\u0dadf\u00a0(\u0100\u2764M[\ud83d\udc67 \u0dad\u0b9aR\u0de7#\u0bcd\rbR\u0db7\u0bcdc",
+   "features": {
+    "description_chars": 104.0,
+    "description_lines": 5.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dad-\ud83e\udeff\u0db4\n2\u0bcd\t\u00a0 -\ud83d\udc67W|\u0ba4W\u0bcd\u3000\u0bc6\u0dba5!\u2028\ra\ud83d\udd34 \u2600\u2028]\u0dd2\u0dcf\u0bcd-\u0301\rh\u0dc0:Sg0\u0de7!-\u0bb42\ud83d\udc69\u0bc6\u27bfnd?)#U\u0db8ap\u0301[C\t#Nc!\u0de8wm]1k5b\u0bc6y\ud83d\udc68w\rfSSnfm?\u0dc1\u200d\u0dca))31\r\u0bae\ud83e\udeffueR#\u00c0\u2028\n\u0de8\u0dc3\u27bf\n\u0dcf\u0db83h\u0dc3P\u00c0\u0d86\r\n01",
+   "features": {
+    "description_chars": 118.0,
+    "description_lines": 9.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 3.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "1",
+   "features": {
+    "description_chars": 1.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": ":9|4\u0de8xG5b\u0dd4d\ud83d\udc68\u0bc6\ufe0f\u0bbf]\u0bb4\r\u200d)[l?\u0bb4\u0dcfU\u0dba0\u27bfM0N\u0bbf \t\u0dc3\u0db8\u0dd2CsY\u0dd3Y!\u0db4\u0baf3\u0100s\u0d86f\u0db4Oo!\nm",
+   "features": {
+    "description_chars": 57.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "o\u26004PI\ud83d\udc68Y\u0d86\u0dd2\u2028\u27bfm\u0db4i9\u0dc4\ud83c\udc00r\u0dbd\u0dc0\u0dc4\u00a0\u0bbf\u0bc6k\u0db41w\u0bb4[saUwww.53\u0dd2#\u00c0\ud83c\udc00x5\u0dc4\ud83d\udc68d\ud83c\udc00\u00a0e\u2b50k\u0dc1#\u0d82)!\ud83d\udc67\u0de8\u0baeU!https://PalY\u0bbfRfC\u0dad9vg#\u00a0xuN\u0085\u0bcdY[\u3000\rk4b\u0dd4P\u00f72g\u0bbfpY\u0085\u0dc4\u0dd4.!M\u0dd3Y\u0dd3!yf1G",
+   "features": {
+    "description_chars": 119.0,
+    "description_lines": 2.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "::\u0bae\u0db8 \u0301\u0dd2g\u0085\r\nt\u0db4\u0dd4\u0dad\ud83e\udeff)T\r\nm",
+   "features": {
+    "description_chars": 19.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "T]\ud83d\udc68lat\ud83d\udc67C\u0dbdq\u00d7g\u0dd3\u0dbb\u0dcfw53O(l2s\u2b50\n\u0db8\u200d3qwm\ud83c\udc00g\tg\u0dca?qf#0\u0de7u(RT\u0dba\u0db7s\u0bbf\u0dbb\u0d82\u0dbaoiM\u0100oc\u0bae:My\u0085s\u0100f\ud83c\udc00\u0ba4\u0dd4\rP]\ud83d\udd34:\ud83c\udc00\u00c0g\u2b50\ud83d\udc69ko#\u2600\u0dc1O\u2600\ud83e\udeffV\u0bcdr\r\n\r\u0dc4!www.\u2028EP\u00a0:C\u0dd3\u0dc4\u0d86n\ud83e\udeff\u0dc0.T",
+   "features": {
+    "description_chars": 113.0,
+    "description_lines": 5.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "|\u0b9ad\u0db7\u00a0.9#0WGV\u0dad",
+   "features": {
+    "description_chars": 13.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0ba4\u00f7Y\u00a0\u0301lg\u0db8G\u3000\u2600\u2028\u3000\u0de7\u0dc0",
+   "features": {
+    "description_chars": 15.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": ":\u2600\u0301fwww.M\u0d86f\u0bc6\u00f7\u0dadNwww.\u0dcfL::m\u0dad\u0de8P2(\u0d9ag1\u0dbb-u\u0bc6\n\u0dcf:w\u00a0\ud83e\udeffh#\r?/\nqE0Y0W\u0dd2r1S[\ud83d\udc68 P\u0dc4\u3000\u0dc4\ud83d\udc69\u0dc1\ud83c\udc00\u2764\u0d9a\u0dd3\u0bc6\u0bbf\u0dc0\ud83d\udd34\u0dadd\u0dca\u0bbfmgV\u2600\u0db8rCwww.!ke9[\u0bae\u0bcde\ud83e\udeff\u0de8\u00d7rY",
+   "features": {
+    "description_chars": 103.0,
+    "description_lines": 4.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "?5R\u0db7\u0dd3\u0bafn1q\u0dc0\ufe0fLf\u0301\u0bbfm\u0dd2m#b\u0dd3\u0bcd\u0dcfd\u2600\nhttps://w\n\u2600.OkT\u0dd3c\u0bb4\u27bfUn\u3000\u0ba4pSp\u0de7\u0dd4w\u0dca \u0ba4\r\n((sc4xT\u0db8\u2028i\u0bb4tc\u00f7i?n\ud83d\udc69\u0dca\u03014\u0dc0\u00d7\u0bae\u0dd3/: https://",
+   "features": {
+    "description_chars": 95.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dbbY.\u0d9a|0\u27642 \ne\u0dc3? \ud83c\udc00Y\u0bb4 #xe\u26004W\u0dd3 C\u0d82U \u0dba\u0bb4I9]0\n\u0baf\nc(e\u00a0\u0de8]a]https://\u0dbd\u0301n\r\u00a0\u2028",
+   "features": {
+    "description_chars": 61.0,
+    "description_lines": 5.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "/\u0bc6nYow\ud83c\udc00\u2600\u00f7\u2600R2\u0100:[kU\u0dd4\u0dc3\u0dd2\u0dc31YeShttps://\tCgbb/\u0db4L/\u2b501y\u0db7\u0de8]\nld[f\u0b9a\u0bc6C\ufe0f\n]G\u0dc1#Yr\u0b9a\u00a0\u0d82\u0db4\n.\u0de74:d2\u0dc1\ud83d\udc68g|\ud83e\udeff\u0b9a\u0dadx\u0db7\u0dc1\r\n\u0bbf\u0dc0W\u00d7m\u0de8W(I\ufe0fpy3\u0baf\u0de8\u0dcf r\u0baeW0\u0db7s:\u0100\ud83d\udd34l\u0d86s\u0bc6\u0dd4\u0dca S#",
+   "features": {
+    "description_chars": 121.0,
+    "description_lines": 5.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "[\u00f7\u0dad\u0d9a/\u0d82\u00a0\u0bc6g0#\r\u0dd3i[qe\u0d820\u0bae\ufe0fpwww.f\u0ba4cwww.\u0dc0\u0dc3o/\u0bb4h\u00c0N\u3000V\u01002N?x\u0100eN\u0bae3\ud83d\udc68G\u0d9ap TYwp\u0dba\u0dad\u0b9a",
+   "features": {
+    "description_chars": 65.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\rY)\u0dcf\u0dba\u2028\ud83c\udc003\ud83c\udc00\u0085\ufe0fW \u0085#\u00f7q\u0de7/\u0dc1LY\u200d\ud83d\udc67\u0de8-k\u200dxYU\ufe0f\u0100\u0085\u0dca\u0dc0\u0bcd!PL\ud83d\udc68:\u00c0)q\u0dad\u00d7SY",
+   "features": {
+    "description_chars": 49.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "3\u0d9a!T\u0dd4:\ud83d\udc69I\u00c0\n/\u0bc6?yE#\ud83d\udd34W\u27bfS\ud83d\udd34\u0dbbGhttps://\u0d9a\ud83d\udc67\u0100\u0dc3\u0dado\ud83d\udc67\u0db7\u0db4\u0301ry!T\u0dba\u2b50nW5\u0dd2|!k\u00a0\ud83e\udeffde[\r\u0b9a0#\u0d9a\u0dc3gwww.\t\u00c0S\u0dad\u200dI\u0bb4\ud83c\udc00\u2028?S\u0bbf43O .\u00c0\ud83d\udc69#\u200d#\u0d86(\ud83d\udd34\u0dd2i\u00a0\ud83d\udd34W\ud83d\udc69\u0db8\u00a0\r\n2\u0bbfr\u0dbbr\u0baeN4",
+   "features": {
+    "description_chars": 112.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 4.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0bcd\u0db7\u0dc4\u0baeh\t\u0d9a#\ud83d\udc69OV\u0dc0I:P ]\r:eb-\u0301v\u0dc0\u0dcaRi\u0dadG\u0b9a\u0dd2ar",
+   "features": {
+    "description_chars": 34.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "/G.\u2b50?v\u0dc0\u2600|\u0bcdIsI|(0/\u00a0y\u0dc3\u0dbd\ud83c\udc00\u0de8[Vs",
+   "features": {
+    "description_chars": 26.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "l2G\u0dc4L\u0d9aEl\u0dd2\u00a0\u0dad)\u0301/xR\ud83d\udc69nI0\u00d7W\ud83d\udc691 \u26009g\ufe0f#eW\u00f7\u0dc3\u0dcfs \u0dd3\u0b9a \u0dbahttps://\ud83d\udc69\u0dbd9C\u0dd4I\u27bf\u0dd3\u0db8ENLwww.\u0dc3Yd:re\tdWR\u0dd4WcCeU1\u200dI\t3\u0dc4b\u0db82?\u0bc6YPE\u0dc30\u2600a[d\u27bfogM\ud83d\udc68\u0dbaM\u0dca",
+   "features": {
+    "description_chars": 109.0,
+    "description_lines": 1.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "www.?O\u0db4\u0dd4\u0dd4E\u00f7\u2028 www.R\u00a0yb\u2b50\u00d7l(\ud83d\udc68/II\u00d7?:G\r\n\u00d7]\u0bcd\u0bae(w\u2b50\u0dbbP\rV:t\u200d\u0dbaeES\u0bc6#\u0de8Mg\u0bbf\n\u200d\u0ba4ge\u0dc1Yu\u0bcd#\u2764\u0ba4ciV",
+   "features": {
+    "description_chars": 73.0,
+    "description_lines": 4.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "P\u0b9a\u0db4T\u0d82\u0bc6\u27bf \u00f7\ufe0fc1\u2028tc9\ufe0f9c.\u0dcfPhttps://I\nusl\u0db7Un",
+   "features": {
+    "description_chars": 38.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "o(a\u0301\u0100\u0bb4\u0dc4q0\u27bf0|\ud83d\udc69\u0baeW!\u2b50Y9/\u0d9a]m(www.ql[:r\u00d7/",
+   "features": {
+    "description_chars": 34.0,
+    "description_lines": 1.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u00c0MhT2\u27bfn\u0de81\u0de8u9e\u0bbf44https://\u0de8\u3000g(\u0db8\u200dt G/0RP1-2WiW\u0dad\ud83d\udc68b\u0de8e\u0dd2\u0bbf\u0de8\u0d82\u0dc0\u00a01\u0b9a-tavOR\n\u3000\u0baeo\u0d9a:VOG\u0bcd\u0dc4\u00f7aWVmf\u0db4T\u00a0\tf\n\n\ud83d\udc67\rmC\ud83d\udd34\u2028\t1O\u0bb4\u0de7",
+   "features": {
+    "description_chars": 97.0,
+    "description_lines": 5.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "2c15\ud83d\udc68TC\u0db7h\ud83d\udd34).\u0dd4www.9y\u0100T\u0dbaC\n\u0085n\u0db8\u0dd3UM\u0dca\u2028\u27bf\u0dd2p\u0baf\ud83d\udc67wwww.\u0db7o\u0de7c\ud83d\udd34\u0ba4\u27649\ud83d\udc69)y\u2b50p\u0dd3 \u0dd2.U:cE\r\u00c0\ud83e\udeffuwww.\u0dbb\ufe0f\u0bbfW4\u0dbdmhe\u00c05\u00d7h[|o9\u0dc0t\u0db8\u00c0um\u2600S[\u2028#W\u00d7\u0baf4 G\u0de7O\u0bb4\u27bfRh\u2600\u0dbd\u0dd2.",
+   "features": {
+    "description_chars": 115.0,
+    "description_lines": 3.0,
+    "description_url_count": 3.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0ba4\u0db8https://rS\u3000l0b]sV[\ud83d\udd34NNI\u0bc6a\u0dd2R\u0dd3 U(W\u0bcd\n0c\ud83e\udeff4\ud83d\udc68\u2600\u00c0U\ud83d\udc68iwww.\u00a0\ud83d\udc67\u0dba\u0dbbE\nhttps://y4 -\u0dbaPn\nG\u00a0\t\r\nN\u2764!\u0dc4#cm\u200d\u27bf.\u0de7\u0de8\u27bf\u0dc4\u0301sr\u0d86c/dh\u27bf\ud83d\udc68",
+   "features": {
+    "description_chars": 99.0,
+    "description_lines": 5.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\r\n\u200dN\u0de7\u0db8\u200dq\u2b50:\ud83c\udc00\u0dd4Ngc\u0bcdLtb!\u0100\u0b9a#pG\ud83e\udeff2\u0dbb#d\u2b50by\u0085y\u0dd31\r\n\u0de8:\u0db7\u00c0\u0dc0\u0dd4bo\u2b50C?\u00853!E95\u2600\u0d86\u2764\u00f7\ud83e\udeffghttps://\u2b50\u0b9a\u0ba4\u0301\u0bbf\r\nh0 \u0100\u0b9a:\u0baeUChttps://d\u27bf\u0bbfV\r\n:\u0dc0\u0ba4\u0dadT\u0dc0https://\ud83d\udc68\ud83d\udc67\u2600da\u0bbf3b",
+   "features": {
+    "description_chars": 118.0,
+    "description_lines": 5.0,
+    "description_url_count": 3.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dbdl?f\u00d7NIV\u2764T\ud83d\udc67tR-\u0baf\u0dc4\u27bfc\u0de8\u0dc4y\u27bfm\u0dba\u0dc0\u0db4\u0b9aVG[\u0bcd-f\u0de8\u0100\ud83d\udc67https://\u0100\u0dc3/\u0dd2\u0baf-\u0dad\t\u0dc4oR\u0dc0\u00a0\u0dbd\u00c0",
+   "features": {
+    "description_chars": 59.0,
+    "description_lines": 1.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "0x:\u0dad\u0dca\u0dbb\ud83d\udc67b?ln\ud83c\udc00V\n",
+   "features": {
+    "description_chars": 14.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "RMkWhl\u0db8\r\nrL\t\u200d\u200d\u2028xhttps://O\ud83d\udd34NuVd\ud83c\udc00\u0d9a:www.s):\u0d9a:R\ud83d\udc68Eg\u0baeN\u0ba4\ud83d\udd34f30\ud83e\udeffePV0\u0b9a\u0dba:\u00f7sY\u0dc1mc\u2b50https://G#\u0dd3\u0bae\u0bb4https://cL\u0bc6 https://\u0b9a \r\n\u0dc1\u2764|S",
+   "features": {
+    "description_chars": 107.0,
+    "description_lines": 3.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "U\u0bafMtsG\ud83d\udc69\u0dba\r\n\ud83e\udeffG?\u0d9aG\u0dd3!!\u0dc1C\u0d86\u0d9a|\u0bafhttps:///eb|\u0301l(\u0dc4aG0\ud83d\udc67\n\ud83d\udc68\u200dMxx\u00d7k\u0bcd\ud83e\udeffyU\u0bcd\u0dc3?\u0dd4\rx- \u27bfwww.\r\n#\u0dbb3\u0dbbv4\u2b50f0\u0ba4a\u0dc0\r\ud83c\udc00\ud83d\udc68q\u0100\u0dcfM i\u0dbb:\r#c\n\u0dc0q-\u0301w?h5W r\u0dca\u0ba4rT\u0dd2\nS\u00c0a\u0dd2\u0ba4Wf",
+   "features": {
+    "description_chars": 120.0,
+    "description_lines": 9.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0bae/\nk\u0bbf\u00d7\u2764/M].\u00a0#U\r-Pr\ud83e\udeff\u200d?a\u0d86\ud83d\udd34S:\u00a0",
+   "features": {
+    "description_chars": 27.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "n\u2600 M(\u0baf\u0dc1\u0dd3\u0de7\ud83d\udc69iuo\ud83c\udc00:\u2b500RM0xlk\ud83d\udc69\u00c0\u0ba4\ud83e\udeff\u0bc6y\tC\u0ba4d\u0dba\u0db7C[\u0dd40OC\u200dhttps://Y\u00d7P\ud83d\udc67\ud83d\udc67\ud83d\udc69b\u0085(\u0db4x\u0100 Mahttps://\ufe0f5c1h\u2764Yt\u00f7:Lu\u00d7\u0dc1Ili]!l",
+   "features": {
+    "description_chars": 93.0,
+    "description_lines": 1.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "uO|\ud83d\udd34https://\u2b50W\r\u0dbd\t:b!\ud83d\udd34\u0d82#\u2600\u2600a\u0db4]0)\u0dca\u0085\u0db7\u00c0[1",
+   "features": {
+    "description_chars": 36.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "N\u0bc6\u00a0\u2028]-d\u2764 \u0db7d",
+   "features": {
+    "description_chars": 11.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\n4\u00c0\u0db4.c1\u0dd2wqf\u0dca\u0dbd\u0bb4\u2b50\u0dd3!\ud83c\udc000WW\u0bbfbGgi?\u0dbb9\u0dbb\u2764q\u0d9a\u2b50W4r\u0ba4P\u0de7x)\u2600\u0de7\u0b9aU\u0bc6\u0de8tb\u0bae\u0db4\ud83d\udc69\u0de7\u0ba4www.09?\u0ba4e:\u0dc4www.\u0db4\u3000uL\u0db4\u0d9a\u0bc6h\n\u0301a\ud83d\udc699\u3000\u00c0\u0dc0)\u2600E\u2028\u2b50tfbU\u0dd45Wf\u0dba1lk\u00a0\u0085n)[#\u0dd3\u0d86mV\r\n#I\u200d\u0dc1",
+   "features": {
+    "description_chars": 118.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u00a0v\rwww.\u0dcah4h.\u0bbf\u0db4\u0dc1y\u0dc3YyIyw\u0301h\u0dc1\u3000\ud83d\udc67\u0bb4https://R?C\ud83d\udc69\u0dd4r\u0d820h3\u0dbb\u0dc4\u0ba4\u2600Sh \u0301cy\u27bf\ufe0fG#R\u00d7wT\u0dbb\u0dcf\ud83d\udc67M\ud83d\udc69\u0dca\ud83e\udefflh0ScP45\u0dca\ufe0fif\u0dc1\ud83d\udd34\u0dad##I\u200d55\u0bbf\u00c0\u00c0\u0dbd u\u0bc6vmgp\r\n l\u0dcflaw\u0dc4GE\u0dc1\u2764it\u0dcfw:/\u0100u\u0100\u0db8\r\n\u00c0\r\n\r",
+   "features": {
+    "description_chars": 128.0,
+    "description_lines": 6.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\n5\ud83d\udc69l\u27bf)\u2028C",
+   "features": {
+    "description_chars": 8.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0bc6\u0bcdM\ufe0f\u0de7\u0dd2N:d2u|m\u0b9av]k\u0dc4\ud83d\udc68nf\ud83d\udc67\u0db7\u0de8 (/\u0301hM\u0bc6|m\u0d86\u0dd4\u0d86\u0baf0\u0dd2\u0dd33\u0bb4/\u0db4-\u0dc4Ix\u0d82\u0bcdO0\u0db4gT1\u26004P#l\ud83d\udc69x2y\u0b9arl\u0db8\u0dd3\u0dcfo3((nsL#\u0dd3NU\ud83d\udc69]dg/\ud83d\udc67L\u0dc1v\u2600E#M 05U:f\u2764y(\u0100\ud83e\udeff#v",
+   "features": {
+    "description_chars": 108.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 4.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "]\ryV\ru\u0bae\u0dcfyL\u00f75\r\u0baf\ufe0fd\ud83d\udd34v?O\u0bcd\u00a0OT/C.\u0d82ohttps://\r.MY\n]9i\u00a0pkt\u0100\u00f79kY\u0dd4\u00c0)\u0db7m|u\u00f7 hwp\u0dd3\u3000V3\u0b9a#(Nc\u0d82\ud83c\udc00\u0bbfw#t\u0de8\u0dc05\u0dd2kr\u0db8\u0d82\u00853\nh1yhttps://d \u0dcfxeuI4n\ufe0fC9aN\u0de7",
+   "features": {
+    "description_chars": 118.0,
+    "description_lines": 7.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "https://\u0dd2pxVfOy!\u0dbd\u0baes|I\u0bae5#c\u00a0G\u0100-u\u00c0q\u0dc4\nP\u0bbf\r\u200d\u0d82\u0dbb\u0085\u00a0CV\u0db7mNw\ud83d\udc68tyTu\u0dca\u0100\u0db7\u0de8:d",
+   "features": {
+    "description_chars": 59.0,
+    "description_lines": 3.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\rW\u0085G|y?#\u0bc6\u0db7L:\ufe0fs\u0dd3Y1\r\nM\u0dc0f0\u00c0\u0dbd(c",
+   "features": {
+    "description_chars": 26.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "iin\u00d7T\u00f7\u0de8\n5\r\u0ba4\n.\u0db4\ud83d\udc67/\u0dc3https://\u0dbb?l:#\ud83e\udeff\t",
+   "features": {
+    "description_chars": 32.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0de7iU\u0dc1 \u2028\u0baf5\u0b9a\t\u00f7\u00d7na:41k?p\u0085T\ufe0f\u0dc4\u0dd2d\ud83d\udc67G\u0dd4\nT2\u2600\u0bae)p\u0bc6https://\u0ba4Y\u2028)yS\u00c0[:!o1urrx\u0dc0",
+   "features": {
+    "description_chars": 62.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "L\u2b50\u200d\u0dc3l\u0bb4!s1\u00c0\u0dbbpY\u0dd4.0\u2764ey\u00a0\ud83d\udc68m\rS\u0dc3\u0dd213\u27bfki\u0dbd1?\ud83e\udeff\u0dcfmC\n\u0dd2\u0d86Wqf\u200dSR",
+   "features": {
+    "description_chars": 47.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0db7\u00a0\u0d86 h55\u0bbf\ud83d\udc67\n9\u2028yu|\u0dd4y#5\u0baf\u00f7VC)oG!gUVg\ud83e\udeffYw2\u0dc1.4\u0db7.Gi\u0dd3uT\ud83d\udc67m\tu\u0dc3N\ud83d\udc69\u2b50hb\ud83d\udc69L0?\n\u0301#\u0dca\ud83d\udd34\u0baeOO\u0de8T",
+   "features": {
+    "description_chars": 69.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "S-\u0dad\u2600m\u200d|!y\u0db8[\ud83e\udeffW\u27bf#1",
+   "features": {
+    "description_chars": 16.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "|\u0ba4d\u0bcd\u00c0\r:G\ud83d\udc68\u0dc4\u0d82\u0dbb\u2b50[(\r\u0dba\u0dad]https://\ud83d\udd34\u0de8\u0bc6I\u0dc4\nS\u0dd3\u0bae\u0dd2\u0dad\u0d86\u00f7\u0dd4x\u0085\u2600twtS])t \u0de8-o[\u0bae x\u0dbb\u27bf\u0dc35\u01009y\u0dad\r(i\u0d86?etgv",
+   "features": {
+    "description_chars": 76.0,
+    "description_lines": 5.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u00d7l",
+   "features": {
+    "description_chars": 2.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0bcdf\ud83c\udc00\u0de7b\u2764\u0dd34\u0dca0\u0dca\ud83c\udc00fOwww.\u0db8wW-",
+   "features": {
+    "description_chars": 22.0,
+    "description_lines": 1.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0bae\u2028\u0dbb\rUy/!LU\u0de7\u0d9aTL #\u00c04\ud83c\udc002toV\u0db7WxIst \u2028N\u0d82]\u0dd4 m\r\u0b9awww.\nV\u0db7\u0db8-9\u0db4\u0bbfS5d\u0dd4\u200d\u0100:\u00c0:e\u0de8\u01000\u200d\u2764Vy\u0dd3\r\u0100S \u0dd2\ud83e\udeff\u0dada?\u2764h\ud83d\udd34\u0dbamw\r\num\u0bbfl\u0d9aP\u3000\u2b50\u0dc0https://g#\u0dd3\u0dbbOh\u0dca-\ud83e\udeffp\u0dbd\u0085\u0dc1\u0085\u0dbd2\u0dd3 \u0dd2\u0db4\ud83c\udc00",
+   "features": {
+    "description_chars": 123.0,
+    "description_lines": 6.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0085\n\u0bc6d\u0dc1\u00d7\u00c0\u0301\u27bf32f\u0301k\u0dcfq#iI\nCk:x\u0db7#W\r\u0de8!Cq\u0dc1\u0dca\u2028\u0dbb\u0dd2\ud83d\udc67WV\u0d86https://fb\ud83e\udeff\u0de83b\u0dc4\u0bc6i\tgV\u0bcdP(UM \u0dd2\u2764\u0db4M\u0dbb",
+   "features": {
+    "description_chars": 72.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "E \u00f7\u0085OIt\u0dd2\u0dc0o\u0dc4\u0d9avhttps://lx\u0d82\u00c0\u0db4Tw\u0d82\u0dc433:P\u0dd3iC4\u00a0!\ud83d\udc689\u2028\ud83d\udc67tin\u0db7Vc\u0db7\u0bc6V\u0bb42f\u0db8\u00f79\ro\u0d86.dwww.\u0baf\u0dad\u2764P\u00a0\ud83d\udd34gtw\u0baeI\u0dcf\u27bf5\ud83e\udeffY\u0dc3|[ y2\u00f7#903L)\u0bae\u27bf\u200dT\ufe0f43]\u0dc0\u0dba!c\u0dbd\ufe0f:U\u0dc0",
+   "features": {
+    "description_chars": 114.0,
+    "description_lines": 2.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0db4s4\u0db8\n\no\u0dc4cb\u2b50\u3000#\ud83e\udeffw\u0dc1\u0dd3/gOLT\u0db8Cx\u0bbf]|Ybd\u00a0\u00d79t\u0dc3)\u0db8\u0bc6Vp0\u2600E\u0d82\u0dd2xE1\u0100:\u0dbdaP\u0db4:\u00f7q.l#\u2600\u00d7r2u:4]\u0dba\u0bc6s\ufe0f\u0de7k](\u2764\ud83c\udc00x\u0db8\u0dcf\u0bc6L1\ufe0f\ufe0f\u0db83",
+   "features": {
+    "description_chars": 89.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "L\u0de7i\u0bc6-\u0dbaS\u3000\u0bae\u0dad(\u0dca!0Eg\u0ba4\rUb\u0bae\u0100e-\u0dc0\u0dbd\n\u00f7\ud83c\udc00g\ud83d\udc69oE\u0d82\u0dadi\u0dbb\u00c0\u27bf\u0dca\u0dc4\u0dd2\r\u0dc3\u0dd3 9\u0dd3L\ud83e\udeff3-\u0bbf\u00c0\u0db8\u0db8\u0dd3Y\u0dad\u0dd2s\r:\u0db8S\u0dd2\ud83d\udc69dilng\u0baf]\ufe0fnc\u0dba(L\ufe0f\rfd[\u3000\r\n\u00f7r\u0bbf5\u0dc4k?ai\u00c0SG3V\ud83e\udeff\u00c0 ",
+   "features": {
+    "description_chars": 104.0,
+    "description_lines": 7.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dd3hT1R!\u0b9a9\u0bcd\u27bf\u0dd2\u0d82\u0bc6\u00f7t/C0/:O\u0db4\u0db73\ns4k\u0bb4r\u0db8\u0bb4\u0bb4\u0301\u0085\u2600\u0dc3\u2600\u0dd2\u2b50\u0dd42N",
+   "features": {
+    "description_chars": 43.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "q\u0bbf\u0dc1Y\u0de84M0]!\u26000r\u0db7a\nk)/https://-r\u0db4h\u0bb4\ud83c\udc00\u0baeTf[\t\ud83c\udc00\u0dad\u0dc4l\t?e\u0bbf\u0de75do\ud83c\udc00\u3000\u0dbahttps://dY#\u0dc1edWx\u0dc3r\u2600\u200d\u2600PTii\u0b9a\u0bae:\u3000",
+   "features": {
+    "description_chars": 82.0,
+    "description_lines": 2.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dcfPe:4\u0db8\ufe0f!h\u2028deyVG\u2b50\u0dd4R\u0dc4P5hoy1\ud83d\udc68)W\u0dc1C/\u0d82 i\ud83d\udc69L\u00a03x\u0dbbwww.W\u2028O\u0100W\u0301v2\u0dcf\ud83d\udd34\u0dbaYh||m\r\n##\u0d82|S\u0dbd\u0dcf\ud83d\udc67!\u0dca5\u0de7\u0db44sh5r\u0100n\th:\u0bae()?a\u0dc0P",
+   "features": {
+    "description_chars": 90.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "4b\ud83d\udd34\u0dbba/\u0db7PW\u0dd2f[!x\u0dd3\u2764VO\ufe0fC\ud83e\udeff\u0bb4P\n[\u00f7\u0bcd\u0db7\u0bc6\u2028\u200d?\u00c0\u0ba4\u0dad\u2028d\ud83d\udc69\ud83d\udc69-G\u0dd25E\u0dc02)W\ufe0f\ud83e\udeff\u0db8\u0db4\u0db7\u0bb4\u0de7v\u0dc4\u0dcf\u0dad\u0bc6\u0dd3",
+   "features": {
+    "description_chars": 61.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": " ivUn #iv \tP\u27bfY\u0dc4 \u0dd3|https://\u0dbd2\ud83d\udc68\u0db8!y5l\ud83d\udc69\n3https://\u200d\u0dc0\u30000\ud83d\udc68.\u0db7\r\u0de7rT0\u0daduSI2O\u0de8\u0bb4bWwww.G\u0db7SygY o\ud83d\udc674|.\u0baf",
+   "features": {
+    "description_chars": 84.0,
+    "description_lines": 3.0,
+    "description_url_count": 3.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0db8\r1\u2764\r\u0dcau\r\u27bf\u0dc3)a\u0d82\u0db4\ufe0f\ud83d\udd34uah\u0bc6\ud83d\udd34\ud83d\udc68d(n#-#\u0b9a/\u0301\u3000\ud83c\udc00 0\u0b9a\u0db8\u00a0:\u2b50??picN\u0dbdW\u0db7\u200d-\u0dd2T\u0dc1",
+   "features": {
+    "description_chars": 54.0,
+    "description_lines": 4.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0bb4\u0dbbP\ntils\u0d9a\u0de8b#Mmk\u0b9a\u0dad\u0d86\u0de74WR]n\u00852\u0dc0N\u2028\t\u0d86\u0085\ud83d\udd34nNqE|\u0dc3|\n!\u0dca\u0bb44vL\u0bcdo0\u00c0\u0baf1ukwww.\u0bcd\u0de7\u0dc0h\u0dd4\u0dd2\u0301r(u\nYa\u0b9a2\u0de8\u0dd4c\u0d82\u0dc0\u0d86\u0b9a\u0085\nhttps://\u0baeUgI5www.\u2600kL\u0dca\u0dc0n\ud83e\udefflPs\u0dadh\u0dc3V(4\ud83d\udc67\u2764v-\t\u0bb4\u0dc0i\u0dc4G\u0bc6e",
+   "features": {
+    "description_chars": 128.0,
+    "description_lines": 5.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\ud83e\udeff3\u0085\ud83c\udc00\u0dc4W\u0dba?\u0de8f\u2764-\ud83c\udc00\u0db8)\r\ni\u0bb4w\u0bcd\u0ba4)\u2b509\ud83c\udc00\u0dcaYNP\u0dadxvW\u0dcaTL\u0d9a\u00f7:\u200d\u0b9aTb|\u0de8E\ud83d\udc67L\t\u0db8Np?\u27bf\u00c0Y\u0dc1\u2764\u0db8(\u27bf:u\u0de8R\ud83d\udc67\u00d7\u0dc3s \u0dc1\u0dd2o9T\ud83d\udc69Y",
+   "features": {
+    "description_chars": 77.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "sGa 2\u0100\u0100#p\u00c0\u27bf0\u0bb4\n\r\u30002qw\u27bf\u0db8\u0dcf\ud83d\udc67\u0dcfhttps://?0\u0b9a\u2764l\ud83d\udc68\u0de8GL\ud83d\udd344Sn\u00c0\u0dd4\u0085rk34\u0b9ad\u00f7!\u2764\ud83d\udc69\u0baf\u0de8\ud83d\udc69fY\r\tV\u0ba4\u0de7\u0085k\r\u0dad-]Y]\u0dba\u0de7\u0dbda\u0baf\r\ufe0fE\r\u0dc3\r\u2b50\u0301sC\ud83e\udeff\u2764(:\nT]\u2600C\u2600",
+   "features": {
+    "description_chars": 101.0,
+    "description_lines": 9.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "?r\u0bb4\ud83d\udd34R(9\u0dc3/\rL0gvg\u0bc6\u0bae\u0dba\u0dbb\u0db4\u0dca\u27bf\u00d7e\u0dd3\ud83c\udc00L\u00f7\u2028y#|0\u00c0",
+   "features": {
+    "description_chars": 34.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "www.5\ud83c\udc00/-\thO\r\u0bcd\t\u0d82\u2600S\ud83d\udd34\r0\u0bcd\u0dba:R\ufe0f\n#c x\u0db4SPt\ud83d\udc68\ud83d\udc67(:0\ud83d\udc68\u0dcfP\u0dc1\u0dad\u0dc3: l0\ufe0fR\u0de7\u0dbb\u2028\u0d9al9\u0085\u0d86",
+   "features": {
+    "description_chars": 59.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "ywPU\u0dbd \u0bafnm3y\u00f7\ud83c\udc00xrw\u0dd3l:\ud83d\udd34\u0dbd\rV\u0ba4ne505\r\nmd#9\r\n\u0dc3\tr5\u0100\u0dd2:dcM\u00c0h\u27bf.\ud83d\udc68\r\n[\u0bb4\ud83d\udc689i\u200d\u0baf:4G\u2600\u0dadq\u0dad:\u00f7 n\u200d\u0dbdMl.\u0ba4\u0d86\u0dbbo\r?U\u0de7\u0db7\u0bc6R0\ud83d\udc67S\rE:\ud83d\udc69f)U\ud83e\udeff:\u00c0!\u0ba4\u30009x",
+   "features": {
+    "description_chars": 103.0,
+    "description_lines": 7.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u3000t/T\ud83d\udc67f\u0bc6\u0de7E\u0dc4\u0dcf\u00f7\u0dba\u0bc6\u200d2uPVsEiI#\n",
+   "features": {
+    "description_chars": 25.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0db4(\u0dd2\u0dc0\ud83d\udc67Oy(-[\ud83e\udeff\u0d82#T\u0dcf29 \u0301S?]\u0d86gudkmsk\u0dad\ud83d\udc69\u00f7v0[\t\u00c0p)c)\ud83c\udc00(\u0301y\u0d86SRp\r\nuR4!\u0de7\ufe0fpY\u0ba4xV\u0de8\u2028\ud83d\udc69\u0dd4)G\u2764\r\u0100#b U\u0100h5?\r\n",
+   "features": {
+    "description_chars": 80.0,
+    "description_lines": 4.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "e\r\n2\u0dadhttps://9N\u0de7\u0100?s\ud83d\udc674 Pa|-?5\u0bae\n x\u0dbd uYn\u0dc49:#\u0bc6r\ud83d\udc69\u0ba4S\r\u0ba4t\n[\r\rWsT\u0dd4\u0dc1\u2764\re\u0dc3Nq \u2b50\u2b50\u0dc1\u0dbb\u3000\n54\u0dcfqxU \ud83c\udc00\u0bcd\u0de8W\u0bbf\u0100e|hva\u0dad!",
+   "features": {
+    "description_chars": 90.0,
+    "description_lines": 9.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "s\u2b50\u00d7\u30003\r\u00a0\u0d82\u0085\u0dc4\nefUL(d\r\nR\u0bbf3\u0dbb0)[dvdho\r\u00a0\u0d86\u2600i[1\u00d7L(\u2028-?u\u0085aSl\ud83d\udc67]\ufe0f\u2b50]4ooU\u0dd4\u00d7\u0dc0\rhttps://\u0dcf\ud83d\udc69\u0db4\u0dad\ufe0f\r\n\u0dad-I\rd3.|\u0dc1E\u0dca\ud83e\udeffUl/n||\ud83d\udc69\u0bcd\u0d82q\u0dd3\u0bb4SMtg\u0dd3!\u2028\r\n\ufe0fp4#www.SL)ut]2vhttps://M\u0db4\u0301O",
+   "features": {
+    "description_chars": 135.0,
+    "description_lines": 9.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "https://-fW\u27bfq5\u0de7Pwahttps://owpl.\u0dbb\u0d82cL\u0dc1\u200dO|M0\u0dc4\ud83d\udc69\u0dbb!i\u0301\u0ba4\r\nL\u0bbf\u2600\u0dd4\u2764\ud83d\udc67\u2028m\u3000\u0bb4nrpS\u27bft\ud83d\udc69\u0db4\ud83d\udc69Y\u2764n\ufe0f\u0bc6\n\u0dd3\u3000\u2b50\u0dc3!|!b\u0b9aya \u27bf\u27bf3\ud83d\udc68\u0301Rl \u01003\u0dbd\u0bb4\u2764\u0dbb\u00a0\u0db7\r\u0db4(\ud83d\udc67:rC\u0db7:",
+   "features": {
+    "description_chars": 110.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dc3\u0dd4:G\u200dhttps://u\ud83d\udd34b\u0dd3k\ud83c\udc00\r!\u0085b\u0db8\ud83c\udc00\u0085\u0db7\u00f7hi\ud83e\udeffl(\u0d86r[i\u2764\u0d9a\u0d9a\nN\u0de8\u0301\u0085h? g\u0301[\u27bf\u0bcdfb0GP4\u2764fCLs\u0301N",
+   "features": {
+    "description_chars": 64.0,
+    "description_lines": 3.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "?\ud83d\udc67 g\u0dc34\u0d82xklL\u0dc4L\r\n\ud83d\udc68G\r:a\u2b50\u0dc4iP\u0dca#o:\n\u0ba4N \na\ud83d\udd343?\u00a0uR\nvM\u2b50evy\ud83d\udc670 4\u0de8gm\ud83d\udc69\u3000oGV\u0dbb\u03019m\ud83d\udc68P\ud83d\udd34S\ufe0f\u0dc0\u0dc0\n\nE:\t\u00d7\u00c0\u0dbaW\r\nwhttps://(0\u0dad\u200dhttps://\ud83e\udeff",
+   "features": {
+    "description_chars": 101.0,
+    "description_lines": 9.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "w\u0bbfM1\ud83d\udc67\u0bc6\u0bb4m \u00a0\u0d9aV4v\u0de8drC\u0dbbg\np\ud83d\udc67#\u0dd2h.\u0db4\ud83c\udc002Ph\u2b50:\u2764\u0bae\u0301In\u2b502\u0085\u27bf\u0dd3\u0b9a\u0d9a\n\u0dbarYN\u0dcf\u00c0Pi\u0085r\u0db45\u0b9a\u2764Sd\u2600\r\nO\u0dd4\nCl!0www.\u00a0t\u0dcal|?\ud83d\udd34\u0db7https://\ud83d\udc69R3kvChi:W1\u0db89\u0bae#\u0d86i\u0d82",
+   "features": {
+    "description_chars": 110.0,
+    "description_lines": 5.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "gf\u0ba4wa\u0d86IS\u2600\u0dd2.\u2028.\u0bcd\r\n\u0dbdu\ud83d\udc67\u0dcaYGYCei\u0dc4\u0bae\niR\u0db8w\ud83e\udeff\ud83d\udd34\u0d86\ud83d\udc69c\ufe0f!v/\u0100\u0dca \u0dbb)tI!keUV\u27bf\u0b9aiU\u0baf\u2b50\u0dca\u0dc1\u0de8Y\u0dc0www.r\ud83d\udc69:9P\rc\u0d82",
+   "features": {
+    "description_chars": 76.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u00d7\u0ba4\u27bfvGmk \u0db8Sl\ud83d\udc69\u0dd41\u2b50)\u0dbd\u0ba4\u0dcfo\u0dc4Y\u0dba\u0dcfl\ud83c\udc00pN\ud83c\udc00",
+   "features": {
+    "description_chars": 29.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "R\u00f7t[\ud83d\udc68\u0bbf\t\n:(\u0db8 rU#\u0d824e\u0de8\u27bffwww. 3\t\u27bf\u00c0c\u200d|n\u0dad\u200dwww.5\u0bb4uhttps://\tlf\u0dc0h\u0dd3https://\u0dcfk\u0bae\u0dd4rWm(\u0dcffRO\u0db8-\rv:Y.-\u0ba4\u0db84\u0dd3-NCw?\u2b50\u00f7\u0085\u0bb4a\u0d86\u0bbfO\u00d7\u0dd20\u00a0\ud83d\udd34\u0db83https://2\u0dc1\u00d7w3\u0085\u0db7[\u2b50\ud83c\udc00\u00d7Lw\u0baershttps://T\u00f7d1N\ud83e\udeffOlhttps://#kR",
+   "features": {
+    "description_chars": 160.0,
+    "description_lines": 3.0,
+    "description_url_count": 4.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "pv#\u0dc1a\ry\u0100LI9\ud83d\udc69G/\u0dd4\ufe0f\u0dc3\ud83c\udc00R\u0dc3\u0085\u0bbfSS\r\n\u0d9a\u0dd2EG\u0dbbE\u3000\u0bcd)5\u0baf \u27bft.x:M\u0dd3\u0db8\u0bb4\u0dba\u2b50CIsT\u00f7x\u0d9au?C g\ud83d\udd34",
+   "features": {
+    "description_chars": 61.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0d82\u2600P9RC5\rYM\u0100",
+   "features": {
+    "description_chars": 11.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "S3i\u0bc6/|\ud83d\udc67I\u0085c)\u0dd4b\u0bc6Mwww.MPw\ud83d\udc68\u0d9a q",
+   "features": {
+    "description_chars": 26.0,
+    "description_lines": 1.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "nq\u2764https://\rc\nfo\u0d9as\u00c0\u0100b:N\u0dd3\r\u0dbd\u2764\u2b50 q5\u2600\u0bae.\u27bf\u0dc0\r\u0d9a/\u0d82\r\u00f7\u00a0\u2764\u0bbf\u0d9a/0k1#\u0bc6\u0d82\u0100o]|\u0100\u0d86]!\ud83d\udc690\u0baf\u2600Y\t:v\u0dc1Sw\u2b50Cv\u0bb4\ufe0f0\u0d9agd\u0dbd9)p\ud83e\udeff4\r\nW\u0bae\u0dcf\u0de8h\u200d. W\u0dbbVOIs\u0dd3l\u0bae\u0dad\u0bcdke\u0dd3\u0301\u00d7\u0db8 \u0dd3ah\u2764bdy",
+   "features": {
+    "description_chars": 121.0,
+    "description_lines": 7.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "C\r\nx\u0dd4U\ud83d\udd34\u200d\u2600e\u0de7\u0de7\u27bf\u0de8\u27bfu\u0dd3\u0dad\ud83d\udc69Ob5|c\u0de8\u0dc0\u0db4\u0d86\ne2\u0dc1/9\u3000\u00d7\u00a0\u0bb4n0]E\u0de8\r\u0085Vr:w4\u30009\u0dc0\u0dcf\u0de7 IW]0T\u2600\u0bbfhE\ud83d\udc68\u2764#0\u2764\u0dcf\u0dca5x\u0d82i4Np\ud83d\udd34\u0de8https://l",
+   "features": {
+    "description_chars": 89.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "0\u0dbahttps://\u2764!Lm\u0dbdY\u0d862gC\ng\u2764Ws\u00a0\u00a0\u0dd3s\u0b9a\u3000l\u200d\rO\u0bae\u0b9a\u0bcd!hc\u0ba49-\r\n\u0db84SPkpWTG\u0dd4quytS\u0dbb\u2b50\u0dc00\ud83e\udeff\u3000\u0dc0\u0dd3?-42-\u0bb4\u27bf\u0d9aI\u0bcd r\u0de8\ud83d\udc68 \u00c0\u0bcd-0\u0bc6ShWt\u0baehttps://\u0b9a",
+   "features": {
+    "description_chars": 102.0,
+    "description_lines": 4.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "SYR\u3000qP\u00f7",
+   "features": {
+    "description_chars": 7.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\ud83d\udc67\u0dc0\u00f7]\u2028\r\u2b50\ud83d\udd34\u27bf\u0085\u2028\u3000\u0bae\ud83d\udc68:E\u0bc6\u2b50\u0d9a-Y\u0bb4yx-\u202853]|\u0dc4EM(4aME\u0dc0\u0dc4]rE?hIlqE\u0301gO0p\ud83c\udc00v",
+   "features": {
+    "description_chars": 55.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\ufe0fx\u0de7O\nsi\r\rPfV",
+   "features": {
+    "description_chars": 12.0,
+    "description_lines": 4.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "q24www.\ud83c\udc00\u0dbd[\u00c0\u2028\u0dca\r\n\u200d\u0dca\u0de79211r  \u0301\u0dca\n\u0dd4O0\ud83d\udc68\u0de8G\ud83d\udd34|E\u0dd4\u0100\u00f7|\u0dcf-Y\u0db71g\u030122\u0db7a\u0d82rIMf\u0dad\u0dc4p\u0bc6\u0dbb\u2600:)g\u0de7h4\u0dc4?\ud83d\udd341\u0dd3\u0d82\u2028Lv\u200d\u0d82Ut1\u0db7\u00a0t\u0085/\u0dca)\ud83d\udc69.:\u0bb4\u0ba4\ud83d\udc67a\u0dc3\u00d7:f\ud83d\udc69 R",
+   "features": {
+    "description_chars": 102.0,
+    "description_lines": 3.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dc1Yh\u0db71S\u2764#\u0dc0\u0dd2b\u00c0tT\u0dc1\u0de8\u0db7mn\u0b9aU0\ud83e\udeffLhttps://\tT.\u0d9aW\u0db7Ymc30\n\u0dd3#[hS0\u200d0.5k\u0d9ax\u00f7\ud83d\udd34|\u0d86\u0db8:0p\u0baf#\u0baf0 3\t\u27642\u0db7rm\u2028\t4\u0dbb\u0b9a!\ud83d\udc67p\u27bf\u0db7-S\u2028\n\u0d86\u0ba4L\ud83c\udc00o0h\u00d7ns\tn#",
+   "features": {
+    "description_chars": 104.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 3.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "h41P\u0dc1L\ufe0f\u0db7a\u0bb4\u0bc6N)\u0dd2\u0dc1s\u2600af\u00c0\u0dcf-4\u0db8/\u0dc0e\u00c0\u0100\u0dc4\u0bc6p\u0085Ev\nRE3\u0dc1 \u3000\u0dbb\u0dbac\u2600EC\u0dbbi#\u2600m\u0dc1S\u27bf\u0d9a\u0dc4\u00c0U:\u2028ug4c\t\ud83e\udeffP\u0db4\u0bc6r\u0de8/LR\r5\u0d86tg\ud83d\udc69\u2028UM\u0bc6\u0ba4\ud83c\udc00\ud83d\udc69https://a\ud83d\udd34l\u0dbdiM9\t\u0baeiP\u0bbfew\u0dbaC\u0bae\tm#5\r",
+   "features": {
+    "description_chars": 119.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "NG9\u0db7\u0bae\u0dd3\u2764\u2028\ufe0fwww.\u0301t\r\u0b9a/f! k(\u0bafE!g\u0bc6i4|a",
+   "features": {
+    "description_chars": 32.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\ud83d\udc68www.\u0085\u00a0\u00c0\u0dd4U\u3000s\u00a0h\u0de8\ud83e\udeffqbW\u0dd4-\u2600v :5\u0b9a\u0d82a)I\u0100iM\u0dd2L\u0085[\u0d86VO!\u0dad(R\ud83d\udc67G\u0dc1\u0dd3\u0dcfnYG0.\u0b9ab\ud83d\udc68\u0db4i\ud83d\udc67\u0bae\u0db7\u0d9aus-\u27bf(d\u0dbbVml:)\u00c0rn\u0dad\u200d\ud83d\udc67|\u0db7\u00c0\u0ba40k\u0ba4V\rda\u0dcaf\r\u0bbfhR\u2028nOWu\u00a0",
+   "features": {
+    "description_chars": 105.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dc1\u0dcfL\u0db7\n\u0dcapwww.W?\u0dc3\u2b50\u0ba4!U\ud83d\udc67\u0085:2\ud83d\udd34\u200d\u0db7\u0dcf\u0db4\u0de8a\r!\u00a02.k?c1bs\u00f7\u0dc4 \ud83d\udd34\u0dc4\u0dc4cGlC2\u0db8\u0de8kn\u0dd4?\ud83d\udc67 \u0dd49\u0dc4:\u00a0]dTg\u0bb4\ud83e\udeff\u00d7:0\u0dbbm\ud83c\udc00\ud83d\udc68I\u2028rd",
+   "features": {
+    "description_chars": 81.0,
+    "description_lines": 3.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "h\u2028:Y!-\ud83d\udc68\u0bb4https://\u0085/\ud83c\udc00\u0dc0P#n\ud83d\udc694o\u0dd2?q?\u0dc3/?c\ufe0fdk\u3000 G\u0d82\ud83e\udeff\u0085v#\u0de8\u0dd3\u0d82k\u0db7gx\u0db8N\u2b50\u30005-nPkV\raRUW www.df \u0b9ax\u0dd2:o\ud83e\udeffr\u0dbb\u0db4\ud83c\udc00#EO\u0dc14",
+   "features": {
+    "description_chars": 90.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 3.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0baew\ud83e\udeffE0\u0dc3o\u0dd2E#9\u0b9a\u0bb4bS\u0bb4\u0dba\ud83d\udc69I\u2b50i:\u0db8xUi\ud83e\udeff\ufe0f\u0db7:\tn0\nE\n\u0bae\u0dadn\u0d82\r\n\u0dd2https://\u0dbb\u00a0w\u0bc6\u0de8\ud83c\udc00\u0dca\u0b9a:\u0dd2\n\u0dcf0r\u0b9ao\u0bcd2\rOk\u0d86yk\ud83d\udd34\ud83d\udc67\u0de7\u0d82\u0db8).\u0085v\tkwI\tGN\u0b9a:\tx1y\u3000V\ud83d\udc69\u0bbf!  \u0dd2!?\u0dd4\u0dd4\u0d82\u2600(\u0dba)swww.",
+   "features": {
+    "description_chars": 118.0,
+    "description_lines": 6.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "",
+   "features": {
+    "description_chars": 0.0,
+    "description_lines": 0.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 1.0
+   }
+  },
+  {
+   "text": "#pe\nC\u0de8\u0dc0\u0bb4\u0dbb\u0dd4\ud83d\udd34https://E\u0dcaU2rp\u0301a\u0301",
+   "features": {
+    "description_chars": 26.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dba\u0dd4\u0db8\u0dbdR\u0dcf\u2b50\ud83d\udc682\u2028IO\u2764\u0dd2\ud83d\udc675\u0dcf\r\u0bcdas\u00d7f\n|\ud83c\udc00lnwww.\u0bcd\u2b50b:Cht\u0100G4!vL\t\u0b9aV\u0d9ad.ghwww.\u0de7S?\u0db7o-a\u0bae\u0ba4\u0dcfa\u0de8(fh\nY:\u0d86\u0dca3\u0db8\u0bbfgMp\u0085k\u2764|u",
+   "features": {
+    "description_chars": 88.0,
+    "description_lines": 4.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0d86#5[\u2764-s\u0bb4eGW\u0dbb\u0bbf\u0100n\u00c0q\u0de8c0Ua",
+   "features": {
+    "description_chars": 22.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dd3\u0bc6w\u0dbbUs\u00c0:hv\u0b9a\u0dc3tO\u0d82\n\u2b50h\u0dc4\r\ud83d\udc68|\u0dd4\u00f7\u0ba4[1\u26002\u0301x\u0bc6\nE\ud83d\udc67\rY|G\u0dc4\u0dc4www.O:\u2600:mC\u2028y\ud83d\udc67\u00f7\u0dc0\u0085V\u0dad\ud83e\udeffY\u0ba4ui\u2028.|-:\u0dba\u0de7\tW\u0db4t T\u2b50#q\ud83d\udc69\u0301W\u0db7bg\u0de7!T\u0ba4Lc\u0ba4h",
+   "features": {
+    "description_chars": 94.0,
+    "description_lines": 5.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0d86\u0bcd\u0db4#9h]i\u0db7\u0dc4xuwww.\u0dd4www.I\u0dc3\n?\u0d9aC\u0dc4\u0dbb|G\ud83d\udc68ex\u00a0f\u0bcd.\u0bb4]\ud83d\udd34M\u0ba4V\t09Ia\u0d82\tT\u0dba3\u0d9a \u0bc6\u2600P\n\u0dc4\rna\ud83c\udc00v \u0bb4\ufe0f\u0dbb#UNl2\ud83d\udc67?Np\ud83d\udc67s\ud83c\udc00q\u0ba4\u0dc40PMdv0\u0d9aRx\u0dad\nkq\r\ufe0f\u0bb4\u00d7\u2764v1\u2764",
+   "features": {
+    "description_chars": 106.0,
+    "description_lines": 6.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0db7P]\u0d9aP\r\nE#yI\u0bb4)\u0dd4\u0dc4\u0dbabS#TLC4c.x0\u3000\ufe0f\u0dd2P\u200d\n2l]n\u0dc1d#fdi##G\u0db4b\u0085\ud83d\udc68\u0bbfy\ud83d\udc67www.\u0100\u200dC\u0dc4s\u0dc1\u0ba4q\u2028Egm\u0bcd\u0db8\ud83d\udc69\rkC9\r\n\u0db8:v\u0bbf\u0ba4\n\ud83d\udc67U\r\u0085\u0bbf)!1W\ng2\u0dc1b]h\u0dbd\u0bc6\u0dad/0t\u0dbb\u0bcd\u0085M\u0de8\u0bbf: \u0de8\u0bb4]\u0b9a\u0dd4r)f\ud83e\udeff",
+   "features": {
+    "description_chars": 121.0,
+    "description_lines": 8.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 4.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0bcdP\u2b50qV\u0db7/",
+   "features": {
+    "description_chars": 7.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0dc13m\u0bcdc]\u0d9awu\u2b50\u0dd2\u0dcaeP",
+   "features": {
+    "description_chars": 14.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": " \u0db7dW\u00d7N3\r:\u0db8P\u3000\u200d\u0dd34]\u0dc4\tM0\u0db8?ad\u0dcf\u0dbb\u0dc4\ud83d\udc69hvI#\u0bc6\u0dbb\u00c0nipYxq\u0db8#\u2600-b/(P\u0dd2T\u0dbbM\r\n\ud83d\udd34l\ud83d\udc69\u0dc0I.\u2028https://W[\u00c0.\u0dc1\n0C\ud83c\udc00.v\u2028\u0dbbu?\rs\u0085T\tt\rI\u0dd3p9alT]\rm\ud83d\udc69r\t\u00a0o\u0baf\u0dbdSN1\u0dc4C\u00a0\u0dd2Y",
+   "features": {
+    "description_chars": 116.0,
+    "description_lines": 7.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u27bft]\u2b50P\u0ba4",
+   "features": {
+    "description_chars": 6.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "nr:\ud83e\udeff\u0db8m\u0baf\u0dd2\u0bae\ud83d\udc67\ud83d\udc68\u0d82cbxE\u0dbaI\rwww.-O\u0dc1t\u0d82\u0baf\u0dc4\u0dba\n\ud83d\udc67uTLebx 0GYL\u0db70\u0db7x\u0dc1\u0100\u0db8)pl\u200dh\u0dd3\u2028w\u0dc0\u00d7a\u00a0]\u0dc0]h\u0d865",
+   "features": {
+    "description_chars": 69.0,
+    "description_lines": 3.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "]i\ud83c\udc00\ud83c\udc00pv\ud83d\udc69\u0dd3-\u00f7\u0dba #Mf\u00d7\u200d]\r\u27bfm\u2764\u0d9aE\u30009\u0dbb!p[\u0dcf|\ud83e\udeff\ud83d\udd34:TW\u0085\u00f7.\u0dc32m-\u0db4\u0db7\u0db4Nabr\u0dd24-\u0bbf\u0301IE\u0dbaGv\u0dbds\u0dd4qG\u00f72\u0dbd\u0baekc#",
+   "features": {
+    "description_chars": 73.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\u0b9a#w\ud83c\udc002m\u0bcd\u0bcd\ud83e\udeff\ud83d\udc69\r\n:\u0bb4iT\u0dd3\u0db8rUNv\ud83d\udc69\u0dbaq\u00f7\u200d\u0ba4\u03010 \u2b50:[\ud83d\udd34[S\u00d7r\u0dbb\u0db4",
+   "features": {
+    "description_chars": 40.0,
+    "description_lines": 2.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "|\u0ba4]Uhttps://\u0301\ud83d\udc69o\u0d82\u0d86\u0dc1\u0dcfNr|d\u0dbb\r\n\u0085\u0dc0Ns\u0dc0\ud83d\udc68v0C\u0baeUY(\u0dcf\u0dad-Eh\u2028\u0bb40y\u2764d\u0baf!\u0baf\ud83d\udc68\u0dbb\u0baf)-\u0dc3:\u0b9a\u00a0\u0dba\nN\ud83c\udc00\u00f7\r\nwww.p\u00d7\n\u0100\u0baeL0https://V\u0de7\u0bc6\u00d7#\ud83d\udd34]\u0dc4",
+   "features": {
+    "description_chars": 94.0,
+    "description_lines": 5.0,
+    "description_url_count": 3.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "1 y[\u0dcf\u0db7\r\n\u0bbft \u0dd3y\u0dcf\r\u27bf\u0dad\u0de7o k\u3000a\u0bae\u0dd25\u0dd3\t\u0dc03\u0bafG\tC!G\u0d82\t/yL\rhmwww.\u00a0\ud83c\udc00\u00d7R\u0dc0\u0dd2GV\ti#\u0db4\u27bf\u0dd4www.\u00c0\ud83e\udeff\u200df?\ud83d\udc69\u0de8u\u00c0t#",
+   "features": {
+    "description_chars": 76.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "k\u00c0nr\u0bcd\rV\u0de8o\u0dbb\u0dc1\u0dc1wfSU4dy\u3000\n\u0dbaPNd:\u0bcd\ud83e\udeff\u0dc0I\u0dbb\ud83d\udd34\u2764\u0dc1\u00c0\u00a0#\ud83e\udeffG\u0ba4\u0dc33[ \u0d9a\u0b9a\u2764\u0d82n\u00f7\u0de7!#\u0dc0M\u0bc6\u0ba4yI\u27bf\rV.\ud83c\udc00##9\u27644\ud83d\udd34\u0bcdRUo\rlh\u200d\u0dbbP\r\ud83d\udc68#04\u0bae",
+   "features": {
+    "description_chars": 86.0,
+    "description_lines": 6.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 4.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "i\u0bbf\u0d86/\u2b50mk\u0db7\u0301\u0dcar\n41\u2b50\u0100\ud83d\udc68/k\u0dca\u3000\r-n\ud83d\udc69\u0bb4!\u0bc6\u0d9awww.\u0dbdbw:\tn\ufe0f?\n\u27bfi\u00c0\u0d9a\u0db4m\u2b50TRl\u0bcd\u0dd23\u27bf\u2764l\u0db8?\ud83e\udeffp\ud83d\udc68\u0d9a\r\ud83c\udc00\u0dcfmi\u0085tVO\u00c0-Y\u2028S\u00c0\u0d86\ud83d\udc67\u2028(\r\n\u0d9ak]1yIv\nL\u0dc3\u00a0\ud83d\udc69wm9s\u0db4O1m\u0db8\n\u27bf\ud83d\udc69P\u0dbb\u0baf\u00f7u",
+   "features": {
+    "description_chars": 113.0,
+    "description_lines": 8.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "P\ud83d\udc68\u0dd4\u0085f\u00c0\u27bf\t\ud83d\udd34\u0bbf\u0100\u0d86.\u0bae",
+   "features": {
+    "description_chars": 14.0,
+    "description_lines": 1.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "0h\ud83d\udc68\u0dbd\u0ba4\u0bc6-\u00d7-wp\u27bfMffg#.W\ud83c\udc00.\u0bcd:b]s\u27bf]\u2600Gn\n!\u27bfb\ud83d\udd34l\u00f7\u200dO\rvlR\u0dca\u2b504S\u0dbaU\u0dd2P\u0301\ud83d\udd34\u0dd3[a.\u0085\u0bb4a\u0ba4V\ud83c\udc000f\u0dad\u0301\ud83d\udc69\u0baf\u00f7Cmwm\u0baf\r-4CPI\ud83d\udc68w\u0db7\u0bbf\u3000[iq\u0301\nq\u3000f\u0de8\u0301R\ud83e\udeff\u0dbd\u0dcfn2\ud83d\udc68\u27bf\nGhx\u2600\u0de8",
+   "features": {
+    "description_chars": 110.0,
+    "description_lines": 6.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "\r\n\u0301\u2764\u0dbb iO\u0dc1\u0de7p4m\u0d9a\u01000\u0dc0[\r\n\u00a0d\u00a0\u0dbb2\u0085ay0\u0dbdV\u0db7\u0dc0",
+   "features": {
+    "description_chars": 31.0,
+    "description_lines": 3.0,
+    "description_url_count": 0.0,
+    "description_hashtag_count": 0.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "www.b\u2600https://.\u00a0\u0dbd/5\u0de8|k\u0dc4d\ud83d\udc68y\u0dad\u0dc3!https://h\u0dca\u0bb4 \u0dba\u0db7.:x TGr\u200d##21/\ud83e\udeff\u0dd2\ud83e\udeffgE/\u0dadNO\u0301\u0d9a#\u0d86g\u00d7\u0db7c!\u3000#p\u0d9a\u0db8\u0bb4b\u0dbanwV\u00c0i\u0dc4\u0085\u0d86]\u0dd4q5u\u0dd3\ud83d\udc67\ud83e\udeff\u0dcf\u2b50O\u0100",
+   "features": {
+    "description_chars": 101.0,
+    "description_lines": 1.0,
+    "description_url_count": 2.0,
+    "description_hashtag_count": 3.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "l\u0d9a: vg.\u0dc0\u0085\ud83d\udc67nhttps://\u0085\r\u0dbaSu\u0085Ye\u0db8n3\u200d\u27642\ud83d\udc67:3)\ud83e\udeff\u0bcd\u0dc1\u0d82\u0dca5\ud83e\udeffcM[\u200dC\u0dc4sEY\ufe0fm\u0dcftU\u0bcdO?\ny|Ok0\u2b50\u2028\r\u0dc4www.W\u0de8\u0de7\ud83d\udc68\rf2\u0dbd\u0301r):\u0d86\u00f7\u0dca\ud83d\udc69\u0085\u0db8\ud83d\udc693l0\u2600p#f\t e?",
+   "features": {
+    "description_chars": 105.0,
+    "description_lines": 5.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "www.P\u27bf\u3000bR#I\u0baema\u0301.\ud83c\udc00e\u0dd4\u0db4o2\u0d9aT:\ufe0fk0\u0d86\u0dc4\u0bb42V#[R\r\u0bcdt\u0db7",
+   "features": {
+    "description_chars": 39.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "3\u2b509\u0ba4\u0dc3T\u2764\u3000\u0dc1\u0bc6\u2028\u0ba4\u00a0\u0d9a\u0d82\u2028\u00a0\ud83d\udd34x\u00d7tt!5\u0dcfp\ud83d\udc68\u0dc3q\u0dcf:O\u0baf9u\u0dd3\ud83d\udc69e2G\u0dd4\u0dd4\u0db8P.\u0de7-\u0dc0\u00a0YIp)Y#ywhMOv95)\u0085yrW\t0\ud83d\udc69?\u2600imc3\u0dbd\u2028b\u2764\rOW\u0bc6C\u2028q\u0bc6uhttps://auVN\u0dc4\u0dba\u2028\u0bcd4r\u0dd4\u0085k#\u0dc0\u0bbf\u0bae",
+   "features": {
+    "description_chars": 115.0,
+    "description_lines": 2.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 2.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  },
+  {
+   "text": "L\u0bc6)1\u0dd4a\u200dt5\ud83e\udeff|\u0dc3\ud83d\udc68u\u2028\u0bae\u2764\r\n\r\np\u0d9a#\ud83e\udeffnn4 \ufe0f\u2b50us\u0bafp\u0dcaV[hp\u0dba\u0bb4\u0db7-Ey\u0bb4\u2764q03\u00f7T\u0ba4L\u0dd3x|I(\u0db4[\u0dbd\u27bf\u0dcf\u0bc6(k\u00a02M\u0dd4\u0ba4m\nwww.l/WvU",
+   "features": {
+    "description_chars": 82.0,
+    "description_lines": 4.0,
+    "description_url_count": 1.0,
+    "description_hashtag_count": 1.0,
+    "description_has_timestamps": 0.0,
+    "description_is_empty": 0.0
+   }
+  }
+ ]
+}

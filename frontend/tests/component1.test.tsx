@@ -5,8 +5,12 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import type { PeerChannel, PeerSuggestion } from "../src/features/component_1/api";
 import { C1Routes } from "../src/features/component_1/C1Routes";
+import { binOf, comparePlan, peersAgree, planValue, practiceValueText } from "../src/features/component_1/components/PeerPlan";
+import { descriptionFeatures, titleFeatures } from "../src/features/component_1/textStyle";
 import { API_BASE_URL } from "../src/services/apiClient";
+import textCases from "./c1_text_style_cases.json";
 import { mockFetch } from "./fixtures";
 
 const SOURCE = "YouTube Data API v3 · collected nightly";
@@ -207,7 +211,68 @@ const run5 = {
     { feature: "title_chars", label: "Title length (characters)", text: true, value: 0.32 }] },
 };
 
-type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/opportunities" | "predictions/plan" | "predictions/plan/run5" | "predictions/run5" | "holdout", { status?: number; body: unknown }>>;
+const PEER_NOTES = {
+  causal: "Synthetic note: correlational, not causal.",
+  label: "Synthetic note: the peer label is not the Derana label.",
+  text: "Synthetic note: only the form of the text is used.",
+  peers: "Synthetic note: peer channels are named by letter.",
+};
+const peerSuggestion = (rank: number, overrides = {}) => ({
+  rank, practice: "title_emoji_count", label: "Emoji in the title", value: 1, typical: 0, value_text: "1", typical_text: "0",
+  text: "Add one emoji to the title", derana_effect: 0.144, peer_effect: 0.286, verdict: "Works for both", note: null, ...overrides,
+});
+const LENGTH_NOTE = "Exploratory, not pre-registered: about 34 min 52 s against a typical 1 min 56 s. Synthetic proxy note.";
+const NEAR_NOTE = "Exploratory, not pre-registered: 1,925 is practically the typical value (1,919). Synthetic bin note.";
+const peerEffect = (value: number, verdict: string, typical = false) => ({
+  practice: "hour", label: "Publish hour", value, value_text: `${String(value).padStart(2, "0")}:00–${String(value).padStart(2, "0")}:59`,
+  typical_bin: typical, derana_effect: verdict === "Avoid" ? -0.03 : 0.084, peer_effect: verdict === "Avoid" ? -0.05 : 0.094, verdict,
+});
+const peerChannelCompared = {
+  channel_name: "Owned Channel A", status: "compared",
+  candidates: [{ rank: 1, peer: "Peer channel E", similarity: 0.953817, matched: true },
+    { rank: 2, peer: "Peer channel G", similarity: 0.952515, matched: true },
+    { rank: 3, peer: "Peer channel I", similarity: 0.495747, matched: false }],
+  check: { train_videos: 12625, newest_videos: 2949, newest_above: 1473, roc_auc: 0.744258, weak: false, reason: "" },
+  classes: { works_for_both: 17, peer_only: 16, avoid: 19, unclear: 70 },
+  suggestions: [
+    peerSuggestion(1, { practice: "length", label: "Video length", value: 2092, typical: 116.5, value_text: "34 min 52 s", typical_text: "1 min 56 s",
+      text: "Make the video about 34 min 52 s long instead of about 1 min 56 s", derana_effect: 0.293, peer_effect: 0.288,
+      note: { kind: "content_type", pre_registered: false, text: LENGTH_NOTE } }),
+    peerSuggestion(2),
+    peerSuggestion(3, { practice: "hour", label: "Publish hour", value: 19, typical: 17, value_text: "19:00–19:59", typical_text: "17:00–17:59",
+      text: "Publish at 19:00–19:59 instead of 17:00–17:59", derana_effect: 0.084, peer_effect: 0.094 }),
+  ],
+  effects: [peerEffect(17, "Unclear", true), peerEffect(19, "Works for both"), peerEffect(3, "Avoid")],
+};
+const peerChannelNear = {
+  ...peerChannelCompared, channel_name: "Owned Channel D",
+  candidates: [{ rank: 1, peer: "Peer channel M", similarity: 0.852433, matched: true }],
+  classes: { works_for_both: 3, peer_only: 2, avoid: 1, unclear: 9 },
+  suggestions: [peerSuggestion(1, { practice: "description_chars", label: "Description length (characters)", value: 1925, typical: 1919,
+    value_text: "1,925", typical_text: "1,919", text: "Use a description of about 1,925 characters instead of about 1,919",
+    derana_effect: 0.077, peer_effect: 0.135, note: { kind: "near_typical", pre_registered: false, text: NEAR_NOTE } })],
+};
+const peerChannelAlone = {
+  channel_name: "Owned Channel B | English", status: "no_similar_peer",
+  candidates: [{ rank: 1, peer: "Peer channel L", similarity: 0.408272, matched: false },
+    { rank: 2, peer: "Peer channel J", similarity: 0.069116, matched: false }],
+  check: { train_videos: 0, newest_videos: 0, newest_above: 0, roc_auc: null, weak: true, reason: "no similar peer" },
+  classes: null, suggestions: [], effects: [],
+};
+const peerChannelWeak = {
+  ...peerChannelAlone, channel_name: "Owned Channel C", status: "weak",
+  candidates: [{ rank: 1, peer: "Peer channel B", similarity: 0.55, matched: true }],
+  check: { train_videos: 200, newest_videos: 30, newest_above: 15, roc_auc: 0.52, weak: true, reason: "ROC-AUC below 0.55" },
+};
+const peers = {
+  plan: "docs/component_1_peer_plan.md", run_git_commit: "e0a4e85" + "0".repeat(33), freeze_id: "synthetic",
+  notes: PEER_NOTES,
+  counts: { targets: 4, matched: 3, compared: 2, peers: 15, labelled_peer_videos: 31443, suggestions: 4 },
+  settings: { top_peers: 3, min_similarity: 0.5, weak_below: 0.55, min_newest: 20, margin: 0.02, max_suggestions: 3 },
+  channels: [peerChannelAlone, peerChannelCompared, peerChannelWeak, peerChannelNear],
+};
+
+type Routes1 = Partial<Record<"collection" | "channels" | "predictions" | "predictions/videos" | "predictions/opportunities" | "predictions/plan" | "predictions/plan/run5" | "predictions/run5" | "predictions/peers" | "holdout", { status?: number; body: unknown }>>;
 
 function api(routes: Routes1) {
   return mockFetch((url) => {
@@ -321,13 +386,15 @@ describe("Component 1 Model & Methodology", () => {
       "28 Dec 2026Holdout test on unseen channelsdone",
       "29 Dec 2026Added experiment: text-style features of the title, description and tags (run 5)done",
       "29 Dec 2026Holdout test repeated with the run 5 models (a second look)done",
+      "31 Dec 2026Peer comparison with similar public channels (correlational, pre-registered)done",
       "Jan 2027Final report and presentationplanned",
     ]);
-    expect(within(timeline).getAllByText("done")).toHaveLength(10);
+    expect(within(timeline).getAllByText("done")).toHaveLength(11);
     expect(within(timeline).getAllByText("in progress")).toHaveLength(1);
     expect(within(timeline).getAllByText("planned")).toHaveLength(1);
     expect(within(timeline).queryByText(/catalogue/i)).not.toBeInTheDocument();
-    expect(within(timeline).getAllByRole("link")).toHaveLength(3);
+    expect(within(timeline).getAllByRole("link")).toHaveLength(4);
+    expect(within(timeline).getByRole("link", { name: /^Peer comparison with similar public channels/ })).toHaveAttribute("href", "/c1/peers");
     expect(within(timeline).getByRole("link", { name: "Holdout test on unseen channels" })).toHaveAttribute("href", "/c1/holdout");
     expect(within(timeline).getByRole("link", { name: /^Added experiment: text-style features/ })).toHaveAttribute("href", "/c1/predictions");
     expect(within(timeline).getByRole("link", { name: "Holdout test repeated with the run 5 models (a second look)" }))
@@ -850,6 +917,205 @@ describe("Component 1 Predictions", () => {
       setItem.mockRestore();
     }
   });
+
+  // Suggestions from similar channels (peers.json, display only) ----------------------------------
+  const PEER_BLOCK = "Suggestions from similar channels";
+  const effect = (practice: string, value: number, verdict: string, typical = false) => ({
+    practice, label: practice, value, value_text: String(value), typical_bin: typical, derana_effect: 0.05, peer_effect: 0.05, verdict,
+  });
+  // Owned Channel A is compared (its suggestions: length 2092 with a note, one emoji, 19:00); C is weak.
+  const planPeerChannel = {
+    ...peerChannelCompared,
+    effects: [
+      effect("length", 30, "Works for both"), effect("length", 125, "Unclear", true), effect("length", 300, "Avoid"),
+      effect("length", 1350, "Works for both"), effect("length", 2092, "Works for both"),
+      effect("hour", 17, "Unclear", true), effect("hour", 18, "Unclear"), effect("hour", 19, "Works for both"), effect("hour", 20, "Unclear"),
+      effect("gap", 0.25, "Unclear", true), effect("gap", 1, "Works for both"),
+      effect("title_emoji_count", 0, "Unclear", true), effect("title_emoji_count", 1, "Works for both"),
+      effect("title_emoji_count", 2, "Works for both"), effect("title_emoji_count", 3, "Unclear"),
+    ],
+    quintile_edges: {},
+  };
+  const planPeers = (c: object = peerChannelWeak) => ({ ...peers, channels: [planPeerChannel, c] });
+  // How to improve: a length change to a "Works for both" value, an hour change to an "Unclear" one, and a length change
+  // to an "Avoid" value with a gap change to a "Works for both" one.
+  const belowForPeers = {
+    ...plannedBelow,
+    improvement: improvement("suggestions", { best_probability: 0.8123, suggestions: [
+      suggestion([["length", "Length", "2 min 5 s", "22 min 30 s"]], 0.8123),
+      suggestion([["hour", "Publish hour", "18:00–18:59", "20:00–20:59"]], 0.4511, { duration_seconds: 125 }),
+      suggestion([["length", "Length", "2 min 5 s", "5 min 0 s"], ["gap", "Time since previous upload", "6.0 hours", "1.0 days"]], 0.6,
+        { duration_seconds: 300, publish_hour: 18, days_since_previous_upload: 1 }),
+    ] }),
+  };
+
+  it("shows the peer suggestions right under the estimate lines, with the plan's own value beside each", async () => {
+    const user = userEvent.setup();
+    predictionsApi({ "predictions/peers": { body: planPeers() } });
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    const block = await card.findByRole("region", { name: PEER_BLOCK });
+    const box = block.closest('[role="status"]') as HTMLElement;  // inside the result box
+    expect(box).not.toBeNull();
+    expect(within(box).getByText("72%").compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(block.compareDocumentPosition(within(box).getByRole("heading", { name: "Your choices" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const peer = within(block);
+    expect(peer.getByRole("heading", { name: PEER_BLOCK })).toBeInTheDocument();
+    expect(block).toHaveTextContent("Matched peers: Peer channel E, Peer channel G.");
+    expect(block).not.toHaveTextContent("Peer channel I");  // a candidate below 0.5
+    const items = Array.from(peer.getByRole("list").children) as HTMLElement[];
+    expect(items).toHaveLength(3);
+    for (const item of items) expect(within(item).getByText("Works for both")).toBeInTheDocument();
+    expect(items[0]).toHaveTextContent("Make the video about 34 min 52 s long instead of about 1 min 56 s");
+    expect(items[0]).toHaveTextContent("Your plan: 2 min 5 s, consider 34 min 52 s.");
+    expect(within(items[0]).getByText("Exploratory, not pre-registered:").tagName).toBe("EM");  // the note next to its suggestion
+    expect(items[0]).toHaveTextContent("Synthetic proxy note.");
+    expect(items[1]).toHaveTextContent("Add one emoji to the title");
+    expect(items[1]).toHaveTextContent("Your plan: the title was left blank, so the channel's typical value was used (about 0); consider 1.");
+    expect(items[2]).toHaveTextContent("Your plan: 18:00–18:59, consider 19:00–19:59.");
+    expect(block).toHaveTextContent(PEER_NOTES.causal);  // one line: correlational, not causal
+    expect(peer.getByRole("link", { name: "Peer comparison" })).toHaveAttribute("href", "/c1/peers");
+    expect(block).not.toHaveTextContent(/organi[sz]ation|UC_/i);
+
+    await user.click(card.getByLabelText("Title"));
+    await user.paste("Invented launch \u{1F389}");  // one emoji, typed by the planner
+    await user.selectOptions(card.getByLabelText("Publish hour (Colombo)"), "19");
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    const again = Array.from(within(await card.findByRole("region", { name: PEER_BLOCK })).getByRole("list").children) as HTMLElement[];
+    expect(again[0]).toHaveTextContent("Your plan: 2 min 5 s, consider 34 min 52 s.");
+    expect(within(again[1]).getByText("Your plan already does this")).toBeInTheDocument();
+    expect(within(again[2]).getByText("Your plan already does this")).toBeInTheDocument();
+    expect(again[1]).not.toHaveTextContent("Invented launch");  // never repeats the text
+  });
+
+  it("marks the changes of How to improve this plan that peers agree with, and changes no estimate", async () => {
+    const user = userEvent.setup();
+    const shown = async (exported: boolean) => {
+      const fetchMock = predictionsApi({ "predictions/plan": { body: belowForPeers },
+        ...(exported ? { "predictions/peers": { body: planPeers() } } : {}) });
+      const view = renderAt("/c1/predictions");
+      const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+      await user.click(card.getByRole("button", { name: "Estimate" }));
+      const box = within(await card.findByRole("region", { name: "How to improve this plan" }));
+      if (exported) await card.findByRole("region", { name: PEER_BLOCK });
+      const items = Array.from(box.getAllByRole("list")[0].children) as HTMLElement[];
+      const facts = {
+        estimate: card.getByText("25%").closest("p")?.textContent, request: Object.fromEntries(asked(fetchMock, "/plan")[0].searchParams),
+        estimates: box.getAllByText(/New estimate/).map((p) => p.textContent), message: box.getByText(/fewest changes first/).textContent,
+        changes: items.map((li) => Array.from(li.querySelectorAll(".c1-reasons > li"), (c) => c.textContent?.replace(/\s*\S*\s*Peers agree$/, ""))),
+        agree: items.map((li) => Array.from(li.querySelectorAll(".c1-reasons > li"), (c) => within(c as HTMLElement).queryByText("Peers agree") !== null)),
+      };
+      view.unmount();
+      return facts;
+    };
+    const without = await shown(false);
+    const withPeers = await shown(true);
+    expect(withPeers.agree).toEqual([[true], [false], [false, true]]);  // length 1350 and gap 1 day; not 20:00 (Unclear) or 300 s (Avoid)
+    expect(without.agree).toEqual([[false], [false], [false, false]]);
+    const { agree: _a, ...same } = withPeers;
+    const { agree: _b, ...before } = without;
+    expect(same).toEqual(before);  // the estimate, the request, the suggestions, their order and estimates are unchanged
+    expect(before.estimates).toEqual([expect.stringMatching(/^New estimate 81% \(\+56 points\)\. Confidence: .*Medium$/),
+      expect.stringMatching(/^New estimate 45%/), expect.stringMatching(/^New estimate 60%/)]);
+  });
+
+  it.each([
+    ["no similar peer", { ...peerChannelAlone, channel_name: "Owned Channel C" }, "Suggestions from similar channels: none, as no similar channel was found for this channel."],
+    ["weak evidence", peerChannelWeak, "Suggestions from similar channels: none, as the evidence from similar channels is weak for this channel (ROC-AUC below 0.55)."],
+  ])("says so in one line for a channel with %s, and marks no change", async (_case, c, line) => {
+    const user = userEvent.setup();
+    predictionsApi({ "predictions/plan": { body: belowForPeers }, "predictions/peers": { body: planPeers(c) } });
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    await user.selectOptions(card.getByLabelText("Channel"), "UC_synthetic_owned_C");
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    const block = await card.findByRole("region", { name: PEER_BLOCK });
+    expect(block).toHaveTextContent(new RegExp(`^${line.replace(/[().]/g, "\\$&")}$`));
+    expect(within(block).queryByRole("list")).not.toBeInTheDocument();
+    expect(within(block).queryByText("Works for both")).not.toBeInTheDocument();
+    expect(card.getByRole("region", { name: "How to improve this plan" })).not.toHaveTextContent("Peers agree");
+  });
+
+  it.each([
+    ["not exported", { status: 404, body: { error: { code: "not_found", message: "the peer comparison results are not in the exported files" } } }],
+    ["unreadable", { status: 503, body: { error: { code: "storage_unavailable", message: "Synthetic: the peer file cannot be read." } } }],
+    ["without this channel", { body: { ...peers, channels: [peerChannelNear] } }],
+  ])("shows nothing extra when the peer comparison is %s", async (_case, route) => {
+    const user = userEvent.setup();
+    const fetchMock = predictionsApi({ "predictions/plan": { body: belowForPeers }, "predictions/peers": route });
+    renderAt("/c1/predictions");
+    const card = within(await screen.findByRole("region", { name: "Plan a video" }));
+    await user.click(card.getByRole("button", { name: "Estimate" }));
+    await card.findByRole("region", { name: "How to improve this plan" });
+    await waitFor(() => expect(asked(fetchMock, "/predictions/peers")).toHaveLength(1));
+    await act(async () => { await Promise.all(fetchMock.mock.results.map((r) => r.value)); await new Promise((r) => setTimeout(r, 20)); });
+    expect(card.queryByRole("region", { name: PEER_BLOCK })).not.toBeInTheDocument();
+    expect(card.queryByText(/similar channels|Peers agree|Peer channel/)).not.toBeInTheDocument();
+    expect(card.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("Component 1 peer suggestions in Plan a video (logic)", () => {
+  const facts = { duration_seconds: 125, publish_hour: 18, publish_weekday: 0, days_since_previous_upload: 0.25, title: "", description: "", tags: "" };
+  const effect = (practice: string, value: number) => ({ practice, label: practice, value, value_text: String(value), typical_bin: false,
+    derana_effect: 0.05, peer_effect: 0.05, verdict: "Works for both" as const });
+  const channel = {
+    ...(peerChannelNear as unknown as PeerChannel),
+    effects: [0, 0.25, 0.5, 0.75, 1].map((v) => effect("title_latin_share", v)).concat([0, 1, 2, 3].map((v) => effect("title_hashtag_count", v))),
+    quintile_edges: { description_chars: [280, 1310.8, 1921.6, 2140.8] },
+  };
+  const near = (channel.suggestions[0] as PeerSuggestion);  // description_chars 1925, typical 1919
+
+  it("puts a value in the comparison's bin: quintile edges, else the nearest compared value", () => {
+    expect([1925, 1921.6, 1921, 3000, 0].map((v) => binOf(channel, "description_chars", v))).toEqual([3, 3, 2, 4, 0]);
+    expect([0.6, 0.625, 5, -1].map((v) => binOf(channel, "title_latin_share", v))).toEqual([2, 2, 4, 0]);  // a tie keeps the first
+    expect(binOf(channel, "title_hashtag_count", 7)).toBe(3);
+    expect(binOf(channel, "title_latin_share", NaN)).toBeNull();
+    expect(binOf(channel, "tag_count", 4)).toBeNull();  // no edges exported for it
+  });
+
+  it("compares the typed text with the suggestion, or says the typical value was used", () => {
+    const description = "x".repeat(1924) + "y";  // 1,925 characters: bin 3
+    expect(comparePlan(channel, near, { ...facts, description })).toEqual({ kind: "already" });
+    expect(comparePlan(channel, near, { ...facts, description: "short" })).toEqual({ kind: "consider", own: "5" });
+    expect(comparePlan(channel, near, { ...facts, description: " \n " })).toEqual({ kind: "typical", field: "description" });
+    const old = { ...channel, quintile_edges: undefined };  // a peers.json exported before the edges
+    expect(comparePlan(old, near, { ...facts, description: "x".repeat(1200) })).toEqual({ kind: "no_bins", own: "1,200" });
+    const tags = { ...near, practice: "tag_count" };
+    expect(comparePlan(channel, tags, facts)).toEqual({ kind: "typical", field: "tags" });
+    expect(planValue("tag_count", { ...facts, tags: "0" })).toEqual({ kind: "value", value: 0 });
+    const upper = { ...near, practice: "title_upper_share_latin" };
+    expect(comparePlan(channel, upper, { ...facts, title: "\u0dc3\u0dd2\u0d82\u0dc4\u0dbd" })).toEqual({ kind: "nothing_to_count" });
+    expect(practiceValueText("gap", 0.014037)).toBe("20 min");
+    expect(practiceValueText("title_latin_share", 0.5)).toBe("50%");
+    expect(practiceValueText("length", 2092)).toBe("34 min 52 s");
+  });
+
+  it("marks a change only when its practice and value are Works for both for a compared channel", () => {
+    const c = { ...channel, effects: [effect("length", 1350), { ...effect("hour", 20), verdict: "Unclear" as const }, effect("gap", 0.0140371)] };
+    const s = { changes: [], probability: 0.8, gain: 0.5, confidence: "Medium" as const, duration_seconds: 1350, publish_hour: 20, publish_weekday: 0,
+      days_since_previous_upload: 0.014037 };
+    const change = (feature: "length" | "hour" | "weekday" | "gap") => ({ feature, label: feature, old: "a", new: "b" });
+    expect(peersAgree(c, change("length"), s)).toBe(true);
+    expect(peersAgree(c, change("hour"), s)).toBe(false);
+    expect(peersAgree(c, change("gap"), s)).toBe(true);  // the same grid value, rounded to 6 decimals in the export
+    expect(peersAgree(c, change("length"), { ...s, duration_seconds: 1351 })).toBe(false);
+    expect(peersAgree({ ...c, status: "weak" }, change("length"), s)).toBe(false);
+    expect(peersAgree(undefined, change("length"), s)).toBe(false);
+  });
+
+  it("gives the same text-style values as the Python code on every invented case", () => {
+    expect(textCases.titles.length).toBeGreaterThan(150);
+    for (const { text, features } of textCases.titles) {
+      const mine = titleFeatures(text) as Record<string, number>;
+      for (const [k, v] of Object.entries(features)) expect(Number.isNaN(mine[k]) ? null : mine[k], k).toBe(v);
+    }
+    for (const { text, features } of textCases.descriptions) {
+      const mine = descriptionFeatures(text) as Record<string, number>;
+      for (const [k, v] of Object.entries(features)) expect(mine[k], k).toBe(v);
+    }
+  });
 });
 
 describe("Component 1 Holdout validation", () => {
@@ -1038,6 +1304,139 @@ describe("Component 1 Holdout validation", () => {
     renderAt("/c1/holdout");
     expect(await screen.findByRole("alert")).toHaveTextContent("not in the exported files");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+});
+
+describe("Component 1 Peer comparison", () => {
+  it("shows the four notes in bold, the counts, and opens on the first compared channel", async () => {
+    const fetchMock = api({ "predictions/peers": { body: peers } });
+    renderAt("/c1/peers");
+    const notes = await screen.findByRole("complementary", { name: "Peer comparison notes" });
+    expect(screen.getByRole("heading", { name: "Peer comparison", level: 1 })).toBeInTheDocument();
+    for (const text of Object.values(PEER_NOTES)) expect(within(notes).getByText(text).tagName).toBe("STRONG");
+    const cards = screen.getByRole("region", { name: "Peer comparison results" });
+    for (const [label, value] of [["Derana channels", "4"], ["With a similar peer", "3 of 4"], ["Peer channels", "15"],
+      ["Labelled peer videos", "31,443"], ["Suggestions", "4"]]) {
+      expect(within(cards).getByText(label).parentElement).toHaveTextContent(`${label}${value}`);
+    }
+    expect(cards).toHaveTextContent("1 with no similar peer");
+    const intro = screen.getByRole("region", { name: "About this comparison" });
+    expect(intro).toHaveTextContent("up to 3 similar public channels out of 15");
+    expect(intro).toHaveTextContent("more than +2.0 pp in both models");
+    expect(intro).toHaveTextContent("docs/component_1_peer_plan.md) and the comparison ran once (commit e0a4e85)");
+    expect(screen.getByLabelText("Derana channel")).toHaveValue("Owned Channel A");
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(urls).toEqual([`${API_BASE_URL}/api/v1/component-1/predictions/peers`]);
+  });
+
+  it("shows the matched peers with similarity, the peer model check and three suggestions in plain words", async () => {
+    api({ "predictions/peers": { body: peers } });
+    renderAt("/c1/peers");
+    const matched = await screen.findByRole("region", { name: "Matched peers" });
+    const list = within(matched).getByRole("list", { name: "Peers matched with Owned Channel A" });
+    expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(
+      ["Peer channel E similarity 0.954", "Peer channel G similarity 0.953"]);
+    expect(matched).toHaveTextContent("Not matched (below 0.5): Peer channel I (0.496).");
+    const check = screen.getByRole("region", { name: "Peer model check" });
+    expect(check).toHaveTextContent("Peer check passed");
+    expect(check).toHaveTextContent("ROC-AUC on the newest peer videos0.744");
+    expect(check).toHaveTextContent("2,949 (1,473 above their peer baseline)");
+    expect(check).toHaveTextContent("Older peer videos trained on12,625");
+    const items = within(screen.getByRole("list", { name: "Suggestions for Owned Channel A" })).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    for (const item of items) expect(within(item).getByText("Works for both")).toBeInTheDocument();
+    expect(items[0]).toHaveTextContent("Make the video about 34 min 52 s long instead of about 1 min 56 s");
+    expect(items[0]).toHaveTextContent("Video length: Derana model +29.3 pp · peer model +28.8 pp");
+    expect(items[1]).toHaveTextContent("Add one emoji to the title");
+    expect(items[1]).toHaveTextContent("Emoji in the title: Derana model +14.4 pp · peer model +28.6 pp");
+    expect(items[2]).toHaveTextContent("Publish at 19:00–19:59 instead of 17:00–17:59");
+    // The length note sits next to the length suggestion only.
+    expect(items[0]).toHaveTextContent(LENGTH_NOTE);
+    expect(within(items[0]).getByText("Exploratory, not pre-registered:").tagName).toBe("EM");
+    for (const item of items.slice(1)) expect(item).not.toHaveTextContent("Exploratory");
+    expect(screen.getByRole("region", { name: "Suggestions" })).toHaveTextContent("compared by direction only");
+  });
+
+  it("shows the four class counts and every compared value", async () => {
+    api({ "predictions/peers": { body: peers } });
+    renderAt("/c1/peers");
+    const classes = await screen.findByRole("region", { name: "Classes of the compared values" });
+    for (const [name, n] of [["Works for both", "17"], ["Peer only", "16"], ["Avoid", "19"], ["Unclear", "70"]]) {
+      expect(within(classes).getByText(name, { selector: "dt" }).parentElement).toHaveTextContent(`${name}${n}`);
+    }
+    expect(within(classes).getByText("All compared practice values (3)")).toBeInTheDocument();
+    const table = within(classes).getByRole("region", { name: "Compared practice values of Owned Channel A" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((r) => r.textContent)).toEqual([
+      "Publish hour17:00–17:59 (typical)+8.4 pp+9.4 ppUnclear",
+      "Publish hour19:00–19:59+8.4 pp+9.4 ppWorks for both",
+      "Publish hour03:00–03:59−3.0 pp−5.0 ppAvoid",
+    ]);
+  });
+
+  it("switches channel: no similar peer, weak peer evidence, and the near-typical note next to its suggestion", async () => {
+    const user = userEvent.setup();
+    api({ "predictions/peers": { body: peers } });
+    renderAt("/c1/peers");
+    await screen.findByRole("region", { name: "Matched peers" });
+    await user.selectOptions(screen.getByLabelText("Derana channel"), "Owned Channel B | English");
+    const matched = screen.getByRole("region", { name: "Matched peers" });
+    expect(matched).toHaveTextContent("No similar peer: none of the 15 peer channels reached a similarity of 0.5.");
+    expect(matched).toHaveTextContent("Closest candidates (all below 0.5): Peer channel L (0.408), Peer channel J (0.069).");
+    expect(screen.getByRole("region", { name: "Peer model check" })).toHaveTextContent("Not run: this channel has no similar peer");
+    expect(screen.getByRole("region", { name: "Suggestions" })).toHaveTextContent("No suggestions: this channel has no similar peer.");
+    expect(screen.getByRole("region", { name: "Classes of the compared values" })).toHaveTextContent("Not compared");
+    expect(screen.queryByRole("list", { name: /^Suggestions for/ })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Derana channel"), "Owned Channel C");
+    const check = screen.getByRole("region", { name: "Peer model check" });
+    expect(check).toHaveTextContent("Weak peer evidence");
+    expect(check).toHaveTextContent("0.520");
+    expect(check).toHaveTextContent("Here: ROC-AUC below 0.55.");
+    expect(screen.getByRole("region", { name: "Suggestions" })).toHaveTextContent("No suggestions: the peer evidence for this channel is weak.");
+
+    await user.selectOptions(screen.getByLabelText("Derana channel"), "Owned Channel D");
+    const items = within(screen.getByRole("list", { name: "Suggestions for Owned Channel D" })).getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent("Use a description of about 1,925 characters instead of about 1,919");
+    expect(items[0]).toHaveTextContent(NEAR_NOTE);
+  });
+
+  it("lists every Derana channel in an overview table, with the limitations", async () => {
+    api({ "predictions/peers": { body: peers } });
+    renderAt("/c1/peers");
+    const table = await screen.findByRole("region", { name: "Peer comparison by Derana channel" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((r) => within(r).getByRole("rowheader").textContent)).toEqual(
+      ["Owned Channel B | English", "Owned Channel A", "Owned Channel C", "Owned Channel D"]);
+    expect(rows[0]).toHaveTextContent(/^Owned Channel B \| English\s*No similar peer\s*—\s*○ No similar peer\s*—\s*0$/);
+    expect(rows[1]).toHaveTextContent(/^Owned Channel A\s*Peer channel E \(0\.954\), Peer channel G \(0\.953\)\s*0\.744\s*● Peer check passed\s*17\s*3$/);
+    expect(rows[2]).toHaveTextContent("Weak peer evidence");
+    const limits = screen.getByRole("complementary", { name: "Research limitations" });
+    expect(limits).toHaveTextContent("One practice at a time: each effect changes one practice while all the others stay fixed.");
+    expect(limits).toHaveTextContent("at most 3 per channel, from 15 in all; 1 of the 4 Derana channels have none.");
+    expect(limits).toHaveTextContent("(+2.0 pp, a similarity of 0.5, a check ROC-AUC of 0.55) were fixed in advance");
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/\bUC[\w-]{22}/); // no channel id
+    expect(text).not.toMatch(/organi[sz]ation/i);
+  });
+
+  it("refuses an answer that names a peer other than by letter", async () => {
+    const named = { ...peerChannelCompared, candidates: [{ rank: 1, peer: "A Real Channel Name", similarity: 0.9, matched: true }] };
+    api({ "predictions/peers": { body: { ...peers, channels: [named] } } });
+    renderAt("/c1/peers");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("A Real Channel Name");
+  });
+
+  it("shows an error without any numbers when the results cannot be read or were not exported", async () => {
+    api({ "predictions/peers": { status: 404, body: { error: { code: "not_found", message: "the peer comparison results are not in the exported files" } } } });
+    renderAt("/c1/peers");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Component 1 peer comparison: not available");
+    expect(alert).toHaveTextContent("not in the exported files");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Peer comparison results" })).not.toBeInTheDocument();
   });
 });
 

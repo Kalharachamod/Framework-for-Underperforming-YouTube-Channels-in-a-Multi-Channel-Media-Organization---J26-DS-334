@@ -46,6 +46,7 @@ const TIMELINE: { when: string; what: string; status: "done" | "in progress" | "
   { when: "28 Dec 2026", what: "Holdout test on unseen channels", status: "done", link: "/c1/holdout" },
   { when: "29 Dec 2026", what: "Added experiment: text-style features of the title, description and tags (run 5)", status: "done", link: "/c1/predictions" },
   { when: "29 Dec 2026", what: "Holdout test repeated with the run 5 models (a second look)", status: "done", link: "/c1/holdout" },
+  { when: "31 Dec 2026", what: "Peer comparison with similar public channels (correlational, pre-registered)", status: "done", link: "/c1/peers" },
   { when: "Jan 2027", what: "Final report and presentation", status: "planned" },
 ];
 

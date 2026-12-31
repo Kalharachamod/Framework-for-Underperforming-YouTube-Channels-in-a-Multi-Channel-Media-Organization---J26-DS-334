@@ -83,6 +83,7 @@ export const C1_NAV: DashboardNavItem[] = [
   { to: "/c1/predictions", label: "Predictions", icon: "neural" },
   { to: "/c1/methodology", label: "Model & Methodology", icon: "flow" },
   { to: "/c1/holdout", label: "Holdout validation", icon: "evaluation" },
+  { to: "/c1/peers", label: "Peer comparison", icon: "venn" },
 ];
 
 export const C2_NAV: DashboardNavItem[] = [

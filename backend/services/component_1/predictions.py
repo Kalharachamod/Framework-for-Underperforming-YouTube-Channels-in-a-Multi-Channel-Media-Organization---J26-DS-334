@@ -12,6 +12,8 @@ aggregate results and its two warnings only. Every other answer here stays run 4
 estimate of a planned video with its title, description and number of tags, from the run 5 models, columns and
 threshold in plan.json. That text is used for the 20 features (text_style.py) and dropped: it is never logged,
 stored, cached or returned, and no message quotes it.
+peers.json, if exported, holds the peer comparison for the "Peer comparison" page: Derana channels by name, peer
+channels as "Peer channel A, B, ..." only, never a channel id.
 
 The results, the opportunities and the holdout test need nothing but the standard library. "Plan a video" scores one
 made-up video with the channel's saved XGBoost model, and its "How to improve this plan" box searches
@@ -83,7 +85,7 @@ class UnknownChannel(Exception):
 
 
 class NotExported(Exception):
-    """The export has no holdout test or run 5 results. The message is shown to the user."""
+    """The export has no holdout test, run 5 or peer comparison results. The message is shown to the user."""
 
 
 class InvalidPlan(Exception):
@@ -245,6 +247,13 @@ class PredictionStore:
             raise NotExported("the run 5 results are not in the exported files")
         return data["run5.json"]
 
+    def peers(self) -> dict[str, Any]:
+        """The peer comparison as exported: Derana channels by name, peer channels as "Peer channel A, B, ..." only."""
+        data = self._read()
+        if "peers.json" not in data:
+            raise NotExported("the peer comparison results are not in the exported files")
+        return data["peers.json"]
+
     def plan(self, channel_id: str, duration_seconds: int, category_id: str, publish_weekday: int, publish_hour: int,
              days_since_previous_upload: float | None = None) -> dict[str, Any]:
         """The estimate for a planned video. Without a gap, the channel's typical one is used."""
@@ -323,7 +332,7 @@ class PredictionStore:
                     for name, expected in files.items():
                         if hashlib.sha256((self._folder / name).read_bytes()).hexdigest() != expected:
                             raise ValueError("a file does not match its checksum")
-                    optional = [name for name in ("holdout.json", "run5.json") if name in files]  # only if the export wrote it
+                    optional = [name for name in ("holdout.json", "run5.json", "peers.json") if name in files]  # if exported
                     self._data = {name: json.loads((self._folder / name).read_bytes())
                                   for name in ("predictions.json", "plan.json", "opportunities.json", *optional)}
                 except (OSError, ValueError, KeyError) as exc:

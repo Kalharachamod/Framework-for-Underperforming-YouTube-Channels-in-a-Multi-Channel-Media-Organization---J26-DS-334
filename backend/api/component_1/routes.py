@@ -7,7 +7,8 @@ Component1Service. Without C1_DASHBOARD_DB_URL they answer 200 with
 /predictions* serve the exported results of the final run (PredictionStore): files
 only, no database. /predictions/plan also needs the optional xgboost package.
 /holdout serves the exported holdout test the same way, without xgboost, and /predictions/run5 the
-exported run 5 (text-style features, an added experiment beside run 4). POST /predictions/plan/run5 gives
+exported run 5 (text-style features, an added experiment beside run 4), and /predictions/peers the exported peer
+comparison (peer channels as "Peer channel A, B, ..." only). POST /predictions/plan/run5 gives
 the run 5 estimate of a planned video with its title, description and number of tags; it is a POST only so
 that the text travels in the body, never in a URL, and the text is never logged, stored, cached or returned.
 """
@@ -150,6 +151,26 @@ def get_run5(store: Predictions):
     reused; upload-day text is assumed). Saved results; every other answer stays run 4. No XGBoost needed."""
     try:
         return store.run5()
+    except NotExported as exc:
+        return errors.error(404, "not_found", str(exc))
+    except PredictionsUnavailable:
+        return errors.error(503, "storage_unavailable", PREDICTIONS_UNAVAILABLE)
+
+
+PEERS_ERRORS = {
+    404: {"model": sc.ErrorResponse, "description": "The export has no peer comparison results (`not_found`)."},
+    503: {"model": sc.ErrorResponse, "description": "The exported files cannot be read (`storage_unavailable`)."},
+}
+
+
+@router.get("/predictions/peers", response_model=sc.PeersResponse, responses=PEERS_ERRORS,
+            summary="Peer comparison: practices linked to better results on a Derana channel and on similar peer channels")
+def get_peers(store: Predictions):
+    """Per Derana channel: its most similar peer channels (named Peer channel A, B, ... only), the peer model check, the
+    classes of the compared practice values and up to 3 "Works for both" suggestions, with the four notes. Correlational,
+    not causal; the two labels differ, so effects are compared by direction only. Saved results; no XGBoost needed."""
+    try:
+        return store.peers()
     except NotExported as exc:
         return errors.error(404, "not_found", str(exc))
     except PredictionsUnavailable:

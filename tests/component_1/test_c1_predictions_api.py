@@ -540,6 +540,115 @@ def test_the_committed_run_5_results_are_served():
     assert "UC" not in res.text and "holdout" not in res.text.lower()
 
 
+PEERS_API = API + "/peers"
+PEER_SUGGESTION = {"rank": 1, "practice": "title_emoji_count", "label": "Emoji in the title", "value": 1.0, "typical": 0.0,
+                   "value_text": "1", "typical_text": "0", "text": "Add one emoji to the title", "derana_effect": 0.14,
+                   "peer_effect": 0.28, "verdict": "Works for both", "note": None}
+PEER_EFFECT = {"practice": "title_emoji_count", "label": "Emoji in the title", "value": 1.0, "value_text": "1", "typical_bin": False,
+               "derana_effect": 0.14, "peer_effect": 0.28, "verdict": "Works for both"}
+PEER_CHANNEL = {
+    "channel_name": "Owned Channel A", "status": "compared",
+    "candidates": [{"rank": 1, "peer": "Peer channel A", "similarity": 0.9, "matched": True},
+                   {"rank": 2, "peer": "Peer channel B", "similarity": 0.3, "matched": False}],
+    "check": {"train_videos": 500, "newest_videos": 120, "newest_above": 60, "roc_auc": 0.75, "weak": False, "reason": ""},
+    "classes": {"works_for_both": 1, "peer_only": 0, "avoid": 0, "unclear": 0},
+    "suggestions": [PEER_SUGGESTION, {**PEER_SUGGESTION, "rank": 2, "practice": "length", "label": "Video length", "value": 2100.0,
+                                      "typical": 120.0, "value_text": "35 min 0 s", "typical_text": "2 min 0 s",
+                                      "text": "Make the video about 35 min 0 s long instead of about 2 min 0 s",
+                                      "note": {"kind": "content_type", "pre_registered": False, "text": "Exploratory, not pre-registered: made up."}}],
+    "effects": [PEER_EFFECT],
+    "quintile_edges": {"description_chars": [280.0, 1310.8, 1921.6, 2140.8], "tag_count": [8.0]},
+}
+PEERS = {
+    "plan": "docs/component_1_peer_plan.md", "run_git_commit": "e" * 40, "freeze_id": "synthetic",
+    "notes": {"causal": "Correlational, not causal (made up).", "label": "The labels differ (made up).",
+              "text": "Only the form of the text (made up).", "peers": "Peer channels by letter (made up)."},
+    "counts": {"targets": 2, "matched": 1, "compared": 1, "peers": 2, "labelled_peer_videos": 900, "suggestions": 2},
+    "settings": {"top_peers": 3, "min_similarity": 0.5, "weak_below": 0.55, "min_newest": 20, "margin": 0.02, "max_suggestions": 3},
+    "channels": [PEER_CHANNEL, {**PEER_CHANNEL, "channel_name": "Owned Channel B", "status": "no_similar_peer",
+                                "candidates": [{"rank": 1, "peer": "Peer channel B", "similarity": 0.4, "matched": False}],
+                                "check": {"train_videos": 0, "newest_videos": 0, "newest_above": 0, "roc_auc": None, "weak": True,
+                                          "reason": "no similar peer"},
+                                "classes": None, "suggestions": [], "effects": [], "quintile_edges": {}}],
+}
+
+
+@pytest.fixture
+def peers_folder(folder):
+    """The same files plus peers.json, with its checksum in the manifest."""
+    return add_file(folder, "peers.json", PEERS)
+
+
+def test_the_peer_comparison_is_served_as_exported(peers_folder, monkeypatch):
+    monkeypatch.setitem(sys.modules, "xgboost", None)  # not needed
+    client = client_for(page.PredictionStore(peers_folder))
+    res = client.get(PEERS_API)
+    assert res.status_code == 200 and res.json() == PEERS
+    assert client.get(API).json()["summary"] == RESULTS["summary"]  # the other answers are unchanged
+
+
+def test_an_export_without_the_peer_comparison_is_a_404_and_the_rest_still_works(client):
+    res = client.get(PEERS_API)
+    assert res.status_code == 404 and res.json()["error"]["code"] == "not_found"
+    assert "not in the exported files" in res.json()["error"]["message"]
+    assert client.get(API).status_code == 200
+
+
+@pytest.mark.parametrize("damage", ["changed", "missing"])
+def test_a_damaged_peer_file_is_a_503_without_paths(peers_folder, damage):
+    target = peers_folder / "peers.json"
+    target.unlink() if damage == "missing" else target.write_text(target.read_text(encoding="utf-8").replace("0.75", "0.95"), encoding="utf-8")
+    res = client_for(page.PredictionStore(peers_folder)).get(PEERS_API)
+    assert res.status_code == 503 and res.json()["error"]["code"] == "storage_unavailable"
+    assert str(peers_folder) not in res.text and "peers.json" not in res.text
+
+
+def test_a_peer_file_exported_before_the_quintile_edges_is_still_served_with_none(peers_folder):
+    """A peers.json written before quintile_edges existed: served with empty edges (Plan a video then gives no verdict
+    for the text-length suggestions) until the export is run again."""
+    older = {**PEERS, "channels": [{k: v for k, v in c.items() if k != "quintile_edges"} for c in PEERS["channels"]]}
+    add_file(peers_folder, "peers.json", older)
+    res = client_for(page.PredictionStore(peers_folder)).get(PEERS_API)
+    assert res.status_code == 200 and [c["quintile_edges"] for c in res.json()["channels"]] == [{}, {}]
+
+
+def test_a_peer_answer_with_an_id_a_peer_name_or_an_unknown_field_is_refused(peers_folder):
+    """The schema refuses unknown fields and any peer not named Peer channel A, B, ...: a changed file cannot leak one."""
+    channel = PEERS["channels"][0]
+    changes = [
+        {"channels": [{**channel, "channel_id": "UC_synthetic_x"}]},
+        {"channels": [{**channel, "candidates": [{**channel["candidates"][0], "peer": "A Real Channel Name"}]}]},
+        {"channels": [{**channel, "candidates": [{**channel["candidates"][0], "channel_id": "UC_synthetic_x"}]}]},
+        {"channels": [{**channel, "suggestions": [{**PEER_SUGGESTION, "title": "x"}]}]},
+        {"channels": [{**channel, "suggestions": [{**PEER_SUGGESTION, "verdict": "Avoid"}]}]},
+        {"channels": [{**channel, "suggestions": [PEER_SUGGESTION] * 4}]},
+        {"channels": [{**channel, "suggestions": [{**PEER_SUGGESTION, "note": {"kind": "content_type", "pre_registered": True,
+                                                                                "text": "x"}}]}]},
+        {"channels": [{**channel, "effects": [{**PEER_EFFECT, "practice": "title_topic"}]}]},
+        {"channels": [{**channel, "quintile_edges": {"title_words": [3.0]}}]},
+        {"channels": [{**channel, "quintile_edges": {"tag_count": ["x"]}}]},
+        {"peer_ids": ["UC_synthetic_x"]},
+        {"notes": {**PEERS["notes"], "key": "peer_key.csv"}},
+    ]
+    for change in changes:
+        add_file(peers_folder, "peers.json", {**PEERS, **change})
+        with pytest.raises(ResponseValidationError):
+            client_for(page.PredictionStore(peers_folder)).get(PEERS_API)
+
+
+def test_the_committed_peer_comparison_is_served():
+    """The peer comparison of 31 Dec 2026 (docs/component_1_model_data.md), once exported."""
+    if not (page.ARTIFACTS / "peers.json").is_file():
+        pytest.skip("peers.json is not exported yet")
+    res = TestClient(create_app()).get(PEERS_API)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["counts"] == {"targets": 10, "matched": 7, "compared": 7, "peers": 15, "labelled_peer_videos": 31443, "suggestions": 19}
+    assert sum(len(c["suggestions"]) for c in body["channels"]) == 19
+    assert sum(c["status"] == "no_similar_peer" for c in body["channels"]) == 3
+    assert "UC" not in res.text and "holdout" not in res.text.lower()
+
+
 RUN5_PLAN_API = API + "/plan/run5"
 RUN5_COLUMNS = [*COLUMNS, *page.text_style.FEATURE_COLUMNS]
 TYPICAL = {name: float(i % 7) for i, name in enumerate(page.text_style.FEATURE_COLUMNS)} | {
