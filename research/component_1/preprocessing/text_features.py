@@ -10,7 +10,9 @@ Reading the text (plan, "Text data"):
     expected freeze or export (same id and content hash), and its video ids equal that
     freeze's or export's video ids exactly. load_derana_text() reads only the Derana file and
     the training freeze; load_holdout_text() reads only the holdout file and the holdout
-    export, and is for the holdout run 5 only.
+    export, and is for the holdout run 5 only. load_fresh_week_text() reads only the fresh-week
+    file and the fresh-week export, and accepts the file only if its ids equal the --fresh-week
+    selection of text_backfill.py, in id order (docs/component_1_fresh_week_plan.md, "Text").
 
 Features (plan, "Features (20 new columns)"): see FEATURE_COLUMNS and video_features().
     Text is NFC-normalized and its line ends become "\\n" before counting. A video the API
@@ -23,6 +25,7 @@ Nothing here prints a title, description or tag, and no error message quotes one
 Usage (from the repository root), counts and hashes only, no feature computed:
     .venv/Scripts/python.exe -I -B research/component_1/preprocessing/text_features.py --check
     .venv/Scripts/python.exe -I -B research/component_1/preprocessing/text_features.py --check --holdout
+    .venv/Scripts/python.exe -I -B research/component_1/preprocessing/text_features.py --check --fresh-week
 """
 
 from __future__ import annotations
@@ -267,21 +270,46 @@ def load_holdout_text(text_dir: Path = TEXT_DIR, holdout_dir: Path = text_backfi
     return table, manifest, export_manifest
 
 
+def load_fresh_week_text(text_dir: Path = TEXT_DIR, fresh_dir: Path = text_backfill.FRESH_DIR
+                         ) -> tuple[pa.Table, dict[str, Any], dict[str, Any]]:
+    """The verified fresh-week text table, its manifest and the fresh-week export manifest
+    (docs/component_1_fresh_week_plan.md, "Text"). Accepted only if its ids equal the --fresh-week selection
+    of the verified export, in id order, and its manifest records that selection rule."""
+    text_dir = Path(text_dir)
+    manifest, table = verify_text(text_dir / text_backfill.FRESH_OUT_NAME,
+                                  text_dir / text_backfill.FRESH_MANIFEST_NAME)
+    try:
+        videos, export_manifest = text_backfill.load_fresh_week_videos(Path(fresh_dir))
+    except text_backfill.BackfillError as exc:
+        raise TextError(str(exc)) from None
+    _check_source(manifest, table, export_manifest, (v.video_id for v in videos),
+                  text_backfill.FRESH_ORGANIZATIONS)
+    expected = {**text_backfill.fresh_week_selection(), "videos": len(videos)}
+    if manifest.get("selection") != expected:
+        raise TextError("the text file's selection rule is not the fresh-week selection")
+    return table, manifest, export_manifest
+
+
 # Command line --------------------------------------------------------------------------------
 
 def main(argv: Sequence[str] | None = None, *, text_dir: Path | None = None, freeze_dir: Path | None = None,
-         holdout_dir: Path | None = None) -> int:
+         holdout_dir: Path | None = None, fresh_dir: Path | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check a text file against its manifest and its freeze; "
                                                  "counts and hashes only.")
     parser.add_argument("--check", action="store_true", required=True,
                         help="verify hashes, counts and video ids; compute no feature, print no text")
-    parser.add_argument("--holdout", action="store_true", help="the holdout text file instead of the Derana one")
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--holdout", action="store_true", help="the holdout text file instead of the Derana one")
+    which.add_argument("--fresh-week", action="store_true", help="the fresh-week text file instead of the Derana one")
     args = parser.parse_args(argv)
     text_dir = Path(text_dir) if text_dir is not None else TEXT_DIR
     try:
         if args.holdout:
             table, manifest, source = load_holdout_text(
                 text_dir, Path(holdout_dir) if holdout_dir is not None else text_backfill.HOLDOUT_DIR)
+        elif args.fresh_week:
+            table, manifest, source = load_fresh_week_text(
+                text_dir, Path(fresh_dir) if fresh_dir is not None else text_backfill.FRESH_DIR)
         else:
             table, manifest, source = load_derana_text(
                 text_dir, Path(freeze_dir) if freeze_dir is not None else text_backfill.FREEZE_DIR)
@@ -293,7 +321,11 @@ def main(argv: Sequence[str] | None = None, *, text_dir: Path | None = None, fre
     print(f"parquet sha256 {manifest['files']['parquet_sha256']}: matches the manifest")
     print(f"content sha256 {manifest['content_sha256']}: matches the manifest")
     print(f"source {source['freeze_id']} content sha256 {source['content_sha256']}: matches")
-    print(f"rows {table.num_rows}; video ids equal the {source['freeze_id']} video ids exactly ({source['videos']})")
+    if args.fresh_week:
+        print(f"rows {table.num_rows}; video ids equal the fresh-week selection of {source['freeze_id']} exactly "
+              f"({manifest['selection']['videos']} of {source['videos']} videos)")
+    else:
+        print(f"rows {table.num_rows}; video ids equal the {source['freeze_id']} video ids exactly ({source['videos']})")
     print(f"returned by the API {counts['fetched']}, not returned {counts['missing']} (both match the manifest)")
     print(f"quota used when fetched: {manifest['quota_units']} units")
     print("check OK: no feature computed, no text printed")

@@ -2,10 +2,12 @@
 
 The nightly collector (supabase/functions/c1-collect/) asks YouTube for the title only and
 overwrites it on every refresh; it never asks for the description or tags. This script
-fills that gap, for text features later, in two modes that never mix:
+fills that gap, for text features later, in three modes that never mix:
 
-    (default)   the 7,220 Derana videos of the training freeze
-    --holdout   the Capital Maharaja videos of the holdout export
+    (default)     the 7,220 Derana videos of the training freeze
+    --holdout     the Capital Maharaja videos of the holdout export
+    --fresh-week  the Derana videos of the fresh-week export published 14 to 20 Dec 2026 (Asia/Colombo)
+                  on the 10 channels with a saved model (docs/component_1_fresh_week_plan.md, "Text")
 
 What it reads:
     Default: research/component_1/results/freeze_2026-12-13/ through freeze.verify_freeze (file
@@ -16,6 +18,12 @@ What it reads:
     cutoff). The organizations must be exactly {capital_maharaja}. Only video ids and publish
     times are taken; no label, score or result is computed, and nothing under
     results/modeling/ (holdout predictions included) is read.
+    --fresh-week: research/component_1/results/fresh_week_2026-12-28/ through
+    fresh_week_freeze.verify_export (fresh-week flag, view, organization, file hash, schema, content
+    hash, cutoff). The organizations must be exactly {derana}. A video is selected when the
+    publish time and channel of its first observation fall in [14 Dec 2026 00:00, 21 Dec 2026 00:00)
+    Asia/Colombo and among the 10 model channels (FRESH_WEEK_CHANNELS). Only video ids, channels,
+    observation and publish times are read, so no label, view count or score can affect the selection.
     The YouTube API key from KEY_PATH, at run time, only when not --dry-run. The key is sent
     in the X-Goog-Api-Key header (as the collector does), never in the URL, and is never
     printed, logged or written.
@@ -30,10 +38,13 @@ What it calls:
 
 What it writes (git-ignored: results/* in the root .gitignore and research/component_1/.gitignore):
     results/text_backfill/derana_text_2026-12-29.parquet (default) or
-    results/text_backfill/capital_maharaja_text_2026-12-29.parquet (--holdout), with video_id,
-    title, description, tags, fetched_at. One row per frozen video; a video the API did not
+    results/text_backfill/capital_maharaja_text_2026-12-29.parquet (--holdout) or
+    results/text_backfill/derana_fresh_week_text_<FRESH_WEEK_FETCH_DATE>.parquet (--fresh-week; the
+    fetch is refused on any other Asia/Colombo date, so the name is the fetch date), with video_id,
+    title, description, tags, fetched_at. One row per frozen (or selected) video; a video the API did not
     return (deleted or private) has null title, description and tags. A video with no tags has
-    an empty list. Next to it, <same name>.manifest.json: counts, quota, hashes; no text.
+    an empty list. Next to it, <same name>.manifest.json: counts, quota, hashes; no text. The
+    --fresh-week manifest also records the selection rule.
     Written once and never overwritten. On any error nothing is written.
 
 What it prints: counts only (videos, calls, missing, empty descriptions, quota). Never any
@@ -46,6 +57,8 @@ Usage (from the repository root):
     .venv/Scripts/python.exe -I -B research/component_1/preprocessing/text_backfill.py
     .venv/Scripts/python.exe -I -B research/component_1/preprocessing/text_backfill.py --holdout --dry-run
     .venv/Scripts/python.exe -I -B research/component_1/preprocessing/text_backfill.py --holdout
+    .venv/Scripts/python.exe -I -B research/component_1/preprocessing/text_backfill.py --fresh-week --dry-run
+    .venv/Scripts/python.exe -I -B research/component_1/preprocessing/text_backfill.py --fresh-week
 """
 
 from __future__ import annotations
@@ -76,6 +89,10 @@ _spec = importlib.util.spec_from_file_location("c1_evaluation_freeze_for_text_ba
                                                Path(__file__).with_name("evaluation_freeze.py"))
 evaluation_freeze = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(evaluation_freeze)
+_spec = importlib.util.spec_from_file_location("c1_fresh_week_freeze_for_text_backfill",
+                                               Path(__file__).with_name("fresh_week_freeze.py"))
+fresh_week_freeze = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(fresh_week_freeze)
 
 KEY_PATH = Path(r"C:\Users\acer\c1_youtube_key.txt")
 FREEZE_DIR = freeze.RESULTS / freeze.FREEZE_NAME
@@ -88,6 +105,22 @@ HOLDOUT_DIR = freeze.RESULTS / evaluation_freeze.EXPORT_NAME
 HOLDOUT_ORGANIZATIONS = {"capital_maharaja"}
 HOLDOUT_OUT_NAME = "capital_maharaja_text_2026-12-29.parquet"
 HOLDOUT_MANIFEST_NAME = "capital_maharaja_text_2026-12-29.manifest.json"
+
+# --fresh-week (docs/component_1_fresh_week_plan.md, "Text"): fixed before the fetch.
+FRESH_DIR = freeze.RESULTS / fresh_week_freeze.EXPORT_NAME
+FRESH_ORGANIZATIONS = {"derana"}
+FRESH_WEEK_START = datetime(2026, 12, 14, tzinfo=freeze.COLOMBO)  # inclusive
+FRESH_WEEK_END = datetime(2026, 12, 21, tzinfo=freeze.COLOMBO)  # exclusive
+FRESH_WEEK_CHANNELS = (  # the 10 channels with a saved similarity_weighted model (plan, "Frozen models")
+    "UC11bd3xGXwzf_naIePO1n4g", "UCCK3OZi788Ok44K97WAhLKQ", "UCOPPH1_whpThgY6e7r3qg-w", "UCRDDfbYPHX_GUJ4lcQYTc8A",
+    "UCV1NPkc2O0YZBtx_rhDkicw", "UCVsi4vIpAcKl825aPQV4IjA", "UCW_rA_jb-_vbZtU4cTpnT5Q", "UCbkMFGQ_RWIf0OiYeOpf6Ng",
+    "UCs8gVM6lPhRZk3L_zZmedpw", "UCuOtdpOPjHeoEAT4i44mVOg",
+)
+FRESH_WEEK_FETCH_DATE = "2027-01-02"  # Asia/Colombo; a fetch on any other date is refused, so the name is true
+FRESH_OUT_NAME = f"derana_fresh_week_text_{FRESH_WEEK_FETCH_DATE}.parquet"
+FRESH_MANIFEST_NAME = f"derana_fresh_week_text_{FRESH_WEEK_FETCH_DATE}.manifest.json"
+FRESH_RULE = ("published_at in [published_from, published_before) and channel_id among the channels, both from "
+              "the video's first observation in the fresh-week export; no label, view count or score is used")
 
 API_URL = "https://www.googleapis.com/youtube/v3/videos"
 PART = "snippet"
@@ -157,6 +190,17 @@ DERANA = Mode(frozenset(ORGANIZATIONS), "freeze", OUT_NAME, MANIFEST_NAME,
 HOLDOUT = Mode(frozenset(HOLDOUT_ORGANIZATIONS), "export", HOLDOUT_OUT_NAME, HOLDOUT_MANIFEST_NAME,
                "public YouTube video text for Capital Maharaja holdout videos; holdout data: never for "
                "training or tuning; local only, never commit")
+FRESH_WEEK = Mode(frozenset(FRESH_ORGANIZATIONS), "export", FRESH_OUT_NAME, FRESH_MANIFEST_NAME,
+                  "public YouTube video text for Derana fresh-week videos; evaluation data: never for training "
+                  "or tuning; local only, never commit")
+
+
+def fresh_week_selection() -> dict[str, Any]:
+    """The fixed selection rule of --fresh-week, as recorded in its manifest (without the video count)."""
+    return {"rule": FRESH_RULE, "plan": fresh_week_freeze.PLAN,
+            "published_from_utc": FRESH_WEEK_START.astimezone(timezone.utc).isoformat(),
+            "published_before_utc": FRESH_WEEK_END.astimezone(timezone.utc).isoformat(),
+            "channels": sorted(FRESH_WEEK_CHANNELS)}
 
 
 # Inputs ---------------------------------------------------------------------------------------
@@ -194,6 +238,49 @@ def load_holdout_videos(holdout_dir: Path = HOLDOUT_DIR) -> tuple[list[Video], d
             or set(table.column("organization_id").unique().to_pylist()) != HOLDOUT_ORGANIZATIONS):
         raise BackfillError("the holdout export holds an organization other than capital_maharaja")
     return _videos(table, manifest, "export"), manifest
+
+
+def load_fresh_week_videos(fresh_dir: Path = FRESH_DIR) -> tuple[list[Video], dict[str, Any]]:
+    """The selected fresh-week videos, sorted by id, after fresh_week_freeze.verify_export's checks."""
+    if fresh_week_freeze.ORGANIZATIONS != FRESH_ORGANIZATIONS:
+        raise BackfillError("fresh_week_freeze.py no longer names derana as the only organization")
+    manifest = freeze.read_manifest(fresh_dir)
+    if manifest.get("freeze_id") != fresh_week_freeze.EXPORT_NAME or Path(fresh_dir).name != fresh_week_freeze.EXPORT_NAME:
+        raise BackfillError(f"not the fresh-week export {fresh_week_freeze.EXPORT_NAME}")
+    try:
+        manifest, table = fresh_week_freeze.verify_export(fresh_dir)
+    except fresh_week_freeze.FreezeError as exc:
+        raise BackfillError(str(exc)) from None
+    if (set(manifest.get("organizations", [])) != FRESH_ORGANIZATIONS
+            or set(table.column("organization_id").unique().to_pylist()) != FRESH_ORGANIZATIONS):
+        raise BackfillError("the fresh-week export holds an organization other than derana")
+    videos = fresh_week_videos(table)
+    if not videos:
+        raise BackfillError("no video of the fresh-week export is in the fresh week on the model channels")
+    return videos, manifest
+
+
+def fresh_week_videos(table: pa.Table) -> list[Video]:
+    """The --fresh-week selection: one Video per id, in id order. Only id, channel, observation and publish
+    times are read; the publish time and channel are those of the video's first observation, as in
+    labels.videos and features.catalogue."""
+    df = table.select(["video_id", "channel_id", "observed_at", "published_at"]).to_pandas()
+    first = df.sort_values(["video_id", "observed_at"], kind="stable").drop_duplicates("video_id")
+    published = pd.to_datetime(first["published_at"], utc=True)
+    chosen = first[(published >= pd.Timestamp(FRESH_WEEK_START)) & (published < pd.Timestamp(FRESH_WEEK_END))
+                   & first["channel_id"].isin(FRESH_WEEK_CHANNELS)].sort_values("video_id")
+    videos = [Video(str(vid), pd.Timestamp(pub).to_pydatetime()) for vid, pub in
+              zip(chosen["video_id"], pd.to_datetime(chosen["published_at"], utc=True))]
+    if not all(_VIDEO_ID.match(v.video_id) for v in videos):
+        raise BackfillError("a video id in the export is not 11 letters, digits, - or _")
+    return videos
+
+
+def check_fetch_date(now: datetime) -> None:
+    """The --fresh-week file name holds the fetch date; a fetch on another Asia/Colombo date is refused."""
+    if now.astimezone(freeze.COLOMBO).date().isoformat() != FRESH_WEEK_FETCH_DATE:
+        raise BackfillError(f"the fresh-week file is named for a fetch on {FRESH_WEEK_FETCH_DATE} (Asia/Colombo); "
+                            "change FRESH_WEEK_FETCH_DATE in text_backfill.py to the fetch date first")
 
 
 def _videos(table: pa.Table, manifest: Mapping[str, Any], word: str) -> list[Video]:
@@ -395,8 +482,9 @@ def backfill(videos: Sequence[Video], key: str, *, send: Send, sleep: Callable[[
 
 def write_output(table: pa.Table, counts: Mapping[str, int], usage: Usage, freeze_manifest: Mapping[str, Any],
                  parquet: Path, manifest_path: Path, *, started: datetime, finished: datetime,
-                 mode: Mode = DERANA) -> dict[str, Any]:
-    """Parquet, then a manifest with counts and hashes (no text); each moved into place, never overwritten."""
+                 mode: Mode = DERANA, selection: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Parquet, then a manifest with counts and hashes (no text); each moved into place, never overwritten.
+    selection (--fresh-week only) is recorded as given; the other modes' manifests are unchanged."""
     parquet.parent.mkdir(parents=True, exist_ok=True)
     tmp = parquet.with_name(f".{parquet.name}.partial")
     tmp.unlink(missing_ok=True)
@@ -406,7 +494,8 @@ def write_output(table: pa.Table, counts: Mapping[str, int], usage: Usage, freez
         "note": mode.note,
         "source": {"freeze_id": freeze_manifest["freeze_id"], "content_sha256": freeze_manifest["content_sha256"],
                    "organizations": sorted(mode.organizations), "videos": freeze_manifest["videos"]},
-        "api": {"method": "videos.list", "part": PART, "fields": FIELDS, "batch_size": BATCH_SIZE},
+        **({"selection": dict(selection)} if selection is not None else {}),
+        "api":{"method": "videos.list", "part": PART, "fields": FIELDS, "batch_size": BATCH_SIZE},
         "fetch_started_at_utc": started.astimezone(timezone.utc).isoformat(),
         "fetch_finished_at_utc": finished.astimezone(timezone.utc).isoformat(),
         "counts": dict(counts),
@@ -429,35 +518,50 @@ def write_output(table: pa.Table, counts: Mapping[str, int], usage: Usage, freez
 
 def main(argv: Sequence[str] | None = None, *, freeze_dir: Path | None = None, holdout_dir: Path | None = None,
          out_dir: Path | None = None, key_path: Path | None = None, send: Send | None = None,
-         sleep: Callable[[float], None] | None = None, clock: Callable[[], datetime] | None = None) -> int:
+         sleep: Callable[[float], None] | None = None, clock: Callable[[], datetime] | None = None,
+         fresh_dir: Path | None = None) -> int:
     parser = argparse.ArgumentParser(description="Fetch title, description and tags for the frozen videos.")
     parser.add_argument("--dry-run", action="store_true",
                         help="show the number of calls and quota units; no key is read and nothing is sent")
-    parser.add_argument("--holdout", action="store_true",
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--holdout", action="store_true",
                         help="the Capital Maharaja videos of the holdout export instead of the Derana training freeze")
+    source.add_argument("--fresh-week", action="store_true",
+                        help="the selected Derana videos of the fresh-week export (docs/component_1_fresh_week_plan.md)")
     args = parser.parse_args(argv)
     send, sleep = send or urllib_send, sleep or time.sleep
     clock = clock or (lambda: datetime.now(timezone.utc))
-    mode = HOLDOUT if args.holdout else DERANA
+    mode = HOLDOUT if args.holdout else FRESH_WEEK if args.fresh_week else DERANA
     usage = Usage()
+    selection = None
     try:
         if args.holdout:
             videos, freeze_manifest = load_holdout_videos(Path(holdout_dir) if holdout_dir is not None else HOLDOUT_DIR)
+        elif args.fresh_week:
+            videos, freeze_manifest = load_fresh_week_videos(Path(fresh_dir) if fresh_dir is not None else FRESH_DIR)
+            selection = {**fresh_week_selection(), "videos": len(videos)}
         else:
             videos, freeze_manifest = load_videos(Path(freeze_dir) if freeze_dir is not None else FREEZE_DIR)
         parquet, manifest_path = check_output(Path(out_dir) if out_dir is not None else OUT_DIR, mode)
         calls, units = plan(len(videos))
         print(f"videos in {freeze_manifest['freeze_id']} ({', '.join(sorted(mode.organizations))}): {len(videos)}")
+        if args.fresh_week:
+            print(f"selected: published 14 Dec 2026 00:00 to 21 Dec 2026 00:00 Asia/Colombo on the "
+                  f"{len(FRESH_WEEK_CHANNELS)} model channels, of {freeze_manifest['videos']} videos in the export; "
+                  f"no label used")
+            print(f"output: {mode.out_name} (the fetch must run on {FRESH_WEEK_FETCH_DATE}, Asia/Colombo)")
         if args.dry_run:
             print(f"dry run: {calls} calls of up to {BATCH_SIZE} ids, {units} quota units "
                   f"({QUOTA_PER_CALL} per videos.list call, before any retry)")
             print("dry run: no key read, nothing sent, nothing written")
             return 0
+        if args.fresh_week:
+            check_fetch_date(clock())
         key = read_key(Path(key_path) if key_path is not None else KEY_PATH)
         started = clock()
         table, counts = backfill(videos, key, send=send, sleep=sleep, clock=clock, usage=usage)
         write_output(table, counts, usage, freeze_manifest, parquet, manifest_path, started=started, finished=clock(),
-                     mode=mode)
+                     mode=mode, selection=selection)
     except QuotaError as exc:
         print(f"text backfill stopped: {exc}; nothing written", file=sys.stderr)
         print(f"quota used: {usage.quota} units ({usage.requests} requests)", file=sys.stderr)
